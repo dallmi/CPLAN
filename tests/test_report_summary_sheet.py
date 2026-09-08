@@ -262,7 +262,7 @@ def test_the_glossary_defines_the_terms_a_reader_meets_on_the_sheets(tmp_path):
     terms = {term for term, _ in _glossary_entries(ws)}
     text = "\n".join(f"{t} {d}" for t, d in _glossary_entries(ws)).lower()
 
-    for term in ("In scope", "Overlap", "Audience band",
+    for term in ("In scope", "Overlap", "Audience band", "Large audience",
                  "GEB/GEB-1", "Lead time", "Median days", "Under 7 days",
                  "Planning completeness", "Weekly counts", "Packs"):
         assert term in terms, f"the Glossary does not define {term!r}"

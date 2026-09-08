@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-09-08.1"
+$manifestVersion = "2026-09-08.2"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-09-08.1"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-09-08.1"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-09-08.2"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -907,7 +907,8 @@ $manifest = @(
     # read as a planning figure while naming, half the time, a backfill.
     @{ Path = "pipeline\report\table_sheets.py"; Marker = "Deliberately no min/max lead-time column"; Why = "the lead-time block lost the Min / max days pair; an old copy still prints two single activities per division, and a negative minimum - an activity entered after its own start date - reads as planning that started late rather than as a row typed in late" },
     @{ Path = "pipeline\report\metrics.py";     Marker = "No min/max here";                Why = "lead_time_stats stops computing the pair; an old copy still returns keys the sheet no longer writes, which is the state a half-copied update leaves behind" },
-    @{ Path = "pipeline\report\table_sheets.py"; Marker = "entered earlier, half later"; Why = "the Glossary defines the two figures the lead-time block is now read from, and names the backfill that lands in the short-notice count - an old copy leaves both columns undefined on the one block that just lost its spread" }
+    @{ Path = "pipeline\report\table_sheets.py"; Marker = "entered earlier, half later"; Why = "the Glossary defines the two figures the lead-time block is now read from, and names the backfill that lands in the short-notice count - an old copy leaves both columns undefined on the one block that just lost its spread" },
+    @{ Path = "pipeline\report\table_sheets.py"; Marker = "counts as not large"; Why = "the Glossary states which bands 'Large audience' means and that an unknown size is not one of them - an old copy leaves a reader taking a floor for a count, on a row that carries a share of the total beside it" }
 )
 
 Write-Host ""

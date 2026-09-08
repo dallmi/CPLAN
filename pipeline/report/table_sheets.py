@@ -452,6 +452,15 @@ GLOSSARY_SECTIONS = (
     )),
     ("MEASURES", (
         ("Audience band", "The size band of the target audience."),
+        # Read from the constant, not restated: the threshold would otherwise
+        # sit in two places and the Glossary is the copy nobody re-checks. The
+        # second sentence is the one that changes a reading -- an activity
+        # whose size is missing lands in Unknown, which is on the not-large
+        # side, so the figure is a floor and its share is diluted by however
+        # many Unknowns the export carried.
+        ("Large audience",
+         f"The top two audience bands ({' and '.join(LARGE_AUDIENCE_BANDS)}). "
+         "An unknown size counts as not large."),
         # The caveat, not the pointer, earns the scarce characters here: a reader
         # who reads this as "GEB" draws a wrong conclusion, whereas one who does
         # not know where the names are listed merely has to look.
