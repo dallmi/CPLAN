@@ -460,6 +460,16 @@ GLOSSARY_SECTIONS = (
         ("Other senior executives", "A senior executive from the source's separate "
                                     "other-executives field. Counted separately."),
         ("Lead time", "Days from creating the record to the activity's start."),
+        # The two figures the lead-time block is now read from, since the
+        # min/max pair was withdrawn (see `build_mix`). The median needs no
+        # caveat -- one row cannot move it. The short-notice count does: it
+        # cuts on a threshold, so everything below the threshold lands in it,
+        # including the negative lead times a backfilled record produces.
+        ("Median days", "The division's middle lead time: half the measurable "
+                        "activities were entered earlier, half later."),
+        (f"Under {SHORT_NOTICE_DAYS} days",
+         f"Entered less than {SHORT_NOTICE_DAYS} days before the start. A record "
+         "entered after its start counts too."),
         ("Planning completeness", "Share of the required fields that are filled in."),
         ("Weekly counts", "Each activity counts once, in the week it starts."),
         # Says what a pack is. The old wording ("Not used as a grouping

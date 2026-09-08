@@ -263,8 +263,8 @@ def test_the_glossary_defines_the_terms_a_reader_meets_on_the_sheets(tmp_path):
     text = "\n".join(f"{t} {d}" for t, d in _glossary_entries(ws)).lower()
 
     for term in ("In scope", "Overlap", "Audience band",
-                 "GEB/GEB-1", "Lead time", "Planning completeness",
-                 "Weekly counts", "Packs"):
+                 "GEB/GEB-1", "Lead time", "Median days", "Under 7 days",
+                 "Planning completeness", "Weekly counts", "Packs"):
         assert term in terms, f"the Glossary does not define {term!r}"
 
     assert "Quarter delta" not in terms
