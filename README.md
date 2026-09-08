@@ -387,6 +387,8 @@ The design is in
 
 ## Daily workflow
 
+[`docs/DAILY_ROUTINE.md`](docs/DAILY_ROUTINE.md) is the operator's short version: the Windows launchers in the order to run them, and what to do when one refuses to start.
+
 For the database-backed planning studio, `pipeline/scripts/daily_refresh.py` runs the whole daily refresh as one command: the CSV pipeline above, then the database sync (`pipeline/api/sync_snapshot.py`) that mirrors the result into the CPLAN database.
 
 ```bash
