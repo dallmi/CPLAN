@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-08-18.2"
+$manifestVersion = "2026-09-08"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-08-18.2"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-08-18.2"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-09-08"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -899,7 +899,14 @@ $manifest = @(
     # START date, which silently dropped the tail of every long run.
     @{ Path = "pipeline\report\data.py";     Marker = "def _resolve_window(days, config, ends=())"; Why = "the time axis reaches the last day anything is still running - an older copy ends it at the last start date, so Active weeks, the calendar's active column and the roster all lose the tail of every long run without a trace" },
     @{ Path = "pipeline\report\agent_pack.py"; Marker = "count it against";              Why = "a week's list is checked against the counted total in 04-calendar.csv - an older copy leaves a partial read indistinguishable from a complete one, which is how a one-of-four answer arrived citing the right file" },
-    @{ Path = "pipeline\report\agent_builder.py"; Marker = "Count a week's list against"; Why = "the second delivery carries the same self-check - without it the two agents answer one week two ways, and the compressed prompt is the copy nobody re-reads" }
+    @{ Path = "pipeline\report\agent_builder.py"; Marker = "Count a week's list against"; Why = "the second delivery carries the same self-check - without it the two agents answer one week two ways, and the compressed prompt is the copy nobody re-reads" },
+
+    # A withdrawn column is invisible in the output that still carries it: the
+    # workbook says nothing about which version built it, so an old copy keeps
+    # printing the pair to the reader it was withdrawn from -- and this one
+    # read as a planning figure while naming, half the time, a backfill.
+    @{ Path = "pipeline\report\table_sheets.py"; Marker = "Deliberately no min/max lead-time column"; Why = "the lead-time block lost the Min / max days pair; an old copy still prints two single activities per division, and a negative minimum - an activity entered after its own start date - reads as planning that started late rather than as a row typed in late" },
+    @{ Path = "pipeline\report\metrics.py";     Marker = "No min/max here";                Why = "lead_time_stats stops computing the pair; an old copy still returns keys the sheet no longer writes, which is the state a half-copied update leaves behind" }
 )
 
 Write-Host ""

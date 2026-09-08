@@ -57,18 +57,17 @@ def load_stats(scope):
 
 
 def lead_time_stats(frame):
+    # No min/max here -- `table_sheets.build_mix` says why the pair was
+    # withdrawn from the sheet, and nothing else ever read them.
     days = [int(d) for d in frame["lead_time_days"].dropna()]
     if not days:
-        return {"counted": 0, "median_days": None, "short_notice": 0,
-                "min_days": None, "max_days": None}
+        return {"counted": 0, "median_days": None, "short_notice": 0}
     return {
         "counted": len(days),
         # Whole days: round to the nearest day rather than truncate, so a
         # median of 157.5 reads as 158, not a systematically low 157.
         "median_days": round(statistics.median(days)),
         "short_notice": sum(1 for d in days if d < SHORT_NOTICE_DAYS),
-        "min_days": min(days),
-        "max_days": max(days),
     }
 
 

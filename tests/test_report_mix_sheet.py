@@ -85,6 +85,49 @@ def test_the_crosstabs_carry_no_quarter_to_quarter_delta_column(tmp_path):
         assert headers[-1] == "Total", f"Total is not the last column: {headers}"
 
 
+def _lead_time_header(ws):
+    """The LEAD TIME BY DIVISION header row, trailing blanks trimmed."""
+    for r in range(1, ws.max_row + 1):
+        if ws.cell(row=r, column=1).value == "Division":
+            headers = [ws.cell(row=r, column=c).value for c in range(1, ws.max_column + 1)]
+            while headers and headers[-1] is None:
+                headers.pop()
+            return headers
+    raise AssertionError("no LEAD TIME BY DIVISION header row")
+
+
+def test_the_lead_time_block_carries_no_min_max_column(tmp_path):
+    """Removed 2026-09-08 on request; this is the guard against it returning.
+
+    The cell held two single activities -- the shortest and the longest lead
+    time in the division -- in one text field, and neither is a portfolio
+    figure. The extreme that drew the eye was usually a backfill: an activity
+    entered after its own start date has a negative lead time, nothing filters
+    it, so the column stated a data-entry artefact in the same shape as a
+    planning one. What it was read for is already in the block, computed over
+    the same population and robust to one row: `Median days`, and the
+    short-notice count beside it for the shape of the near edge. Bringing it
+    back is a product decision, not a fix.
+    """
+    ws, _ = _build(tmp_path, build_mix, "Mix & Lead Time")
+
+    assert _lead_time_header(ws) == [
+        "Division", "Measurable", "Median days", "Under 7 days", "Share short notice"]
+
+
+def test_the_lead_time_block_writes_nothing_past_the_share_column(tmp_path):
+    """The header is not the whole column: a stale write would leave the data
+    behind an empty heading, which reads as a blank column rather than as a
+    bug.
+    """
+    ws, _ = _build(tmp_path, build_mix, "Mix & Lead Time")
+    first = next(r for r in range(1, ws.max_row + 1)
+                 if ws.cell(row=r, column=1).value == "Division") + 1
+
+    for r in range(first, ws.max_row + 1):
+        assert ws.cell(row=r, column=6).value is None
+
+
 def test_the_total_sums_exactly_the_quarter_columns(tmp_path):
     """Dropping the Δ column moved Total one place right. An off-by-one here
     prints a total that silently includes or omits a quarter, and nothing on

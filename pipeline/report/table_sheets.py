@@ -585,21 +585,27 @@ def build_mix(wb, scope, config):
     row = _crosstab_block(ws, row, quarters, frame,
                           "INTERNAL VS EXTERNAL BY QUARTER", "source_type")
 
-    row = style.write_section_header(ws, row, "LEAD TIME BY DIVISION", 6)
+    # Deliberately no min/max lead-time column: the pair named two single
+    # activities, and the extreme that drew the eye was usually a backfill --
+    # an activity entered after its own start date has a negative lead time,
+    # which nothing filters, so a data-entry artefact was stated in the shape
+    # of a planning figure. `Median days` and the short-notice count beside it
+    # answer what the pair was read for, over the same population and without
+    # one row being able to set them.
+    row = style.write_section_header(ws, row, "LEAD TIME BY DIVISION", 5)
     row = style.write_header_row(ws, row, [
         "Division", "Measurable", "Median days",
-        f"Under {SHORT_NOTICE_DAYS} days", "Share short notice", "Min / max days"])
+        f"Under {SHORT_NOTICE_DAYS} days", "Share short notice"])
     divisions = {}
     for index, activity in frame.iterrows():
         for name in (split_multi(activity.get("business_division")) or ["Not specified"]):
             divisions.setdefault(name, []).append(index)
     for name in sorted(divisions):
         stats = metrics.lead_time_stats(frame.loc[divisions[name]])
-        span = "—" if stats["min_days"] is None else f"{stats['min_days']} / {stats['max_days']}"
         style.write_data_rows(ws, row, [[
             name, stats["counted"],
             stats["median_days"] if stats["median_days"] is not None else "—",
-            stats["short_notice"], None, span]])
+            stats["short_notice"], None]])
         style.write_formula(ws, row, 5, f"=IF(B{row}=0,0,D{row}/B{row})",
                             fmt=style.NUM_FMT_PCT)
         row += 1
