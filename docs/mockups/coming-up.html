@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coming up - leadership communications outlook (mockup)</title>
+<!--
+  Mockup: coming-up board v0.1 (2026-11-27)
+  Clickable design study for a leadership "what is coming up" page.
+  All data below is synthetic. Executives are shown by role, never by name.
+  Not wired to the pipeline yet: the real page would be rendered from the
+  report scope (GEB/GEB-1 involved, next four calendar weeks).
+-->
+<style>
+  :root {
+    --primary: #E60000; --white: #FFFFFF; --black: #000000;
+    --grey-1: #CCCABC; --grey-2: #B8B3A2; --grey-3: #8E8D83; --grey-4: #7A7870; --grey-5: #5A5D5C; --grey-6: #404040;
+    --bordeaux-1: #BD000C; --bronze-2: #946F29;
+    --surface: #ECEBE4; --surface-alt: #F5F0E1; --row-alt: #F8F7F2;
+    --warning: #E4A911; --warning-bg: #FDF6E3; --danger: #BD000C; --danger-bg: #FBE6E7;
+    --info: #0C7EC6;
+    --font: "Frutiger 45 Light", "Frutiger", "Helvetica Neue", Arial, "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--white); color: var(--black); font-family: var(--font); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  button { font-family: inherit; font-size: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  .page { max-width: 1280px; margin: 0 auto; padding: 40px 48px 64px; }
+
+  /* Header */
+  .head { display: flex; justify-content: space-between; gap: 48px; align-items: flex-start; }
+  .head-left { display: flex; gap: 18px; }
+  .head-bar { width: 5px; background: var(--primary); flex: none; }
+  .eyebrow { font-size: 12px; font-weight: 600; color: var(--grey-5); }
+  h1 { font-size: 40px; font-weight: 300; line-height: 1.1; letter-spacing: -0.015em; margin: 6px 0 8px; }
+  .subtitle { font-size: 14px; color: var(--grey-4); max-width: 64ch; }
+  .meta { display: grid; gap: 6px; font-size: 12.5px; justify-items: end; white-space: nowrap; }
+  .meta span:first-child { color: var(--grey-4); margin-right: 12px; }
+  .meta b { color: var(--grey-6); font-weight: 600; }
+  .corner { background: var(--surface); color: var(--grey-6); font-size: 11px; padding: 3px 8px; margin-bottom: 6px; }
+
+  /* Tiles */
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 36px; }
+  .tile { border-top: 1px solid var(--black); padding-top: 10px; }
+  .tile-label { font-size: 12.5px; color: var(--grey-5); }
+  .tile-value { font-size: 36px; font-weight: 300; line-height: 1.15; margin-top: 2px; }
+  .tile-value .sep { color: var(--grey-3); padding: 0 6px; }
+  .tile-sub { font-size: 11.5px; color: var(--grey-4); margin-top: 2px; }
+  .tile.p1 .tile-value { color: var(--primary); }
+  .tile.p1.zero .tile-value { color: var(--black); }
+  .tiles-caption { font-size: 11px; color: var(--grey-4); margin-top: 10px; }
+
+  /* Strip */
+  .section-title { font-size: 16px; font-weight: 600; margin: 40px 0 2px; }
+  .section-q { font-size: 12.5px; color: var(--grey-4); margin-bottom: 14px; }
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .sw { padding: 10px 10px 8px; }
+  .sw.focus { background: var(--surface); }
+  .sw-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; align-items: end; height: 92px; border-bottom: 1px solid var(--black); }
+  .sd { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; position: relative; }
+  .sd:disabled { cursor: default; }
+  .sd .cnt { font-size: 11px; color: var(--grey-5); margin-bottom: 2px; min-height: 15px; }
+  .sd .bar { width: 70%; max-width: 22px; background: var(--grey-3); }
+  .sw.focus .sd .bar { background: var(--grey-6); }
+  .sd .p1dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); margin-bottom: 3px; }
+  .sd:not(:disabled):hover .bar { background: var(--black); }
+  .sw-dates { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 4px; }
+  .sw-dates span { text-align: center; font-size: 10.5px; color: var(--grey-4); line-height: 1.25; }
+  .sw-dates span.we { color: var(--grey-2); }
+  .sw-label { font-size: 12px; margin-top: 6px; color: var(--grey-6); }
+  .sw-label b { font-weight: 600; }
+  .strip-note { display: flex; justify-content: space-between; gap: 24px; font-size: 11px; color: var(--grey-4); margin-top: 8px; }
+  .legend { display: inline-flex; gap: 14px; align-items: center; }
+  .legend i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); margin-right: 5px; vertical-align: 1px; }
+
+  /* Controls */
+  .controls { position: sticky; top: 0; z-index: 5; background: var(--white); border-bottom: 1px solid var(--grey-1); margin-top: 36px; padding: 12px 0; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+  .search { position: relative; flex: 1 1 300px; max-width: 380px; }
+  .search input { width: 100%; font-family: inherit; font-size: 13.5px; padding: 8px 30px 8px 10px; border: 1px solid var(--grey-3); border-radius: 2px; background: var(--white); color: var(--black); }
+  .search input:focus { outline: 2px solid var(--black); outline-offset: -1px; }
+  .search kbd { position: absolute; right: 8px; top: 7px; font-family: inherit; font-size: 11px; color: var(--grey-4); border: 1px solid var(--grey-1); padding: 0 5px; border-radius: 2px; }
+  .group { display: flex; gap: 4px; align-items: center; }
+  .group-label { font-size: 11.5px; color: var(--grey-4); margin-right: 4px; }
+  .chip { font-size: 12.5px; padding: 4px 9px; border: 1px solid var(--grey-1); border-radius: 2px; color: var(--grey-5); background: var(--white); }
+  .chip:hover { border-color: var(--grey-3); color: var(--black); }
+  .chip.on { background: var(--grey-6); border-color: var(--grey-6); color: var(--white); }
+  .chip .n { color: var(--grey-3); margin-left: 4px; }
+  .chip.on .n { color: var(--grey-2); }
+  .actions { margin-left: auto; display: flex; gap: 6px; }
+  .btn { font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--grey-1); border-radius: 2px; color: var(--grey-6); }
+  .btn:hover { background: var(--surface); }
+  .reset { font-size: 12.5px; color: var(--info); padding: 5px 4px; }
+  .reset[hidden] { display: none; }
+  .print-filters { display: none; }
+
+  /* Weeks */
+  .week { border-bottom: 1px solid var(--grey-1); }
+  .week-head { width: 100%; display: grid; grid-template-columns: 220px 1fr auto 24px; gap: 16px; align-items: baseline; padding: 16px 0 12px; }
+  .wk-title { font-size: 16px; font-weight: 600; }
+  .wk-title .tag { font-size: 11px; font-weight: 400; background: var(--surface); color: var(--grey-6); padding: 2px 7px; margin-left: 8px; vertical-align: 2px; }
+  .wk-dates { display: block; font-size: 12.5px; color: var(--grey-4); font-weight: 400; }
+  .wk-sum { font-size: 13px; color: var(--grey-5); }
+  .wk-sum .p1 { color: var(--primary); }
+  .wk-toggle { font-size: 12.5px; color: var(--grey-4); }
+  .chev { width: 10px; height: 10px; border-right: 1.5px solid var(--grey-5); border-bottom: 1.5px solid var(--grey-5); transform: rotate(-45deg); margin-top: 4px; transition: transform .15s; }
+  .week.open .chev { transform: rotate(45deg); }
+  .wk-top { padding: 0 0 14px 236px; font-size: 13px; color: var(--grey-5); }
+  .wk-top b { color: var(--grey-6); font-weight: 600; margin-right: 6px; }
+  .wk-top button { color: var(--black); }
+  .wk-top button:hover { text-decoration: underline; }
+  .wk-top .dot { color: var(--grey-3); padding: 0 6px; }
+  .week.open .wk-top { display: none; }
+  .wk-body { display: none; padding-bottom: 18px; }
+  .week.open .wk-body { display: block; }
+  .week.empty .wk-sum { color: var(--grey-3); }
+
+  .day { display: grid; grid-template-columns: 220px 1fr; gap: 16px; border-top: 1px solid var(--surface); padding: 8px 0; scroll-margin-top: 80px; }
+  .day:first-child { border-top: 0; }
+  .day-label { font-size: 13px; color: var(--grey-6); padding-top: 7px; }
+  .day-label b { font-weight: 600; margin-right: 4px; }
+  .day-none { font-size: 12.5px; color: var(--grey-3); padding: 7px 0; }
+  .day.flash { animation: flash 1.4s ease-out; }
+  @keyframes flash { 0% { background: var(--surface-alt); } 100% { background: transparent; } }
+
+  .row { width: 100%; display: grid; grid-template-columns: 190px minmax(0, 1fr) 76px 72px 170px 14px; gap: 14px; align-items: start; padding: 7px 8px; margin: 0 -8px; border-radius: 2px; }
+  .row:hover, .row:focus-visible { background: var(--row-alt); outline: none; }
+  .row:focus-visible { box-shadow: inset 2px 0 0 var(--black); }
+  .who { font-size: 13px; color: var(--black); }
+  .who .lvl { display: block; font-size: 11px; color: var(--grey-4); }
+  .what-title { font-size: 13.5px; color: var(--black); }
+  .what-sub { font-size: 12px; color: var(--grey-4); }
+  .flag { display: inline-block; font-size: 11px; padding: 0 6px; margin-left: 6px; border-radius: 2px; vertical-align: 1px; }
+  .flag.short { background: var(--warning-bg); color: var(--bronze-2); }
+  .flag.gap { color: var(--grey-4); border: 1px solid var(--grey-1); }
+  .col-type, .col-band { font-size: 12.5px; color: var(--grey-6); padding-top: 1px; }
+  .col-band { text-align: right; }
+  .col-pri { font-size: 12.5px; color: var(--grey-6); padding-top: 1px; }
+  .col-pri.p1 { color: var(--primary); }
+  .col-pri .sq { display: inline-block; width: 7px; height: 7px; margin-right: 6px; background: var(--grey-3); vertical-align: 1px; }
+  .col-pri.p1 .sq { background: var(--primary); }
+  .col-pri.p2 .sq { background: var(--grey-6); }
+  .col-pri.p4 .sq { background: var(--grey-1); }
+  .arrow { width: 7px; height: 7px; border-right: 1.5px solid var(--grey-3); border-top: 1.5px solid var(--grey-3); transform: rotate(45deg); margin-top: 7px; }
+  .row:hover .arrow { border-color: var(--black); }
+  .cols-head { display: grid; grid-template-columns: 220px 1fr; gap: 16px; font-size: 11px; color: var(--grey-4); padding: 14px 0 4px; border-bottom: 1px solid var(--black); }
+  .cols-head .inner { display: grid; grid-template-columns: 190px minmax(0, 1fr) 76px 72px 170px 14px; gap: 14px; }
+  .cols-head .r { text-align: right; }
+  @media print { .cols-head { display: none; } }
+  .nomatch { font-size: 13px; color: var(--grey-4); padding: 8px 0 18px 236px; }
+
+  /* Footer */
+  .foot { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .foot h3 { font-size: 13px; font-weight: 600; margin: 0 0 4px; }
+  .foot p { font-size: 12px; color: var(--grey-5); margin: 0 0 4px; max-width: 70ch; }
+  .source { font-size: 11px; color: var(--grey-4); margin-top: 24px; max-width: 120ch; }
+
+  /* Drawer */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.18); opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 20; }
+  .scrim.on { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 480px; max-width: 100vw; background: var(--white); border-left: 1px solid var(--grey-1); transform: translateX(100%); transition: transform .18s ease-out; z-index: 21; display: flex; flex-direction: column; }
+  .drawer.on { transform: none; }
+  .dr-head { padding: 22px 28px 16px; border-bottom: 1px solid var(--grey-1); }
+  .dr-top { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--grey-4); }
+  .dr-nav { display: flex; gap: 4px; }
+  .dr-nav button { border: 1px solid var(--grey-1); border-radius: 2px; padding: 2px 8px; font-size: 12px; color: var(--grey-6); }
+  .dr-nav button:hover:not(:disabled) { background: var(--surface); }
+  .dr-nav button:disabled { color: var(--grey-2); cursor: default; }
+  .dr-title { font-size: 22px; font-weight: 300; line-height: 1.25; margin: 10px 0 6px; }
+  .dr-when { font-size: 13px; color: var(--grey-6); }
+  .dr-flags { margin-top: 8px; }
+  .dr-flags .flag { margin-left: 0; margin-right: 6px; }
+  .dr-flags .flag.p1 { background: var(--danger-bg); color: var(--danger); }
+  .dr-body { padding: 18px 28px 28px; overflow-y: auto; flex: 1; }
+  .dr-desc { font-size: 13.5px; color: var(--grey-6); margin: 0 0 18px; }
+  .dr-desc.none { color: var(--grey-3); }
+  .kv { display: grid; grid-template-columns: 140px 1fr; gap: 8px 14px; font-size: 13px; margin: 0; }
+  .kv dt { color: var(--grey-4); }
+  .kv dd { margin: 0; color: var(--black); }
+  .kv dd .muted { color: var(--grey-4); }
+  .kv-sep { grid-column: 1 / -1; border-top: 1px solid var(--surface); margin: 4px 0; }
+  .meter { display: flex; align-items: center; gap: 8px; }
+  .meter .track { width: 120px; height: 6px; background: var(--surface); }
+  .meter .fill { height: 6px; background: var(--grey-5); }
+  .dr-foot { padding: 14px 28px; border-top: 1px solid var(--grey-1); display: flex; justify-content: space-between; font-size: 12.5px; }
+  .dr-foot a { color: var(--info); text-decoration: none; }
+  .dr-close { font-size: 12.5px; color: var(--grey-6); border: 1px solid var(--grey-1); border-radius: 2px; padding: 3px 10px; }
+  .dr-close:hover { background: var(--surface); }
+
+  /* Print: the focus week in full, weeks 2-4 as one-line lists */
+  @media print {
+    @page { size: A4 portrait; margin: 12mm; }
+    body { font-size: 11px; }
+    .page { padding: 0; max-width: none; }
+    h1 { font-size: 28px; }
+    .controls .search, .controls .group, .controls .actions, .controls .reset, .drawer, .scrim, .chev, .wk-toggle, .arrow, .strip-hint { display: none !important; }
+    .controls { position: static; border: 0; padding: 0; margin-top: 14px; }
+    .print-filters { display: block; font-size: 11px; color: var(--grey-5); }
+    .tiles { margin-top: 18px; gap: 18px; }
+    .tile-value { font-size: 24px; }
+    .section-title { margin-top: 20px; }
+    .sw-days { height: 60px; }
+    .sw.focus { background: none; outline: 1px solid var(--grey-1); }
+    .wk-top { display: none !important; }
+    .wk-body { display: block !important; }
+    .week:not(.focus) { break-inside: avoid-page; }
+    .week-head { grid-template-columns: 110px 1fr; padding: 10px 0 6px; }
+    .day { grid-template-columns: 70px 1fr; gap: 8px; padding: 4px 0; }
+    .day-label { padding-top: 3px; }
+    .row { grid-template-columns: 120px minmax(0, 1fr) 52px 50px 120px; gap: 8px; padding: 3px 8px; }
+    .what-title { font-size: 11.5px; }
+    .who, .col-type, .col-band, .col-pri { font-size: 10.5px; }
+    .week:not(.focus) .row { grid-template-columns: 120px minmax(0, 1fr) 52px 120px; padding: 2px 8px; }
+    .week:not(.focus) .what-sub, .week:not(.focus) .col-band, .week:not(.focus) .lvl { display: none; }
+    .week:not(.focus) .day { padding: 2px 0; }
+    .week:not(.focus) .day-none { display: none; }
+    .row { break-inside: avoid; }
+    .foot { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="head">
+    <div class="head-left">
+      <div class="head-bar"></div>
+      <div>
+        <div class="eyebrow">Corporate Communications · Leadership outlook</div>
+        <h1>Coming up</h1>
+        <div class="subtitle">Communication activities involving GEB and GEB-1 members. Next week in detail, the three weeks after it at a glance.</div>
+      </div>
+    </div>
+    <div class="meta">
+      <div class="corner">Mockup · synthetic data</div>
+      <div><span>Horizon</span><b id="m-horizon"></b></div>
+      <div><span>Data as of</span><b id="m-asof"></b></div>
+      <div><span>Base</span><b>GEB/GEB-1 involved · all priorities</b></div>
+    </div>
+  </header>
+
+  <section class="tiles" id="tiles" aria-label="Next week at a glance"></section>
+  <div class="tiles-caption" id="tiles-caption"></div>
+
+  <div class="section-title">The next four weeks</div>
+  <div class="section-q">Where does leadership communication cluster? Click a day to jump to it.</div>
+  <div class="strip" id="strip"></div>
+  <div class="strip-note">
+    <span>Weeks further out show fewer activities because they are not entered yet, not because less is happening.</span>
+    <span class="legend"><span><i></i>Day with a share-price-sensitive activity</span></span>
+  </div>
+
+  <div class="controls" id="controls">
+    <div class="search">
+      <input id="q" type="search" placeholder="Search activity, executive, team, channel..." aria-label="Search" autocomplete="off">
+      <kbd>/</kbd>
+    </div>
+    <div class="group" id="g-type"><span class="group-label">Type</span></div>
+    <div class="group" id="g-pri"><span class="group-label">Priority</span></div>
+    <div class="group" id="g-lvl"><span class="group-label">Level</span></div>
+    <button class="reset" id="reset" hidden>Reset filters</button>
+    <div class="actions">
+      <button class="btn" id="expand">Expand all weeks</button>
+      <button class="btn" id="print">Print</button>
+    </div>
+    <div class="print-filters" id="print-filters"></div>
+  </div>
+
+  <div class="cols-head" aria-hidden="true">
+    <span>Day</span><span class="inner"><span>Who</span><span>What</span><span>Type</span><span class="r">Reach</span><span>Priority</span><span></span></span>
+  </div>
+  <main id="weeks"></main>
+
+  <section class="foot">
+    <div>
+      <h3>Not visible here</h3>
+      <p>Social media posts planned in Sprinklr are not part of this source.</p>
+      <p id="gap-line"></p>
+    </div>
+    <div>
+      <h3>How to read this</h3>
+      <p>Every entry is a plan. Nothing here confirms that an activity took place or will take place as entered.</p>
+      <p>Short notice: entered less than 7 days before its date.</p>
+    </div>
+  </section>
+  <div class="source">Source: communication planning system, export of <span id="src-asof"></span>. Filter: an executive of GEB or GEB-1 level is recorded on the activity. Reach is the planned audience band, never measured reach.</div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title" aria-hidden="true">
+  <div class="dr-head">
+    <div class="dr-top">
+      <span id="dr-id"></span>
+      <span class="dr-nav"><button id="dr-prev" aria-label="Previous activity">&#8249; Previous</button><button id="dr-next" aria-label="Next activity">Next &#8250;</button></span>
+    </div>
+    <div class="dr-title" id="dr-title"></div>
+    <div class="dr-when" id="dr-when"></div>
+    <div class="dr-flags" id="dr-flags"></div>
+  </div>
+  <div class="dr-body" id="dr-body"></div>
+  <div class="dr-foot">
+    <a href="#" onclick="return false">Open in planning studio &#8250;</a>
+    <button class="dr-close" id="dr-close">Close</button>
+  </div>
+</aside>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------------------
+  // Synthetic data. The real page receives the same shape from the pipeline.
+  // ---------------------------------------------------------------------------
+  var DATA_AS_OF = "2026-11-27T07:00";
+  var HORIZON_START = "2026-11-30";      // Monday of next week
+  var WEEKS = 4;
+
+  var PRIORITY = { 1: "Share price sensitive", 2: "Business gap critical", 3: "Standard", 4: "Deprioritised" };
+  var E = {
+    ceo:  ["Group CEO", "GEB"], cfo: ["Group CFO", "GEB"], coo: ["Group COO", "GEB"],
+    cro:  ["Group Chief Risk Officer", "GEB"], gc: ["Group General Counsel", "GEB"],
+    pib:  ["President Investment Bank", "GEB"], pgwm: ["President Global Wealth Management", "GEB"],
+    pam:  ["President Asset Management", "GEB"], ppc: ["President Personal & Corporate Banking", "GEB"],
+    hgm:  ["Head Global Markets", "GEB-1"], hwme: ["Head Wealth Management EMEA", "GEB-1"],
+    hwma: ["Head Wealth Management Americas", "GEB-1"], cto: ["Group CTO", "GEB-1"],
+    hpc:  ["Head People & Culture", "GEB-1"], hsi: ["Head Sustainability & Impact", "GEB-1"],
+    hapac:["Head APAC", "GEB-1"], chch: ["Country Head Switzerland", "GEB-1"]
+  };
+
+  // [date, end, execs, title, type, channel, priority, band, lead team, divisions, region, lead days, completeness, missing, description]
+  var RAW = [
+    ["2026-11-30", "", ["ceo", "coo"], "Year-end town hall: strategy update", "Internal", "Town hall", 2, "> 100k", "Group Internal Communications", ["All divisions"], "Global", 63, 100, [], "Hybrid town hall from the Zurich head office, streamed to all locations. Strategy progress for the year and priorities for the next one, followed by an open Q&A."],
+    ["2026-11-30", "", ["pib"], "Global Markets outlook media briefing", "External", "Media briefing", 1, "< 1000", "Global Markets Communications", ["Investment Bank"], "EMEA", 21, 100, [], "Background briefing for selected financial journalists on the market outlook for the coming year. Embargoed until publication of the outlook report."],
+    ["2026-12-01", "", ["cfo"], "Investor conference fireside chat", "External", "Investor conference", 1, "< 1000", "Investor Relations Communications", ["Group Functions"], "EMEA", 45, 100, [], "Fireside chat at an industry investor conference in London. Messaging aligned with the last quarterly results; no new guidance."],
+    ["2026-12-01", "", ["hwme"], "Client letter: market outlook", "External", "Client letter", 3, "50–100k", "Wealth Management EMEA Communications", ["Global Wealth Management"], "EMEA", 30, 100, [], "Signed letter to wealth management clients in the region with the house view for the coming year."],
+    ["2026-12-01", "", ["hpc"], "Year-end performance cycle message", "Internal", "Intranet news article", 3, "> 100k", "People & Culture Communications", ["All divisions"], "Global", 18, 91, ["time zone"], "Explains the timeline and principles of the year-end performance and compensation cycle."],
+    ["2026-12-02", "", ["coo"], "Operations transformation: leader cascade", "Internal", "Manager cascade toolkit", 2, "10–50k", "Technology & Operations Communications", ["Technology"], "Global", 5, 100, [], "Toolkit for people leaders to cascade the next phase of the operations transformation to their teams within one week."],
+    ["2026-12-02", "", ["ppc"], "SME banking initiative launch", "External", "Press release", 2, "> 100k", "Retail Banking Switzerland Communications", ["Personal & Corporate Banking"], "Switzerland", 28, 100, [], "Launch of a financing and advisory programme for small and medium-sized enterprises, with a quote from the division president."],
+    ["2026-12-02", "", ["hapac"], "Asia client forum keynote", "External", "Event", 2, "1–10k", "Wealth Management EMEA Communications", ["Global Wealth Management"], "APAC", 50, 82, ["lead team", "time zone"], "Keynote at the annual client forum in Singapore."],
+    ["2026-12-03", "", ["ceo"], "TV interview, business news channel", "External", "TV interview", 1, "> 100k", "Group Media Relations", ["All divisions"], "Global", 3, 100, [], "Live interview on a business news channel. Topics expected: strategy delivery, capital, outlook. Briefing pack in preparation."],
+    ["2026-12-03", "", ["cro"], "Risk culture video message", "Internal", "Leadership video message", 3, "50–100k", "Risk and Compliance Communications", ["All divisions"], "Global", 40, 100, [], "Short video on speaking up and risk ownership, part of the annual risk culture campaign."],
+    ["2026-12-03", "", ["hsi"], "Sustainability report preview", "External", "LinkedIn post", 4, "10–50k", "Sustainability & Impact Communications", ["Group Functions"], "Global", 12, 64, ["description", "region", "time zone", "end date"], ""],
+    ["2026-12-04", "", ["pgwm"], "Wealth insights podcast", "External", "Podcast episode", 3, "10–50k", "Wealth Management EMEA Communications", ["Global Wealth Management"], "Global", 35, 100, [], "Podcast episode on intergenerational wealth transfer, recorded in advance."],
+    ["2026-12-04", "", ["gc"], "Regulatory update for managing directors", "Internal", "Webinar", 2, "1–10k", "Regulatory Affairs Communications", ["All divisions"], "Global", 6, 100, [], "Briefing for managing directors on regulatory changes taking effect in January."],
+    ["2026-12-04", "", ["cto"], "AI at work: employee Q&A", "Internal", "Webinar", 3, "10–50k", "Technology & Operations Communications", ["Technology"], "Global", 22, 100, [], "Open Q&A on the rollout of AI assistants across the organisation."],
+
+    ["2026-12-07", "", ["hgm"], "Client webinar: rates outlook", "External", "Webinar", 3, "1–10k", "Global Markets Communications", ["Investment Bank"], "Americas", 33, 100, [], "Institutional client webinar on the interest rate outlook."],
+    ["2026-12-07", "", ["coo"], "Office move announcement", "Internal", "Digital signage", 4, "1–10k", "Technology & Operations Communications", ["Group Functions"], "Switzerland", 15, 73, ["description", "time zone"], ""],
+    ["2026-12-08", "", ["pam"], "Asset Management press roundtable", "External", "Media briefing", 2, "< 1000", "Group Media Relations", ["Asset Management"], "EMEA", 41, 100, [], "Roundtable with trade press on product strategy and flows."],
+    ["2026-12-09", "", ["ceo"], "Investor Day pre-brief for managing directors", "Internal", "Webinar", 2, "1–10k", "Group Internal Communications", ["All divisions"], "Global", 26, 100, [], "Confidential pre-brief so managing directors can answer questions from staff and clients after Investor Day."],
+    ["2026-12-09", "", ["hwma"], "Americas advisor town hall", "Internal", "Town hall", 3, "10–50k", "Wealth Management EMEA Communications", ["Global Wealth Management"], "Americas", 19, 91, ["lead team"], "Regional town hall for financial advisors."],
+    ["2026-12-10", "", ["ceo"], "Investor Day: keynote", "External", "Investor event", 1, "1–10k", "Investor Relations Communications", ["All divisions"], "Global", 90, 100, [], "Opening keynote of Investor Day. Strategy and medium-term ambitions. Webcast publicly."],
+    ["2026-12-10", "", ["cfo"], "Investor Day: financial targets", "External", "Investor event", 1, "1–10k", "Investor Relations Communications", ["Group Functions"], "Global", 90, 100, [], "Presentation of financial targets and capital framework."],
+    ["2026-12-10", "", ["pgwm", "pib"], "Investor Day: division strategy sessions", "External", "Investor event", 1, "1–10k", "Investor Relations Communications", ["Global Wealth Management", "Investment Bank"], "Global", 90, 100, [], "Breakout sessions with the division presidents."],
+    ["2026-12-11", "", ["ceo"], "Investor Day follow-up to all staff", "Internal", "Email", 2, "> 100k", "Group Internal Communications", ["All divisions"], "Global", 20, 100, [], "All-staff email summarising what was announced at Investor Day and what it means for employees."],
+    ["2026-12-11", "", ["chch"], "SME panel, Swiss business forum", "External", "Event", 3, "1–10k", "Retail Banking Switzerland Communications", ["Personal & Corporate Banking"], "Switzerland", 8, 82, ["description", "time zone"], ""],
+
+    ["2026-12-14", "", ["cro"], "Regulator roundtable remarks", "External", "Event", 2, "< 1000", "Regulatory Affairs Communications", ["Group Functions"], "EMEA", 37, 100, [], "Short remarks at an industry roundtable with supervisors."],
+    ["2026-12-15", "", ["ceo"], "Year-end leadership video", "Internal", "Leadership video message", 2, "> 100k", "Group Internal Communications", ["All divisions"], "Global", 45, 100, [], "Year-end thank-you video from the Group CEO."],
+    ["2026-12-16", "", ["cfo"], "Quiet period guidance to spokespeople", "Internal", "Email", 1, "< 1000", "Investor Relations Communications", ["Group Functions"], "Global", 30, 100, [], "Guidance to all spokespeople on the quiet period before the annual results."],
+    ["2026-12-17", "", ["pib"], "Year-end client dinner remarks", "External", "Event", 4, "< 1000", "Global Markets Communications", ["Investment Bank"], "Americas", 10, 64, ["description", "region", "time zone", "lead team"], ""],
+    ["2026-12-17", "", ["hpc"], "Holiday message to staff", "Internal", "Intranet news article", 3, "> 100k", "People & Culture Communications", ["All divisions"], "Global", 24, 100, [], "Holiday message with office closure information."],
+    ["2026-12-18", "", ["hsi"], "Net-zero progress article", "External", "Website article", 3, "10–50k", "Sustainability & Impact Communications", ["Group Functions"], "Global", 29, 100, [], "Article on progress against interim climate targets."],
+
+    ["2026-12-21", "", ["ceo"], "Holiday message to all staff", "Internal", "Email", 3, "> 100k", "Group Internal Communications", ["All divisions"], "Global", 40, 100, [], "Short personal holiday message from the Group CEO."],
+    ["2026-12-22", "", ["ppc"], "Year-end interview, Swiss daily", "External", "Print interview", 2, "> 100k", "Retail Banking Switzerland Communications", ["Personal & Corporate Banking"], "Switzerland", 25, 100, [], "Year-end interview with a Swiss daily newspaper."],
+    ["2026-12-23", "", ["gc"], "Year-end message to Legal", "Internal", "Email", 4, "1–10k", "Regulatory Affairs Communications", ["Group Functions"], "Global", 9, 73, ["description", "region"], ""]
+  ];
+
+  var BAND_ORDER = { "< 1000": 1, "1–10k": 2, "10–50k": 3, "50–100k": 4, "> 100k": 5 };
+
+  var ACTS = RAW.map(function (r, i) {
+    var d = r[0].replace(/-/g, "").slice(2);
+    var ext = r[4] === "External";
+    return {
+      idx: i, id: "CP-" + String(1200 + i * 37).padStart(7, "0") + "-" + d + "-" + (ext ? "EXT" : "INT"),
+      date: r[0], end: r[1] || r[0], execs: r[2].map(function (k) { return { role: E[k][0], level: E[k][1] }; }),
+      title: r[3], type: r[4], channel: r[5], pri: r[6], band: r[7], team: r[8], divisions: r[9], region: r[10],
+      leadDays: r[11], completeness: r[12], missing: r[13], desc: r[14],
+      lead: "Lead person", campaign: i % 5 === 0 ? "Year-end 2026" : "", pack: i % 3 === 0 ? "Pack " + (140 + i) : ""
+    };
+  });
+
+  // ---------------------------------------------------------------------------
+  // Dates
+  // ---------------------------------------------------------------------------
+  var DAY = 86400000;
+  var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function parse(s) { var p = s.split("-"); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+  function iso(t) { return new Date(t).toISOString().slice(0, 10); }
+  function dm(t) { var d = new Date(t); return d.getUTCDate() + " " + MON[d.getUTCMonth()]; }
+  function wdm(t) { return WD[new Date(t).getUTCDay()] + " " + dm(t); }
+  function isoWeek(t) {
+    var d = new Date(t); var day = (d.getUTCDay() + 6) % 7;
+    d.setUTCDate(d.getUTCDate() - day + 3);
+    var firstThu = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+    return 1 + Math.round(((d - firstThu) / DAY - 3 + ((firstThu.getUTCDay() + 6) % 7)) / 7);
+  }
+  var start = parse(HORIZON_START);
+  var weeks = [];
+  for (var w = 0; w < WEEKS; w++) {
+    var ws = start + w * 7 * DAY, days = [];
+    for (var k = 0; k < 7; k++) days.push(ws + k * DAY);
+    weeks.push({ i: w, start: ws, end: ws + 6 * DAY, days: days, num: isoWeek(ws) });
+  }
+  var asOf = new Date(DATA_AS_OF + ":00Z");
+  var asOfLabel = WD[asOf.getUTCDay()] + " " + dm(asOf.getTime()) + " " + asOf.getUTCFullYear() + ", " + DATA_AS_OF.slice(11) ;
+  document.getElementById("m-horizon").textContent = dm(weeks[0].start) + " – " + dm(weeks[WEEKS - 1].end) + " " + new Date(weeks[WEEKS - 1].end).getUTCFullYear();
+  document.getElementById("m-asof").textContent = asOfLabel;
+  document.getElementById("src-asof").textContent = asOfLabel;
+
+  // ---------------------------------------------------------------------------
+  // State and filtering
+  // ---------------------------------------------------------------------------
+  var state = { q: "", type: {}, pri: {}, lvl: {}, open: { 0: true }, autoOpen: {} };
+  var GROUPS = {
+    type: { el: "g-type", opts: [["Internal", "Internal"], ["External", "External"]], test: function (a, v) { return a.type === v; } },
+    pri:  { el: "g-pri", opts: [[1, "P1"], [2, "P2"], [3, "P3"], [4, "P4"]], test: function (a, v) { return a.pri === +v; } },
+    lvl:  { el: "g-lvl", opts: [["GEB", "GEB"], ["GEB-1", "GEB-1"]], test: function (a, v) { return a.execs.some(function (e) { return e.level === v; }); } }
+  };
+
+  function haystack(a) {
+    return [a.title, a.channel, a.team, a.type, a.region, a.id, a.desc, PRIORITY[a.pri], a.divisions.join(" ")]
+      .concat(a.execs.map(function (e) { return e.role + " " + e.level; })).join(" ").toLowerCase();
+  }
+  ACTS.forEach(function (a) { a.hay = haystack(a); });
+
+  function passes(a, except) {
+    if (state.q) {
+      var terms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!terms.every(function (t) { return a.hay.indexOf(t) >= 0; })) return false;
+    }
+    for (var g in GROUPS) {
+      if (g === except) continue;
+      var sel = Object.keys(state[g]).filter(function (v) { return state[g][v]; });
+      if (sel.length && !sel.some(function (v) { return GROUPS[g].test(a, v); })) return false;
+    }
+    return true;
+  }
+  function inWeek(a, wk) { var t = parse(a.date); return t >= wk.start && t <= wk.end; }
+  function sortActs(list) {
+    return list.slice().sort(function (x, y) {
+      return parse(x.date) - parse(y.date) || x.pri - y.pri ||
+        (x.type === y.type ? 0 : x.type === "External" ? -1 : 1) || BAND_ORDER[y.band] - BAND_ORDER[x.band];
+    });
+  }
+  function filtersActive() {
+    return !!state.q || ["type", "pri", "lvl"].some(function (g) { return Object.keys(state[g]).some(function (v) { return state[g][v]; }); });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Rendering
+  // ---------------------------------------------------------------------------
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function whoLabel(a) { return a.execs.map(function (e) { return e.role; }).join(", "); }
+  function lvlLabel(a) {
+    var l = {}; a.execs.forEach(function (e) { l[e.level] = 1; });
+    return Object.keys(l).join(" · ");
+  }
+
+  var visible = [];
+
+  function renderChips() {
+    Object.keys(GROUPS).forEach(function (g) {
+      var host = document.getElementById(GROUPS[g].el);
+      host.querySelectorAll(".chip").forEach(function (c) { c.remove(); });
+      GROUPS[g].opts.forEach(function (o) {
+        var n = ACTS.filter(function (a) { return passes(a, g) && GROUPS[g].test(a, o[0]); }).length;
+        var b = document.createElement("button");
+        b.className = "chip" + (state[g][o[0]] ? " on" : "");
+        b.setAttribute("aria-pressed", state[g][o[0]] ? "true" : "false");
+        b.innerHTML = esc(o[1]) + '<span class="n">' + n + "</span>";
+        b.title = g === "pri" ? PRIORITY[o[0]] : o[1];
+        b.onclick = function () { state[g][o[0]] = !state[g][o[0]]; render(); };
+        host.appendChild(b);
+      });
+    });
+    document.getElementById("reset").hidden = !filtersActive();
+  }
+
+  function renderTiles(list) {
+    var wk = list.filter(function (a) { return inWeek(a, weeks[0]); });
+    var all = list.length;
+    var internal = wk.filter(function (a) { return a.type === "Internal"; }).length;
+    var p1 = wk.filter(function (a) { return a.pri === 1; }).length;
+    var shortN = wk.filter(function (a) { return a.leadDays < 7; }).length;
+    var tiles = [
+      ["", "Activities next week", String(wk.length), plural(all, "activity", "activities") + " across all four weeks"],
+      ["", "Internal · External", internal + '<span class="sep">·</span>' + (wk.length - internal), "by planned channel type"],
+      ["p1" + (p1 ? "" : " zero"), "Share price sensitive", String(p1), "priority 1 activities next week"],
+      ["", "Short notice", String(shortN), "entered less than 7 days ahead"]
+    ];
+    document.getElementById("tiles").innerHTML = tiles.map(function (t) {
+      return '<div class="tile ' + t[0] + '"><div class="tile-label">' + t[1] + '</div><div class="tile-value">' + t[2] + '</div><div class="tile-sub">' + t[3] + "</div></div>";
+    }).join("");
+    document.getElementById("tiles-caption").textContent = "Next week: " + dm(weeks[0].start) + " – " + dm(weeks[0].end) + (filtersActive() ? ". Figures follow the filters below." : ".");
+  }
+
+  function renderStrip(list) {
+    var counts = {}, p1 = {}, max = 1;
+    list.forEach(function (a) { counts[a.date] = (counts[a.date] || 0) + 1; if (a.pri === 1) p1[a.date] = 1; });
+    Object.keys(counts).forEach(function (k) { if (counts[k] > max) max = counts[k]; });
+    var html = weeks.map(function (wk) {
+      var total = list.filter(function (a) { return inWeek(a, wk); }).length;
+      var days = wk.days.map(function (t) {
+        var k = iso(t), n = counts[k] || 0, h = n ? Math.max(6, Math.round(58 * n / max)) : 0;
+        return '<button class="sd" data-day="' + k + '" data-week="' + wk.i + '"' + (n ? "" : " disabled") +
+          ' aria-label="' + wdm(t) + ": " + plural(n, "activity", "activities") + '">' +
+          '<span class="cnt">' + (n || "") + "</span>" + (p1[k] ? '<span class="p1dot"></span>' : "") +
+          '<span class="bar" style="height:' + h + 'px"></span></button>';
+      }).join("");
+      var dates = wk.days.map(function (t) {
+        var d = new Date(t), we = d.getUTCDay() === 0 || d.getUTCDay() === 6;
+        return '<span class="' + (we ? "we" : "") + '">' + WD[d.getUTCDay()].charAt(0) + "<br>" + d.getUTCDate() + "</span>";
+      }).join("");
+      return '<div class="sw' + (wk.i === 0 ? " focus" : "") + '"><div class="sw-days">' + days + '</div><div class="sw-dates">' + dates +
+        '</div><div class="sw-label"><b>Week ' + wk.num + "</b> · " + plural(total, "activity", "activities") + (wk.i === 0 ? " · next week" : "") + "</div></div>";
+    }).join("");
+    var host = document.getElementById("strip");
+    host.innerHTML = html;
+    host.querySelectorAll(".sd:not(:disabled)").forEach(function (b) {
+      b.onclick = function () { jumpToDay(+b.dataset.week, b.dataset.day); };
+    });
+  }
+
+  function rowHtml(a) {
+    var flags = "";
+    if (a.leadDays < 7) flags += '<span class="flag short">Short notice</span>';
+    if (a.completeness < 100) flags += '<span class="flag gap" title="Missing: ' + esc(a.missing.join(", ")) + '">Data ' + a.completeness + "%</span>";
+    return '<button class="row" data-idx="' + a.idx + '">' +
+      '<span class="who">' + esc(whoLabel(a)) + '<span class="lvl">' + lvlLabel(a) + "</span></span>" +
+      '<span class="what"><span class="what-title">' + esc(a.title) + flags + '</span><br><span class="what-sub">' + esc(a.channel) + " · " + esc(a.team) + "</span></span>" +
+      '<span class="col-type">' + a.type + "</span>" +
+      '<span class="col-band">' + esc(a.band) + "</span>" +
+      '<span class="col-pri p' + a.pri + '"><span class="sq"></span>P' + a.pri + " " + PRIORITY[a.pri].toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); }) + "</span>" +
+      '<span class="arrow"></span></button>';
+  }
+
+  function renderWeeks(list) {
+    var html = weeks.map(function (wk) {
+      var items = sortActs(list.filter(function (a) { return inWeek(a, wk); }));
+      var open = !!(state.open[wk.i] || state.autoOpen[wk.i]);
+      var ext = items.filter(function (a) { return a.type === "External"; }).length;
+      var p1 = items.filter(function (a) { return a.pri === 1; }).length;
+      var sum = items.length
+        ? plural(items.length, "activity", "activities") + " · " + (items.length - ext) + " internal · " + ext + " external" + (p1 ? ' · <span class="p1">' + p1 + " share price sensitive</span>" : "")
+        : (filtersActive() ? "No matching activities" : "Nothing entered yet");
+      var top = items.slice().sort(function (x, y) {
+        return x.pri - y.pri || (x.type === y.type ? 0 : x.type === "External" ? -1 : 1) || BAND_ORDER[y.band] - BAND_ORDER[x.band];
+      }).slice(0, 3);
+      var topHtml = top.length ? '<div class="wk-top"><b>Top</b>' + top.map(function (a) {
+        return '<button data-idx="' + a.idx + '">' + WD[new Date(parse(a.date)).getUTCDay()] + " " + new Date(parse(a.date)).getUTCDate() + " · " + esc(a.execs[0].role) + " · " + esc(a.title) + (a.pri === 1 ? " (P1)" : "") + "</button>";
+      }).join('<span class="dot">·</span>') + "</div>" : "";
+
+      var body = wk.days.map(function (t) {
+        var k = iso(t), dayItems = items.filter(function (a) { return a.date === k; });
+        var we = new Date(t).getUTCDay() % 6 === 0;
+        if (!dayItems.length && (wk.i !== 0 || we || filtersActive())) return "";
+        return '<div class="day" id="day-' + k + '"><div class="day-label"><b>' + WD[new Date(t).getUTCDay()] + "</b>" + dm(t) + '</div><div class="day-items">' +
+          (dayItems.length ? dayItems.map(rowHtml).join("") : '<div class="day-none">Nothing entered</div>') + "</div></div>";
+      }).join("");
+      if (!body) body = '<div class="nomatch">' + (filtersActive() ? "No activity in this week matches the filters." : "Nothing entered yet for this week.") + "</div>";
+
+      return '<section class="week' + (wk.i === 0 ? " focus" : "") + (open ? " open" : "") + (items.length ? "" : " empty") + '" data-week="' + wk.i + '">' +
+        '<button class="week-head" aria-expanded="' + open + '"><span class="wk-title">Week ' + wk.num + (wk.i === 0 ? '<span class="tag">Next week</span>' : "") +
+        '<span class="wk-dates">' + wdm(wk.start) + " – " + wdm(wk.end) + "</span></span>" +
+        '<span class="wk-sum">' + sum + '</span><span class="wk-toggle">' + (open ? "Hide" : "Show") + '</span><span class="chev"></span></button>' +
+        topHtml + '<div class="wk-body">' + body + "</div></section>";
+    }).join("");
+    var host = document.getElementById("weeks");
+    host.innerHTML = html;
+    host.querySelectorAll(".week-head").forEach(function (h) {
+      h.onclick = function () {
+        var i = +h.parentNode.dataset.week, now = !!(state.open[i] || state.autoOpen[i]);
+        state.open[i] = !now; state.autoOpen[i] = false; render();
+      };
+    });
+    host.querySelectorAll("[data-idx]").forEach(function (r) { r.onclick = function () { openDrawer(+r.dataset.idx); }; });
+    visible = sortActs(list);
+    var allOpen = weeks.every(function (wk) { return state.open[wk.i] || state.autoOpen[wk.i]; });
+    document.getElementById("expand").textContent = allOpen ? "Collapse to next week" : "Expand all weeks";
+  }
+
+  function renderPrintFilters() {
+    var parts = [];
+    if (state.q) parts.push('search "' + state.q + '"');
+    ["type", "pri", "lvl"].forEach(function (g) {
+      var sel = Object.keys(state[g]).filter(function (v) { return state[g][v]; });
+      if (sel.length) parts.push(sel.map(function (v) { return g === "pri" ? "P" + v : v; }).join(", "));
+    });
+    document.getElementById("print-filters").textContent = parts.length ? "Filtered: " + parts.join("; ") + ". Not every activity in the horizon is shown." : "Unfiltered: every GEB/GEB-1 activity in the horizon.";
+  }
+
+  function render() {
+    var list = ACTS.filter(function (a) { return passes(a); });
+    // A search hit in a closed week opens it; otherwise the search seems to find nothing.
+    state.autoOpen = {};
+    if (state.q) weeks.forEach(function (wk) { if (list.some(function (a) { return inWeek(a, wk); })) state.autoOpen[wk.i] = true; });
+    renderChips(); renderTiles(list); renderStrip(list); renderWeeks(list); renderPrintFilters();
+    var gaps = list.filter(function (a) { return a.completeness < 100; }).length;
+    document.getElementById("gap-line").textContent = gaps
+      ? plural(gaps, "activity", "activities") + " in this view " + (gaps === 1 ? "has" : "have") + " incomplete planning data (marked “Data %”). Details are thinner there, not the activity less important."
+      : "Every activity in this view has complete planning data.";
+  }
+
+  function jumpToDay(weekIdx, day) {
+    state.open[weekIdx] = true; render();
+    var el = document.getElementById("day-" + day);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  }
+
+  // ---------------------------------------------------------------------------
+  // Drawer
+  // ---------------------------------------------------------------------------
+  var current = null, lastFocus = null;
+  function openDrawer(idx) {
+    var a = ACTS[idx]; current = idx;
+    if (!document.getElementById("drawer").classList.contains("on")) lastFocus = document.activeElement;
+    document.getElementById("dr-id").textContent = a.id;
+    document.getElementById("dr-title").textContent = a.title;
+    var t0 = parse(a.date), t1 = parse(a.end);
+    document.getElementById("dr-when").textContent = wdm(t0) + (t1 !== t0 ? " – " + wdm(t1) : "") + " · Week " + isoWeek(t0);
+    var f = "";
+    if (a.pri === 1) f += '<span class="flag p1">Share price sensitive</span>';
+    if (a.leadDays < 7) f += '<span class="flag short">Short notice</span>';
+    if (a.completeness < 100) f += '<span class="flag gap">Incomplete data</span>';
+    document.getElementById("dr-flags").innerHTML = f;
+    var kv = [
+      ["Executives", a.execs.map(function (e) { return esc(e.role) + ' <span class="muted">' + e.level + "</span>"; }).join("<br>")],
+      ["Type", a.type + " · " + esc(a.channel)],
+      ["Priority", "P" + a.pri + " · " + PRIORITY[a.pri]],
+      ["Reach", esc(a.band) + ' <span class="muted">planned audience band</span>'],
+      ["Target audience", a.type === "Internal" ? "All staff" : "External stakeholders"],
+      "sep",
+      ["Divisions", esc(a.divisions.join(", "))],
+      ["Region", a.missing.indexOf("region") >= 0 ? '<span class="muted">Not entered</span>' : esc(a.region)],
+      ["Lead", esc(a.lead) + "<br>" + (a.missing.indexOf("lead team") >= 0 ? '<span class="muted">Lead team not entered</span>' : esc(a.team))],
+      ["Campaign", a.campaign ? esc(a.campaign) : '<span class="muted">None</span>'],
+      ["Pack", a.pack ? esc(a.pack) : '<span class="muted">Standalone activity</span>'],
+      "sep",
+      ["Entered", a.leadDays + " days before its date"],
+      ["Data completeness", '<span class="meter"><span class="track"><span class="fill" style="width:' + a.completeness + '%;display:block"></span></span>' + a.completeness + "%</span>" +
+        (a.missing.length ? '<span class="muted">Missing: ' + esc(a.missing.join(", ")) + "</span>" : "")]
+    ];
+    document.getElementById("dr-body").innerHTML =
+      '<p class="dr-desc' + (a.desc ? "" : " none") + '">' + (a.desc ? esc(a.desc) : "No description entered.") + "</p>" +
+      '<dl class="kv">' + kv.map(function (r) { return r === "sep" ? '<div class="kv-sep"></div>' : "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("") + "</dl>";
+    var pos = visible.findIndex(function (v) { return v.idx === idx; });
+    document.getElementById("dr-prev").disabled = pos <= 0;
+    document.getElementById("dr-next").disabled = pos < 0 || pos >= visible.length - 1;
+    document.getElementById("drawer").classList.add("on");
+    document.getElementById("drawer").setAttribute("aria-hidden", "false");
+    document.getElementById("scrim").classList.add("on");
+    document.getElementById("dr-close").focus();
+  }
+  function closeDrawer() {
+    document.getElementById("drawer").classList.remove("on");
+    document.getElementById("drawer").setAttribute("aria-hidden", "true");
+    document.getElementById("scrim").classList.remove("on");
+    current = null;
+    if (lastFocus) lastFocus.focus();
+  }
+  function step(d) {
+    var pos = visible.findIndex(function (v) { return v.idx === current; });
+    var nxt = visible[pos + d]; if (nxt) openDrawer(nxt.idx);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Wiring
+  // ---------------------------------------------------------------------------
+  var q = document.getElementById("q"), timer;
+  q.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { state.q = q.value.trim(); render(); }, 120); });
+  document.getElementById("reset").onclick = function () { state.q = ""; q.value = ""; state.type = {}; state.pri = {}; state.lvl = {}; render(); };
+  document.getElementById("expand").onclick = function () {
+    var allOpen = weeks.every(function (wk) { return state.open[wk.i] || state.autoOpen[wk.i]; });
+    weeks.forEach(function (wk) { state.open[wk.i] = allOpen ? wk.i === 0 : true; });
+    if (allOpen) state.autoOpen = {};
+    render();
+  };
+  document.getElementById("print").onclick = function () { window.print(); };
+  document.getElementById("dr-close").onclick = closeDrawer;
+  document.getElementById("scrim").onclick = closeDrawer;
+  document.getElementById("dr-prev").onclick = function () { step(-1); };
+  document.getElementById("dr-next").onclick = function () { step(1); };
+  document.addEventListener("keydown", function (e) {
+    var drawerOpen = current !== null;
+    if (e.key === "Escape" && drawerOpen) { closeDrawer(); return; }
+    if (drawerOpen && (e.key === "ArrowDown" || e.key === "j")) { e.preventDefault(); step(1); return; }
+    if (drawerOpen && (e.key === "ArrowUp" || e.key === "k")) { e.preventDefault(); step(-1); return; }
+    if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); q.select(); }
+  });
+  // Print shows every week; restore the reader's own state afterwards.
+  var saved = null;
+  window.addEventListener("beforeprint", function () { saved = JSON.stringify(state.open); weeks.forEach(function (wk) { state.open[wk.i] = true; }); render(); });
+  window.addEventListener("afterprint", function () { if (saved) { state.open = JSON.parse(saved); saved = null; render(); } });
+
+  render();
+})();
+</script>
+</body>
+</html>
