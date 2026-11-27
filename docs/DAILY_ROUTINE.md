@@ -73,7 +73,8 @@ activities, 9 in 3 events)`: how many leadership activities belong to an event,
 one row per communication moment. A line `pack not grouped (…)` names a pack
 too large to draw as one row; a line `series, not grouped (pack runs N days)`
 names a pack running more than 8 weeks, whose activities stay single rows
-tagged with the series. If it says `Coming-up page skipped`, the refresh still
+tagged with the series. On the page, **Export to Excel** saves what it shows,
+and **One-pager (PDF)** prints next week on one A4 page (choose *Save as PDF*). If it says `Coming-up page skipped`, the refresh still
 succeeded; the line after it is the command to write the page on its own
 (or double-click `comingup.cmd`).
 

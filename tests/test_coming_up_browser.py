@@ -375,3 +375,48 @@ def test_the_excel_export_of_all_weeks_follows_the_filters(page, tmp_path):
     executives = [narrowed.active.cell(r, 4).value for r in range(2, narrowed.active.max_row + 1)]
     assert 0 < len(executives) < full
     assert all("Group CFO" in e for e in executives if e)
+
+
+# --- one-pager ------------------------------------------------------------------
+
+def _onepager(page):
+    _open(page)
+    page.set_viewport_size({"width": 718, "height": 1047})   # A4 inside 10 mm margins
+    page.emulate_media(media="print")
+    page.evaluate("document.documentElement.classList.add('onepager');"
+                  "window.dispatchEvent(new Event('beforeprint'))")
+
+
+def _shown(page, selector):
+    return page.eval_on_selector_all(selector, "els => els.filter(e => e.offsetParent !== null).length")
+
+
+def test_the_one_pager_shows_only_the_focus_week(page):
+    _onepager(page)
+    try:
+        assert _shown(page, '.week[data-week="0"] .row') > 0
+        assert _shown(page, '.week:not(.focus)') == 0
+        assert _shown(page, ".ev-children .row") == 0
+        assert _shown(page, ".event-head") == 1
+        assert _shown(page, ".strip") == 0 and _shown(page, ".controls .group") == 0
+        assert _shown(page, ".tiles") == 1
+    finally:
+        page.emulate_media(media="screen")
+        page.set_viewport_size({"width": 1440, "height": 1000})
+
+
+def test_the_one_pager_fits_one_a4_page(page):
+    _onepager(page)
+    try:
+        height = page.evaluate("document.documentElement.scrollHeight")
+        assert height <= 1047, f"{height}px does not fit one A4 page"
+    finally:
+        page.emulate_media(media="screen")
+        page.set_viewport_size({"width": 1440, "height": 1000})
+
+
+def test_the_one_pager_button_cleans_up_after_printing(page):
+    _open(page)
+    page.evaluate("window.print = () => window.dispatchEvent(new Event('afterprint'))")
+    page.click("#onepager")
+    assert not page.evaluate("document.documentElement.classList.contains('onepager')")

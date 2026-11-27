@@ -228,6 +228,41 @@
     .week:not(.focus) .what-sub, .week:not(.focus) .col-band, .week:not(.focus) .lvl, .week:not(.focus) .day-none { display: none; }
     .foot { break-inside: avoid; }
   }
+
+  /* The one-pager: the focus week on one A4 page, events one line each. Set by
+     the One-pager button for the length of one print; the reader's own view
+     is untouched. */
+  @media print {
+    .onepager body { font-size: 9.5px; }
+    .onepager .page { padding: 0; }
+    .onepager h1 { font-size: 20px; margin: 2px 0 2px; }
+    .onepager .subtitle, .onepager .eyebrow { font-size: 9px; }
+    .onepager .meta { font-size: 9px; gap: 2px; }
+    .onepager .tiles { margin-top: 10px; gap: 12px; }
+    .onepager .tile { padding-top: 4px; }
+    .onepager .tile-label, .onepager .tile-sub, .onepager .tiles-caption { font-size: 8.5px; }
+    .onepager .tile-value { font-size: 18px; }
+    .onepager .section-title, .onepager .section-q, .onepager .strip, .onepager .strip-note,
+    .onepager .week:not(.focus), .onepager .foot, .onepager .cols-head { display: none !important; }
+    .onepager .ev-children { display: none !important; }
+    .onepager .controls { margin-top: 8px; }
+    .onepager .week-head { padding: 6px 0 4px; grid-template-columns: 210px 1fr; }
+    .onepager .wk-title { font-size: 12px; white-space: nowrap; }
+    .onepager .wk-title .tag { font-size: 8px; padding: 1px 5px; }
+    .onepager .wk-dates { display: inline; font-size: 8.5px; margin-left: 6px; }
+    .onepager .wk-sum { font-size: 9px; }
+    .onepager .print-filters { font-size: 8.5px; }
+    .onepager .day { grid-template-columns: 58px 1fr; gap: 6px; padding: 2px 0; }
+    .onepager .day-label { font-size: 9.5px; padding-top: 1px; }
+    .onepager .row, .onepager .event-head { grid-template-columns: 112px minmax(0, 1fr) 44px 42px 128px; gap: 6px; padding: 1px 6px; }
+    .onepager .event { margin: 2px -8px; }
+    .onepager .ev-open { display: none; }
+    .onepager .what-title, .onepager .ev-title { font-size: 9.5px; }
+    .onepager .who, .onepager .ev-who, .onepager .col-type, .onepager .col-band, .onepager .col-pri { font-size: 8.5px; }
+    .onepager .what-sub, .onepager .ev-sub, .onepager .who .lvl, .onepager .ev-who .lvl, .onepager .when { font-size: 8px; }
+    .onepager .flag { font-size: 7.5px; padding: 0 3px; }
+    .onepager .source { margin-top: 8px; font-size: 7.5px; }
+  }
 </style>
 </head>
 <body>
@@ -280,6 +315,7 @@
       <select id="xlsx-period" class="exec" autocomplete="off" aria-label="Period to export"><option value="focus">{{ focus_option }}</option><option value="all">All four weeks</option></select>
       <button class="btn" id="xlsx">Export to Excel</button>
       <button class="btn" id="print">Print</button>
+      <button class="btn" id="onepager" title="Next week on one A4 page; choose Save as PDF in the print dialog">One-pager (PDF)</button>
     </div>
     <div class="print-filters" id="print-filters">Unfiltered: every GEB/GEB-1 activity in the horizon.</div>
   </div>
@@ -758,8 +794,22 @@
     if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); q.select(); }
   });
   // Print shows every week and every event; the reader's own state returns after.
-  window.addEventListener("beforeprint", function () { state.printing = true; apply(); });
-  window.addEventListener("afterprint", function () { state.printing = false; apply(); });
+  // The one-pager shows the focus week with events as one line each, so it
+  // leaves the fold state alone and lets its print styles do the work.
+  window.addEventListener("beforeprint", function () {
+    if (document.documentElement.classList.contains("onepager")) return;
+    state.printing = true; apply();
+  });
+  window.addEventListener("afterprint", function () {
+    document.documentElement.classList.remove("onepager");
+    state.printing = false; apply();
+  });
+  $("onepager").onclick = function () {
+    document.documentElement.classList.add("onepager");
+    state.open[document.querySelector(".week.focus").dataset.week] = true;
+    apply();
+    window.print();
+  };
 
   apply();
 })();
