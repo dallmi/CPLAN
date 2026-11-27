@@ -37,6 +37,15 @@ DEFAULT_FILENAMES = ("geb-members.xlsx", "geb-members.csv")
 
 REQUIRED_COLUMNS = ("email", "name")
 
+# The optional `level` column. The source field holds the Board of Directors as
+# well as GEB and GEB-1, with nothing saying which; elimination ("not on the
+# list, so GEB-1") would file the Chairman under GEB-1. A list row marked BoD
+# names a board member instead. Empty means GEB, so a list without the column
+# reads exactly as before.
+BOARD = "BoD"
+GEB = "GEB"
+_LEVELS = {"bod": BOARD, "geb": GEB, "": GEB}
+
 
 class MembershipError(ValueError):
     """The list exists but cannot be read as one.
@@ -71,6 +80,7 @@ class Entry:
 
     email: str
     name: str
+    level: str = GEB
 
     def matches(self, name_key, email_key):
         # A blank key never matches, or every unnamed person would be a member.
@@ -86,12 +96,26 @@ class Membership:
     def __len__(self):
         return len(self.entries)
 
-    def is_member(self, name, email=""):
+    def level_of(self, name, email=""):
+        """BOARD or GEB for a listed person, None for everyone else (GEB-1)."""
         name_key = normalise_name(name)
         email_key = normalise_email(email)
         if not name_key and not email_key:
-            return False
-        return any(entry.matches(name_key, email_key) for entry in self.entries)
+            return None
+        for entry in self.entries:
+            if entry.matches(name_key, email_key):
+                return entry.level
+        return None
+
+    def is_member(self, name, email=""):
+        return self.level_of(name, email) is not None
+
+    @property
+    def has_board(self):
+        """Whether the list names anyone as BoD -- what every consumer of the
+        split reads before adding a board column, so a list without one
+        produces exactly the files it always did."""
+        return any(entry.level == BOARD for entry in self.entries)
 
     def unmatched(self, people):
         """How many configured entries nothing in the data matched.
@@ -150,14 +174,31 @@ def load_membership(path):
     read = _read_xlsx if path.suffix.lower() == ".xlsx" else _read_csv
 
     entries = []
-    for offset, raw_email, raw_name in read(path):
+    seen = {}
+    for offset, raw_email, raw_name, raw_level in read(path):
         email = normalise_email(raw_email)
         name = normalise_name(raw_name)
         if not email and not name:
             raise MembershipError(
                 f"{path}: row {offset} carries neither an email nor a name"
             )
-        entries.append(Entry(email=email, name=name))
+        level = _LEVELS.get(str(raw_level or "").strip().lower())
+        if level is None:
+            # A typo ("Bod", "Board") must not quietly file someone under GEB.
+            raise MembershipError(
+                f"{path}: row {offset} has level {str(raw_level).strip()!r}; "
+                f"use {BOARD}, {GEB} or leave it empty"
+            )
+        for key in (("email", email), ("name", name)):
+            if not key[1]:
+                continue
+            if key in seen and seen[key][1] != level:
+                raise MembershipError(
+                    f"{path}: rows {seen[key][0]} and {offset} name the same person "
+                    f"at two levels ({seen[key][1]} and {level})"
+                )
+            seen.setdefault(key, (offset, level))
+        entries.append(Entry(email=email, name=name, level=level))
 
     if not entries:
         raise MembershipError(f"{path}: no entries")
@@ -174,7 +215,7 @@ def _require_columns(path, fieldnames):
 
 
 def _read_csv(path):
-    """(row number, email, name) per data row, or a MembershipError.
+    """(row number, email, name, level) per data row, or a MembershipError.
 
     Row numbers are the file's own: the first data row is row 2, which is what
     makes a message actionable in the editor the operator is looking at.
@@ -205,7 +246,8 @@ def _read_csv(path):
                     )
                 rows.append((offset,
                              _cell(raw, fieldnames, "email"),
-                             _cell(raw, fieldnames, "name")))
+                             _cell(raw, fieldnames, "name"),
+                             _cell(raw, fieldnames, "level")))
             return rows
     except (OSError, UnicodeDecodeError) as error:
         raise MembershipError(f"{path}: {error}") from error
@@ -247,7 +289,8 @@ def _read_xlsx(path):
                 continue
             found.append((offset,
                           _column(cells, fieldnames, "email"),
-                          _column(cells, fieldnames, "name")))
+                          _column(cells, fieldnames, "name"),
+                          _column(cells, fieldnames, "level")))
         return found
     except (OSError, zipfile.BadZipFile, InvalidFileException,
             ValueError, KeyError, TypeError) as error:

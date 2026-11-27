@@ -195,7 +195,7 @@ def test_a_non_utf8_file_raises_a_membership_error(tmp_path):
     assert str(path) in str(excinfo.value)
 
 
-def test_the_shipped_example_loads_and_holds_thirteen_rows():
+def test_the_shipped_example_loads_and_holds_fourteen_rows():
     """The committed example is the thing the user copies. If it does not load,
     the first thing anyone tries fails.
     """
@@ -204,8 +204,12 @@ def test_the_shipped_example_loads_and_holds_thirteen_rows():
     example = Path(__file__).resolve().parents[1] / "geb-members.csv.example"
     members = load_membership(example)
 
-    assert len(members) == 13
+    # Thirteen GEB placeholders and one board placeholder, which shows the
+    # `level` column in use.
+    assert len(members) == 14
     assert members.is_member("", "geb.member.01@example.invalid") is True
+    assert members.level_of("", "board.chair@example.invalid") == "BoD"
+    assert members.has_board
 
 
 # --- The workbook format -------------------------------------------------
@@ -350,3 +354,60 @@ def test_the_default_finds_either_format_on_its_own(tmp_path):
     csv_path.unlink()
     xlsx_path = _write_xlsx(tmp_path, [("email", "name"), ("b@x.invalid", "")])
     assert default_path(tmp_path) == xlsx_path
+
+
+# --- the level column --------------------------------------------------------
+
+from pipeline.report.membership import BOARD, GEB  # noqa: E402
+
+
+def test_level_column_is_optional(tmp_path):
+    members = load_membership(_write(tmp_path, 'email,name\nm1@example.invalid,"P, A"\n'))
+    assert members.level_of("A P", "m1@example.invalid") == GEB
+    assert members.has_board is False
+
+
+def test_empty_level_means_geb(tmp_path):
+    members = load_membership(_write(tmp_path, 'email,name,level\nm1@example.invalid,"P, A",\n'))
+    assert members.level_of("", "m1@example.invalid") == GEB
+
+
+def test_bod_is_read_case_insensitively(tmp_path):
+    members = load_membership(_write(
+        tmp_path, 'email,name,level\nc@example.invalid,"Chair, C", bod \ng@example.invalid,"G, G",GEB\n'))
+    assert members.level_of("", "c@example.invalid") == BOARD
+    assert members.level_of("", "g@example.invalid") == GEB
+    assert members.has_board is True
+
+
+def test_an_unknown_level_is_refused_with_row_and_value(tmp_path):
+    path = _write(tmp_path, 'email,name,level\na@example.invalid,"A, A",GEB\nb@example.invalid,"B, B",Board\n')
+    with pytest.raises(MembershipError, match=r"row 3.*'Board'"):
+        load_membership(path)
+
+
+def test_a_person_listed_at_two_levels_is_refused(tmp_path):
+    path = _write(tmp_path, 'email,name,level\nc@example.invalid,"C, C",BoD\nc@example.invalid,"C, C",GEB\n')
+    with pytest.raises(MembershipError, match=r"rows 2 and 3"):
+        load_membership(path)
+
+
+def test_level_is_read_from_xlsx(tmp_path):
+    path = _write_xlsx(tmp_path, [["email", "name", "level"],
+                                  ["c@example.invalid", "Chair, C", "BoD"],
+                                  ["g@example.invalid", "G, G", None]])
+    members = load_membership(path)
+    assert members.level_of("", "c@example.invalid") == BOARD
+    assert members.level_of("", "g@example.invalid") == GEB
+
+
+def test_has_board(tmp_path):
+    assert load_membership(_write(tmp_path, 'email,name,level\nc@example.invalid,"C, C",BoD\n')).has_board
+
+
+def test_level_of_matches_by_email_or_name(tmp_path):
+    members = load_membership(_write(tmp_path, 'email,name,level\n,"Chair, Cara",BoD\n'))
+    assert members.level_of("Chair, Cara") == BOARD
+    assert members.level_of("Cara Chair") == BOARD
+    assert members.level_of("Someone Else") is None
+    assert members.is_member("Cara Chair") and not members.is_member("Someone Else")
