@@ -308,7 +308,12 @@ def geb_rule(scope):
     if scope.membership is None:
         return GEB_RULE_COMBINED
     if "executives_bod" in scope.frame.columns:
-        return GEB_RULE_SPLIT + GEB_RULE_BOARD
+        # The board is on the list too, so "the people on that list" is no
+        # longer the GEB, and there are three blocks rather than two.
+        return (GEB_RULE_SPLIT
+                .replace("names the people on that list", "names the people the list names as GEB")
+                .replace("The two blocks do NOT sum", "The blocks do NOT sum")
+                + GEB_RULE_BOARD)
     return GEB_RULE_SPLIT
 
 
@@ -1646,7 +1651,8 @@ things: what happened, where the conflicts are, what to review.
 
 **Communication executive** — themes, executive participation (GEB or GEB-1;
 separated only where the pack carries an `executives_geb` block, and then only
-because a member list was supplied), division activity, planned audience size
+because a member list was supplied; `executives_bod`, where present, is the
+board from the same list), division activity, planned audience size
 (never described as reach), concentration. Keep it short: summary, key risks,
 top opportunities.
 
@@ -2138,7 +2144,8 @@ def activity_rows(scope, report_config=None):
     Two columns the sheet does not have come last, and only when a report
     config is supplied: whether the workbook keeps the row, and why not.
 
-    Two more sit in front of those on a membership build. They split the
+    Two more sit in front of those on a membership build -- three when the
+    list names a board member. They split the
     combined `GEB/GEB-1 members` column rather than replacing it: the combined
     column is the one every pack has, the workbook prints it, and a column set
     that changed shape under the reader would be worse than one that grows.

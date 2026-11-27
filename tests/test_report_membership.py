@@ -411,3 +411,11 @@ def test_level_of_matches_by_email_or_name(tmp_path):
     assert members.level_of("Cara Chair") == BOARD
     assert members.level_of("Someone Else") is None
     assert members.is_member("Cara Chair") and not members.is_member("Someone Else")
+
+
+def test_an_email_match_outranks_a_name_match_in_another_row(tmp_path):
+    members = load_membership(_write(
+        tmp_path,
+        'email,name,level\n,"Smith, Anna",GEB\nanna.smith@example.invalid,"Smith, Anna B.",BoD\n'))
+    assert members.level_of("Smith, Anna", "anna.smith@example.invalid") == BOARD
+    assert members.level_of("Smith, Anna", "") == GEB

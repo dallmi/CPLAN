@@ -29,7 +29,8 @@ from datetime import date, timedelta
 
 from pipeline.report import derive
 from pipeline.report import packs as packs_module
-from pipeline.report.config import AUDIENCE_BAND_ORDER, SHORT_NOTICE_DAYS, ReportConfig
+from pipeline.report.config import (
+    AUDIENCE_BAND_ORDER, EXECUTIVES_BOD, SHORT_NOTICE_DAYS, ReportConfig)
 from pipeline.report.derive import split_people
 from pipeline.report.packs import RESOLVED_COLUMN, RESOLVED_NAME_COLUMN
 
@@ -313,7 +314,7 @@ def build_data(scope, horizon, generated, export_date):
         "levels_available": levels_available,
         # The levels this run can tell apart: BoD only where the list names a
         # board member, none at all without a list.
-        "levels": ((["BoD"] if "executives_bod" in scope.frame.columns else []) + ["GEB", "GEB-1"]
+        "levels": ((["BoD"] if EXECUTIVES_BOD in scope.frame.columns else []) + ["GEB", "GEB-1"]
                    if levels_available else []),
         "executives": executive_index(activities),
         "hidden_excluded": int(scope.hidden_excluded or 0),

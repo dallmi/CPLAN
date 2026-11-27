@@ -289,3 +289,24 @@ def test_the_bod_chip_filters_to_the_board(page):
     page.click('.chip[data-group="lvl"][data-value="BoD"]')
     people = _visible_leaders(page)
     assert people == [["Chairman", "Group CEO"]]
+
+
+def test_an_executive_with_an_odd_name_can_be_chosen(page, tmp_path):
+    odd = 'Quote "Q" <i>x</i> | Bar & \'s'
+
+    def rename(data):
+        for a in data["activities"]:
+            for p in a["people"]:
+                if p["name"] == "Group CFO":
+                    p["name"] = odd
+        for e in data["executives"]:
+            if e["name"] == "Group CFO":
+                e["name"] = odd
+    _variant(page, tmp_path, rename)
+    page.select_option("#exec", odd)
+    people = _visible_leaders(page)
+    assert people and all(odd in p for p in people)
+    assert page.text_content('[data-tile="count"]') == "1"
+    # The legend's own <i> dot is the only one; none was made from the name.
+    assert page.locator("i", has_text="x").count() == 0
+    assert page.messages == []

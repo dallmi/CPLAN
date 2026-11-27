@@ -364,7 +364,16 @@ def build_audience(wb, scope, config):
         row += 1
     else:
         # One block per level, never a level block beside the combined one:
-        # the same person would appear twice with the same count.
+        # the same person would appear twice with the same count. BoD first,
+        # and only where the list names a board member: without it a board
+        # member would be in no block at all, now that GEB-1 leaves them out.
+        if "executives_bod" in frame.columns:
+            row = _write_people_block(
+                ws, row, frame, "executives_bod",
+                "ACTIVITIES BY BOD MEMBER", "BoD member",
+                "All activities with BoD",
+                "No BoD member named on any in-scope activity")
+            row += 1
         row = _write_people_block(
             ws, row, frame, "executives_geb",
             "ACTIVITIES BY GEB MEMBER", "GEB member",
@@ -506,6 +515,13 @@ GEB_SPLIT_TERMS = (
     ("GEB", "A person named on the GEB list."),
 )
 
+# With a board level the list names BoD members too, so "named on the list"
+# no longer means GEB; both terms say which level of the list they are.
+BOARD_SPLIT_TERMS = (
+    ("BoD", "A person the GEB list marks as Board of Directors (the Chairman among them)."),
+    ("GEB", "A person the GEB list names as GEB."),
+)
+
 
 def _glossary_sections(scope):
     """The Glossary's sections, with the GEB term present only when a
@@ -523,7 +539,8 @@ def _glossary_sections(scope):
             for entry in terms:
                 expanded.append(entry)
                 if entry[0] == "GEB/GEB-1":
-                    expanded.extend(GEB_SPLIT_TERMS)
+                    expanded.extend(BOARD_SPLIT_TERMS if "executives_bod" in scope.frame.columns
+                                    else GEB_SPLIT_TERMS)
             terms = tuple(expanded)
         sections.append((title, terms))
     return tuple(sections)

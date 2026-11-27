@@ -459,3 +459,35 @@ def test_a_level_column_without_bod_changes_nothing(tmp_path):
         wb = load_workbook(out)
         books.append([[c.value for c in row] for ws in wb.worksheets for row in ws.iter_rows()])
     assert books[0] == books[1]
+
+
+def _bod_workbook(tmp_path):
+    write_activity_csvs(tmp_path / "input")
+    members = tmp_path / "geb-members.csv"
+    members.write_text('email,name,level\n,"Example, Ada",BoD\n', encoding="utf-8")
+    out = tmp_path / "report.xlsx"
+    assert report_calendar.main([
+        "--input-dir", str(tmp_path / "input"), "--all",
+        "--geb-members", str(members), "--out", str(out)]) == 0
+    return load_workbook(out)
+
+
+def _texts(ws):
+    return [c.value for row in ws.iter_rows() for c in row if isinstance(c.value, str)]
+
+
+def test_the_audience_sheet_keeps_board_members(tmp_path):
+    wb = _bod_workbook(tmp_path)
+    sheet = next(ws for ws in wb.worksheets if "Audience" in ws.title)
+    texts = _texts(sheet)
+    assert "ACTIVITIES BY BOD MEMBER" in texts
+    assert "Ada Example" in texts
+    assert "No BoD member named on any in-scope activity" not in texts
+
+
+def test_the_glossary_defines_bod_when_the_list_names_one(tmp_path):
+    wb = _bod_workbook(tmp_path)
+    texts = _texts(wb["Glossary"])
+    assert "BoD" in texts
+    assert any("Board of Directors" in t for t in texts)
+    assert "A person named on the GEB list." not in texts

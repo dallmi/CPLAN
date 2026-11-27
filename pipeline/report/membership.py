@@ -102,6 +102,13 @@ class Membership:
         email_key = normalise_email(email)
         if not name_key and not email_key:
             return None
+        # The email first, across every entry: it is the stronger key, and a
+        # name-only row earlier in the list must not decide the level of a
+        # person another row identifies by address.
+        if email_key:
+            for entry in self.entries:
+                if entry.email and entry.email == email_key:
+                    return entry.level
         for entry in self.entries:
             if entry.matches(name_key, email_key):
                 return entry.level

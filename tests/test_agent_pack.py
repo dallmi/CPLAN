@@ -3336,3 +3336,15 @@ def test_the_reading_guide_explains_bod(tmp_path):
     rule = agent_pack.geb_rule(scope)
     assert "block=executives_bod" in rule and "Board of Directors" in rule
     assert "executives_bod" in agent_pack.INSTRUCTIONS_TEXT
+
+
+def test_the_split_rule_is_consistent_with_three_blocks(tmp_path):
+    _, scope = _board_pack(tmp_path)
+    rule = agent_pack.geb_rule(scope)
+    assert "the people the list names as GEB" in rule
+    assert "The blocks do NOT sum" in rule
+    assert "The two blocks do NOT sum" not in rule
+
+
+def test_the_skill_names_the_board_block():
+    assert "executives_bod" in agent_pack.SKILL_TEXT

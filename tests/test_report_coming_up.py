@@ -395,3 +395,7 @@ def test_without_levels_the_dropdown_shows_names_only(data):
         e["level"] = ""
     page = _render(plain)
     assert '<option value="Group CEO">Group CEO (7)</option>' in page
+
+
+def test_the_executive_dropdown_is_not_restored_by_the_browser(data):
+    assert '<select id="exec" class="exec" autocomplete="off">' in _render(data)

@@ -48,7 +48,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from pipeline.report import agent_pack, membership  # noqa: E402
-from pipeline.report.config import split_fields  # noqa: E402
+from pipeline.report.config import EXECUTIVES_BOD, split_fields  # noqa: E402
 from pipeline.report.calendar_sheet import _split_for  # noqa: E402
 from pipeline.report.data import build_scope  # noqa: E402
 from pipeline.scripts.process_cplan import (  # noqa: E402
@@ -70,7 +70,7 @@ CANDIDATES = (
     "business_division", "business_area", "region_group", "country",
     "channel", "priority", "lead_team", "partner_team", "lead",
     "target_audience", "audience_band", "campaign", "source_type",
-    "executives", "executives_bod", "executives_geb", "executives_geb1",
+    "executives", EXECUTIVES_BOD, "executives_geb", "executives_geb1",
 )
 
 

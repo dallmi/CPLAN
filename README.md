@@ -305,11 +305,11 @@ deliveries carry the result:
 
 | | Without a list | With one |
 |---|---|---|
-| `04-calendar.csv`, `06-breakdowns.csv` | `block=executives` | `block=executives_geb` and `block=executives_geb1` |
-| `01-summary.txt` | `With GEB/GEB-1 involvement` | plus `With GEB involvement`, named as a subset |
+| `04-calendar.csv`, `06-breakdowns.csv` | `block=executives` | `block=executives_geb` and `block=executives_geb1` (and `block=executives_bod` in the breakdowns when the list names a board member) |
+| `01-summary.txt` | `With GEB/GEB-1 involvement` | plus `With GEB involvement`, named as a subset (and `With BoD involvement` with a board member) |
 | `02-glossary.txt` | never name a GEB member | the blocks separate the levels, and the list is the source |
 | `03-data-quality.txt` | — | `GEB list entries`, `GEB list entries never matched` |
-| `05-activities.csv` | `GEB/GEB-1 members` | plus `GEB members` and `GEB-1 members` |
+| `05-activities.csv` | `GEB/GEB-1 members` | plus `GEB members` and `GEB-1 members` (and `BoD members` before them with a board member) |
 
 The prose matters as much as the figures here. An agent believes a sentence
 about the data over the data — that is what the sentence is for — so a pack

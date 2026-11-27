@@ -654,6 +654,8 @@
   var q = $("q"), timer;
   q.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { state.q = q.value.trim(); state.shut = {}; state.evShut = {}; apply(); }, 120); });
   var execSelect = $("exec");
+  // A browser may restore a selection on reload; the filter starts from what is shown.
+  if (execSelect) state.person = execSelect.value;
   if (execSelect) execSelect.addEventListener("change", function () { state.person = execSelect.value; apply(); });
   $("reset").onclick = function () {
     state.q = ""; q.value = ""; state.type = {}; state.pri = {}; state.lvl = {};
@@ -721,7 +723,7 @@
 <button class="chip" data-group="lvl" data-value="{{ value }}" aria-pressed="false">{{ label }}<span class="n"></span></button>
 
 [exec_group]
-    <div class="group" id="g-exec"><label class="group-label" for="exec">Executive</label><select id="exec" class="exec"><option value="">All executives</option>{{ options }}</select></div>
+    <div class="group" id="g-exec"><label class="group-label" for="exec">Executive</label><select id="exec" class="exec" autocomplete="off"><option value="">All executives</option>{{ options }}</select></div>
 
 [exec_option]
 <option value="{{ value }}">{{ label }}</option>
