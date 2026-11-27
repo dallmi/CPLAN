@@ -453,8 +453,10 @@ Two exports, both in the browser and offline:
   weeks, with the current filters applied. Events are collapsible groups, and
   dates are real date cells. The writer is the studio's own
   `pipeline/studio/xlsx.js`, inlined into the page.
-- **One-pager (PDF)** prints next week on one A4 page, with events one line
-  each, and opens the print dialog: choose *Save as PDF*. Design: [`docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md`](docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md). The frozen template and its golden
+- **One-pager (PDF)** prints next week on one A4 page, with each event and its
+  activities, and opens the print dialog: choose *Save as PDF*.
+
+Design: [`docs/superpowers/specs/2026-11-27-coming-up-exports-design.md`](docs/superpowers/specs/2026-11-27-coming-up-exports-design.md). Design: [`docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md`](docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md). The frozen template and its golden
 file are checked like every other board:
 `python pipeline/scripts/report_dashboard.py --board coming-up --check`.
 Design: [`docs/superpowers/specs/2026-11-27-coming-up-board-design.md`](docs/superpowers/specs/2026-11-27-coming-up-board-design.md).

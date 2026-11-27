@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-11-27.11"
+$manifestVersion = "2026-11-27.12"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-11-27.11"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-27.11"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-27.12"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -118,7 +118,7 @@ $manifest = @(
     @{ Path = "pipeline\scripts\build_studio_standalone.py"; Marker = "__CPLAN_SNAPSHOT__"; Why = "standalone studio export (snapshot.ps1, and step 3 of the daily refresh)" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "run_standalone_step";        Why = "daily refresh exports the standalone studio as its third step" },
     @{ Path = "snapshot.ps1";                  Marker = "build_studio_standalone";       Why = "standalone studio launcher" },
-    @{ Path = "pipeline\studio\xlsx.js";       Marker = "summaryBelow";                  Why = "the workbook writer -- without this file both exports refuse and say so" },
+    @{ Path = "pipeline\studio\xlsx.js";       Marker = "byte for byte, into the coming-up page";                  Why = "the workbook writer -- without this file both exports refuse and say so" },
     @{ Path = "pipeline\studio\analytics.js";  Marker = "Deliberately NOT tracking_pack_id";                        Why = "missing campaign/pack no longer pinned to zero" },
     @{ Path = "pipeline\scripts\cplan_db.py";  Marker = "def stop";                          Why = "clean database stop" },
     @{ Path = "pipeline\scripts\start_portal.py"; Marker = "DEFAULT_PORT";                   Why = "portal launcher" },
@@ -914,9 +914,9 @@ $manifest = @(
     # refresh that finds one missing skips the page without failing - so a
     # half-copied update shows up only as a page that stopped changing.
     @{ Path = "pipeline\report\data.py";      Marker = "missing_fields";                    Why = "each activity names which planning fields are blank - the coming-up drawer lists them, and an old copy has no such column, so the page cannot be built" },
-    @{ Path = "pipeline\report\coming_up.py"; Marker = "end_missing";                  Why = "the coming-up data object; packs over 8 weeks or without an end date are series" },
-    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "def _persons";                 Why = "renders the coming-up page and inlines the xlsx writer for the Excel export" },
-    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "person_none"; Why = "the frozen coming-up page; Excel export and the one-pager print mode" },
+    @{ Path = "pipeline\report\coming_up.py"; Marker = "Open-ended: a start and no end";                  Why = "the coming-up data object; packs over 8 weeks or without an end date are series" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "iso_year";                 Why = "renders the coming-up page and inlines the xlsx writer for the Excel export" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "turn the next ordinary print"; Why = "the frozen coming-up page; Excel export and the one-pager print mode" },
     @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "pack has no end date";               Why = "exports in, CPLAN_coming-up.html out; the log names series packs, open-ended ones included" },
     @{ Path = "pipeline\scripts\report_dashboard.py"; Marker = '"coming-up"';               Why = "the coming-up board is registered, so --check covers it like every other board" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "could not be built";           Why = "the refresh writes the coming-up page as its fourth, never-fatal step and names comingup.cmd when it cannot - an old copy stops after the standalone export" },

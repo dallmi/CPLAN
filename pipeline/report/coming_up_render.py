@@ -20,7 +20,7 @@ a script block: script text is not entity-decoded, element text is. That keeps
 
 import html
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from pipeline.report.coming_up import SERIES_AFTER_DAYS
@@ -405,6 +405,7 @@ def build_view(data):
                    f"{len(mine) - ext} internal · {ext} external" + event_text)
         week_views.append({
             "index": str(week["index"]), "iso_week": str(week["iso_week"]),
+            "iso_year": str((_d(week["last_day"]) - timedelta(days=6)).isocalendar()[0]),
             "focus": " focus" if week["focus"] else "",
             "tag": esc(phrase[:1].upper() + phrase[1:]) if week["focus"] else "",
             "dates": esc(dates),
@@ -559,6 +560,7 @@ def render(view, *, template_path=None):
             }) for d in week["days"])
         rendered_weeks.append(_one(rows, "week", {
             "index": week["index"], "iso_week": week["iso_week"], "focus": week["focus"],
+            "iso_year": week["iso_year"],
             "tag": _one(rows, "week_tag", {"text": week["tag"]}) if week["tag"] else "",
             "dates": week["dates"], "summary": week["summary"], "p1_text": week["p1_text"],
             "top": _one(rows, "week_top", {"items": " · ".join(week["top"])})

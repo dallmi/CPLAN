@@ -7,6 +7,11 @@
 
   // Minimal .xlsx writer, no dependencies.
   //
+  // Also inlined, byte for byte, into the coming-up page for its Excel export
+  // (pipeline/report/coming_up_render.py). An edit here therefore changes that
+  // page's golden file: regenerate it with
+  //   python pipeline/scripts/report_dashboard.py --board coming-up --update-golden
+  //
   // Why not CSV: the studio's exports are read in Excel, and CSV loses
   // everything Excel is being used for -- column widths, a frozen header, real
   // dates that sort, and above all outline groups. The pack export is a parent
@@ -127,6 +132,13 @@
   // format). Serials are written in the sheet's own frame of reference, so the
   // date is read back as the local wall-clock time the studio displays -- not
   // shifted by the reader's timezone.
+  function dateSerial(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    const local = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(),
+      date.getHours(), date.getMinutes(), date.getSeconds());
+    return (local / 86400000) + 25569;
+  }
   // A calendar day as a whole serial. "2026-11-30" is that day wherever the
   // file is opened: parsing it with Date would read UTC midnight, which is an
   // hour into the day in Zurich and leaves a fraction Excel shows as 01:00.
@@ -143,13 +155,6 @@
     return (Date.UTC(y, m, d) - Date.UTC(1899, 11, 30)) / 86400000;
   }
 
-  function dateSerial(value) {
-    const date = value instanceof Date ? value : new Date(value);
-    if (Number.isNaN(date.getTime())) return null;
-    const local = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(),
-      date.getHours(), date.getMinutes(), date.getSeconds());
-    return (local / 86400000) + 25569;
-  }
 
   const CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -235,11 +240,11 @@
       const cells = (row.cells || []).map((value, i) => {
         const ref = `${columnName(i)}${r}`;
         if (value && typeof value === 'object' && 'date' in value) {
-          const serial = dateSerial(value.date);
           if (value.dateOnly) {
             const day = daySerial(value.date);
             return day === null ? cellXml(ref, '', style) : cellXml(ref, day, 4);
           }
+          const serial = dateSerial(value.date);
           return serial === null ? cellXml(ref, '', style) : cellXml(ref, serial, 2);
         }
         return cellXml(ref, value, style);

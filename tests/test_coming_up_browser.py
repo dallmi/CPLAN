@@ -37,6 +37,10 @@ def page():
 
 
 def _open(page):
+    # Every test starts from the screen view: emulation outlives a test on
+    # the shared page, and a print view left behind hides the controls.
+    page.emulate_media(media="screen")
+    page.set_viewport_size({"width": 1440, "height": 1000})
     page.goto(GOLDEN.as_uri())
     page.messages.clear()
 
@@ -350,7 +354,7 @@ def test_the_excel_export_of_next_week(page, tmp_path):
     import datetime as dt
     _open(page)
     name, wb = _download(page, tmp_path, "focus")
-    assert name == "CPLAN_coming-up_week-49.xlsx"
+    assert name == "CPLAN_coming-up_2026-W49.xlsx"
     ws = wb.active
     assert ws.title == "Coming up"
     header = [c.value for c in ws[1]]
@@ -367,7 +371,7 @@ def test_the_excel_export_of_next_week(page, tmp_path):
 def test_the_excel_export_of_all_weeks_follows_the_filters(page, tmp_path):
     _open(page)
     name, wb = _download(page, tmp_path, "all")
-    assert name == "CPLAN_coming-up_weeks-49-52.xlsx"
+    assert name == "CPLAN_coming-up_2026-W49_to_2026-W52.xlsx"
     full = wb.active.max_row - 1
     assert full == _expected_rows(page, ".week")
     page.select_option("#exec", "Group CFO")
@@ -396,8 +400,8 @@ def test_the_one_pager_shows_only_the_focus_week(page):
     try:
         assert _shown(page, '.week[data-week="0"] .row') > 0
         assert _shown(page, '.week:not(.focus)') == 0
-        assert _shown(page, ".ev-children .row") == 0
         assert _shown(page, ".event-head") == 1
+        assert _shown(page, '.event[data-event="eACF"] .ev-children .row') == 3
         assert _shown(page, ".strip") == 0 and _shown(page, ".controls .group") == 0
         assert _shown(page, ".tiles") == 1
     finally:
@@ -405,14 +409,18 @@ def test_the_one_pager_shows_only_the_focus_week(page):
         page.set_viewport_size({"width": 1440, "height": 1000})
 
 
-def test_the_one_pager_fits_one_a4_page(page):
-    _onepager(page)
-    try:
-        height = page.evaluate("document.documentElement.scrollHeight")
-        assert height <= 1047, f"{height}px does not fit one A4 page"
-    finally:
-        page.emulate_media(media="screen")
-        page.set_viewport_size({"width": 1440, "height": 1000})
+def test_the_one_pager_fits_one_a4_page(page, tmp_path):
+    # Counted on a real PDF, with the page's own @page margins: what Save as
+    # PDF produces, not an estimate from a viewport.
+    _open(page)
+    # Explicitly print: an earlier test may have left the emulation on screen,
+    # and page.pdf renders whatever media is emulated.
+    page.emulate_media(media="print")
+    page.evaluate("document.documentElement.classList.add('onepager')")
+    target = tmp_path / "one-pager.pdf"
+    page.pdf(path=str(target), prefer_css_page_size=True)
+    data = target.read_bytes()
+    assert data.count(b"/Type /Page") - data.count(b"/Type /Pages") == 1
 
 
 def test_the_one_pager_button_cleans_up_after_printing(page):
@@ -430,3 +438,40 @@ def test_the_one_pager_labels_the_involved_column(page):
     finally:
         page.emulate_media(media="screen")
         page.set_viewport_size({"width": 1440, "height": 1000})
+
+
+def test_the_one_pager_leaves_a_folded_focus_week_folded(page):
+    _open(page)
+    page.click('.week[data-week="0"] .week-head')
+    page.evaluate("window.print = () => window.dispatchEvent(new Event('afterprint'))")
+    page.click("#onepager")
+    assert not page.locator('.week[data-week="0"]').evaluate("e => e.classList.contains('open')")
+
+
+def test_print_clears_a_leftover_one_pager_class(page):
+    _open(page)
+    page.evaluate("document.documentElement.classList.add('onepager');"
+                  "window.print = () => { window.printedOnePager ="
+                  " document.documentElement.classList.contains('onepager'); }")
+    page.click("#print")
+    assert page.evaluate("window.printedOnePager") is False
+
+
+def test_a_filtered_event_parent_row_keeps_its_executives(page, tmp_path):
+    _open(page)
+    page.fill("#q", "Asia client forum press release")
+    page.wait_for_timeout(300)
+    _, wb = _download(page, tmp_path, "focus")
+    ws = wb.active
+    parent = next(r for r in range(2, ws.max_row + 1) if ws.cell(r, 6).value == "Asia client forum 2026")
+    assert ws.cell(parent, 4).value == "Head APAC"
+    assert "filtered: 1 of 3 shown" in ws.cell(parent, 13).value
+    assert ws.cell(parent, 1).value.day == 2
+
+
+def test_an_empty_export_says_so(page, tmp_path):
+    _open(page)
+    page.fill("#q", "no such activity anywhere")
+    page.wait_for_timeout(300)
+    _, wb = _download(page, tmp_path, "all")
+    assert wb.active.cell(2, 6).value == "No activities match the current filters"

@@ -248,7 +248,7 @@
     .onepager .tile-value { font-size: 18px; }
     .onepager .section-title, .onepager .section-q, .onepager .strip, .onepager .strip-note,
     .onepager .week:not(.focus), .onepager .foot, .onepager .cols-head { display: none !important; }
-    .onepager .ev-children { display: none !important; }
+    .onepager .ev-children .row { grid-template-columns: 106px minmax(0, 1fr) 44px 42px 128px; padding-left: 12px; }
     .onepager .controls { margin-top: 8px; }
     .onepager .week-head { padding: 6px 0 4px; grid-template-columns: 210px 1fr; }
     .onepager .wk-title { font-size: 12px; white-space: nowrap; }
@@ -259,7 +259,9 @@
     .onepager .day { grid-template-columns: 58px 1fr; gap: 6px; padding: 2px 0; }
     .onepager .day-label { font-size: 9.5px; padding-top: 1px; }
     .onepager .row, .onepager .event-head { grid-template-columns: 112px minmax(0, 1fr) 44px 42px 128px; gap: 6px; padding: 1px 6px; }
-    .onepager .event { margin: 2px -8px; }
+    /* The same box as a row (width 100%, shifted 8px left), so the columns line up. */
+    .onepager .event { margin: 2px 0 2px -8px; width: 100%; }
+    .onepager .event-head { padding-left: 4px; }
     .onepager .ev-open { display: none; }
     .onepager .what-title, .onepager .ev-title { font-size: 9.5px; }
     .onepager .who, .onepager .ev-who, .onepager .col-type, .onepager .col-band, .onepager .col-pri { font-size: 8.5px; }
@@ -718,7 +720,11 @@
     if (allOpen) state.autoOpen = {};
     apply();
   };
-  $("print").onclick = function () { window.print(); };
+  // A one-pager class left behind (an afterprint that never fired) must not
+  // turn the next ordinary print into a one-pager.
+  $("print").onclick = function () {
+    document.documentElement.classList.remove("onepager"); apply(); window.print();
+  };
 
   // --- Excel export: exactly the rows the page shows, in its order ----------
   var XLSX_COLUMNS = [
@@ -741,20 +747,23 @@
       a.type, a.channel, priorityText(a), a.band, a.lead_team, a.lead, tag,
       a.short_notice ? "Yes" : "", +a.completeness, a.tracking_id];
   }
-  function eventCells(key, shown, iso) {
-    var leaders = shown.filter(function (a) { return !a.support; });
+  // The parent row describes the event as the page's event row does -- all of
+  // its activities this week -- and says when a filter left fewer of them.
+  function eventCells(key, everyone, shown, iso) {
+    var leaders = everyone.filter(function (a) { return !a.support; });
     var people = [];
     leaders.forEach(function (a) { a.people.forEach(function (p) { if (people.indexOf(p.name) < 0) people.push(p.name); }); });
-    var types = {}; shown.forEach(function (a) { types[a.type] = 1; });
-    var top = shown.slice().sort(byRank)[0];
-    var biggest = shown.slice().sort(function (x, y) { return (BAND_RANK[y.band] || 0) - (BAND_RANK[x.band] || 0); })[0];
-    var days = shown.map(function (a) { return a.day; }).sort();
+    var types = {}; everyone.forEach(function (a) { types[a.type] = 1; });
+    var top = everyone.slice().sort(byRank)[0];
+    var biggest = everyone.slice().sort(function (x, y) { return (BAND_RANK[y.band] || 0) - (BAND_RANK[x.band] || 0); })[0];
+    var days = everyone.map(function (a) { return a.day; }).sort();
     var span = days[0] === days[days.length - 1] ? wdm(days[0]) : wdm(days[0]) + " – " + wdm(days[days.length - 1]);
     return [{date: days[0], dateOnly: true}, shortDay(days[0]).split(" ")[0], iso, people.join(", "),
       levelText(leaders), EVENTS[key].title, Object.keys(types).sort().join(" + "), "",
       priorityText(top), biggest.band, EVENTS[key].lead_team, EVENTS[key].lead,
       "Event · " + span + " · " + plural(leaders.length, "GEB activity", "GEB activities") +
-        (shown.length > leaders.length ? " + " + (shown.length - leaders.length) + " supporting" : ""),
+        (everyone.length > leaders.length ? " + " + (everyone.length - leaders.length) + " supporting" : "") +
+        (shown.length < everyone.length ? " · filtered: " + shown.length + " of " + everyone.length + " shown" : ""),
       "", "", ""];
   }
   function exportXlsx() {
@@ -769,18 +778,21 @@
           if (el.classList.contains("row") && !el.hidden) {
             out.push({cells: activityCells(DETAIL[el.dataset.key], iso)});
           } else if (el.classList.contains("event") && !el.hidden) {
+            var everyone = all(".row", el).map(function (r) { return DETAIL[r.dataset.key]; });
             var shown = all(".row", el).filter(function (r) { return !r.hidden; })
               .map(function (r) { return DETAIL[r.dataset.key]; });
             if (!shown.length) return;
-            out.push({cells: eventCells(el.dataset.event, shown, iso), bold: true});
+            out.push({cells: eventCells(el.dataset.event, everyone, shown, iso), bold: true});
             shown.forEach(function (a) { out.push({cells: activityCells(a, iso), level: 1}); });
           }
         });
       });
     });
-    var isos = chosen.map(function (w) { return w.dataset.iso; });
-    var name = focusOnly ? "CPLAN_coming-up_week-" + isos[0] + ".xlsx"
-      : "CPLAN_coming-up_weeks-" + isos[0] + "-" + isos[isos.length - 1] + ".xlsx";
+    if (!out.length) out.push({cells: ["", "", "", "", "", "No activities match the current filters"]});
+    // Year and padded week: a horizon across New Year reads 2026-W52_to_2027-W03.
+    var label = function (w) { return w.dataset.isoyear + "-W" + ("0" + w.dataset.iso).slice(-2); };
+    var name = "CPLAN_coming-up_" + label(chosen[0]) +
+      (chosen.length > 1 ? "_to_" + label(chosen[chosen.length - 1]) : "") + ".xlsx";
     var blob = window.CplanXlsx.build({sheetName: "Coming up", columns: XLSX_COLUMNS, rows: out});
     var link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -812,9 +824,8 @@
     state.printing = false; apply();
   });
   $("onepager").onclick = function () {
+    // The print styles open the focus week; the reader's own fold state stays.
     document.documentElement.classList.add("onepager");
-    state.open[document.querySelector(".week.focus").dataset.week] = true;
-    apply();
     window.print();
   };
 
@@ -864,7 +875,7 @@
 <option value="{{ value }}">{{ label }}</option>
 
 [week]
-    <section class="week open{{ focus }}" data-week="{{ index }}" data-iso="{{ iso_week }}">
+    <section class="week open{{ focus }}" data-week="{{ index }}" data-iso="{{ iso_week }}" data-isoyear="{{ iso_year }}">
       <button class="week-head" aria-expanded="true"><span class="wk-title">Week {{ iso_week }}{{ tag }}<span class="wk-dates">{{ dates }}</span></span><span class="wk-sum"><span class="wk-sum-text">{{ summary }}</span><span class="p1">{{ p1_text }}</span></span><span class="wk-toggle">Hide</span><span class="chev"></span></button>
 {{ top }}
       <div class="wk-body">

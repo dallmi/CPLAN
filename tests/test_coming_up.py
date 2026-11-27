@@ -489,3 +489,12 @@ def test_two_series_with_one_title_and_one_open_end_do_not_crash(tmp_path, monke
     scope, horizon = _scope(tmp_path, with_packs=True)
     series = build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)["coverage"]["series"]
     assert ["Pack one", None] in series and ["Pack one", 347] in series
+
+
+def test_a_pack_with_no_dates_at_all_stays_an_event(tmp_path, monkeypatch):
+    _short_packs(monkeypatch, start="", end="")
+    scope, horizon = _scope(tmp_path, with_packs=True)
+    data = build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)
+    ada = next(a for a in data["activities"] if a["title"] == "With a GEB/GEB-1 person")
+    assert ada["series"] == "" and ada["event"] != ""
+    assert "Pack one" in data["coverage"]["undated_events"]

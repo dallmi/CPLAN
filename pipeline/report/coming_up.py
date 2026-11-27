@@ -47,7 +47,7 @@ MAX_EVENT_ACTIVITIES = 25
 # moment. Its activities stay single rows, tagged with the pack. A pack with no
 # known span is still treated as a moment: without dates there is nothing to
 # measure, and the page behaves as it did before the rule (2026-11-27). A pack
-# the list carries with no end date is open-ended and so a series (2026-11-27).
+# with a start date and no end date is open-ended and so a series (2026-11-27).
 SERIES_AFTER_DAYS = 56
 
 
@@ -194,8 +194,11 @@ def _pack_details(scope):
         if key:
             start, end = _day(pack.get("start_date")), _day(pack.get("end_date"))
             details[key] = {"span_days": (end - start).days if start and end else None,
-                            # An open-ended pack (no end date) is a series too.
-                            "end_missing": end is None,
+                            # Open-ended: a start and no end. A pack with no dates
+                            # at all is unknown, not open-ended -- a new pack whose
+                            # dates are not filled in yet, or a date column the
+                            # loader could not read, must not dissolve every event.
+                            "end_missing": start is not None and end is None,
                             "title": _text(pack.get("pack_name")),
                             "lead": _text(pack.get("lead")),
                             "lead_team": _text(pack.get("lead_team")),

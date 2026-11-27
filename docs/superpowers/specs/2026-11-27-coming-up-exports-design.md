@@ -6,11 +6,17 @@
 
 ## Decisions
 
-1. **A pack without an end date is a series.** "News Digest"-style packs are
-   open-ended. A pack the list carries with an empty end date is now a
-   series, like one spanning more than eight weeks. A pack the page cannot
-   find in the list at all (no pack list on the machine) still has no known
-   span and stays a moment, as agreed before. The refresh log says
+1. **A pack with a start date and no end date is a series.** Open-ended packs
+   (a recurring digest) are not moments. Such a pack is a series, like one
+   spanning more than eight weeks.
+   - A pack with **no dates at all** has an unknown span, so it stays a moment
+     and is named in the log as an event without a known pack span (changed
+     after review, 2026-11-27).
+   - This protects two cases: a newly created pack whose dates are not filled
+     in yet, and a pack export whose date column the loader cannot read. In
+     the second case every pack would otherwise turn into a series at once.
+   - A pack missing from the list (no pack list on the machine) also stays a
+     moment, as agreed before. The refresh log says
    `series, not grouped (pack has no end date): <title>`.
 
 2. **Excel: what the page shows.** An "Export to Excel" button with a choice
@@ -40,8 +46,12 @@
   (title, date span, executives, type mix, highest priority, lead team),
   with its shown activities beneath at outline level 1, supporting activities
   included and marked "Supporting". The file opens expanded.
-- **Filename:** `CPLAN_coming-up_week-49.xlsx` for next week, and
-  `CPLAN_coming-up_weeks-49-52.xlsx` for all four.
+- **Filename:** `CPLAN_coming-up_2026-W49.xlsx` for next week, and
+  `CPLAN_coming-up_2026-W49_to_2026-W52.xlsx` for all four. The year and the
+  padded week number keep a horizon across New Year unambiguous.
+- **A parent row under a filter:** it still describes the whole event that
+  week, and adds "filtered: N of M shown".
+- **No match:** an export with nothing to show carries one row saying so.
 - **Order:** as on the page, by day, then priority, then external first.
 
 ## The one-pager
@@ -55,8 +65,10 @@ Printed with the `onepager` class on the page:
   - the active-filter line;
   - the source line.
 - **Hidden:** weeks 2–4, the strip, the controls and the drawer.
-- **Events are one line each:** the event row is kept and its children are
-  hidden.
+- **Events with their activities:** each event row is followed by its
+  activities, indented, with supporting ones greyed as on the page (changed
+  2026-11-27 at the reader's request: the event line alone did not say what
+  was in it).
 - **Type:** dense, 9–10 pt.
 - **Fit:** the sample's focus week (14 activities, one event) has to fit one
   A4 portrait page. A week longer than one page continues on a second page
