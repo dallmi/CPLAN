@@ -89,3 +89,24 @@ def test_a_chip_filters_rows_tiles_and_counts(page):
     assert visible and set(visible) == {"External"}
     assert page.text_content('[data-tile="internal"]') == "0"
     assert page.locator("#reset:not([hidden])").count() == 1
+
+
+def test_the_drawer_words_lead_time_on_edge_values(page, tmp_path):
+    import json
+
+    from pipeline.report.coming_up_render import build_view, render
+
+    data = json.loads(GOLDEN.with_name("coming-up.sample.json").read_text(encoding="utf-8"))
+    data["activities"][0]["lead_time_days"] = -3
+    data["activities"][1]["lead_time_days"] = 1
+    variant = tmp_path / "variant.html"
+    variant.write_text(render(build_view(data)), encoding="utf-8")
+    page.goto(variant.as_uri())
+    texts = []
+    for key in ("a0", "a1"):
+        page.click(f'.row[data-key="{key}"]')
+        texts.append(page.text_content("#dr-body"))
+        page.keyboard.press("Escape")
+    assert "Entered 3 days after its start date" in texts[0] or "3 days after its start date" in texts[0]
+    assert "-3" not in texts[0]
+    assert "1 day before its date" in texts[1] and "1 days" not in texts[1]

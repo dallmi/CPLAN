@@ -410,7 +410,7 @@
       <h3>Not visible here</h3>
       <p>Social media posts planned in Sprinklr are not part of this source.</p>
       <p>8 activities in this view have incomplete planning data (marked “Data %”). Details are thinner there, not the activity less important.</p>
-      <p>2 activities not for general circulation are excluded.</p>
+      <p>2 rows in the whole export are marked not for general circulation and were removed before filtering; how many of them involve GEB/GEB-1 in this horizon cannot be known.</p>
     </div>
     <div>
       <h3>How to read this</h3>
@@ -618,7 +618,9 @@
       ["Campaign", a.campaign ? esc(a.campaign) : muted("None")],
       ["Pack", a.pack ? esc(a.pack) : muted("Standalone activity")],
       "sep",
-      ["Entered", a.lead_time_days === null ? muted("Not known") : a.lead_time_days + " days before its date"],
+      ["Entered", a.lead_time_days === null ? muted("Not known")
+        : a.lead_time_days < 0 ? plural(-a.lead_time_days, "day", "days") + " after its start date"
+        : plural(a.lead_time_days, "day", "days") + " before its date"],
       ["Data completeness", '<span class="meter"><span class="track"><span class="fill" style="width:' + (+a.completeness) + '%"></span></span>' + (+a.completeness) + "%</span>" +
         (a.missing.length ? muted("Missing: " + a.missing.map(function (m) { return FIELD_LABEL[m] || m; }).join(", ")) : "")]
     ];

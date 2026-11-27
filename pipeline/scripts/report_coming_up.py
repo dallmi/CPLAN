@@ -44,6 +44,10 @@ from pipeline.scripts.process_cplan import (                            # noqa: 
 from pipeline.scripts.report_calendar import resolve_scope              # noqa: E402
 
 OUTPUT_NAME = "CPLAN_coming-up.html"
+# The exports the page is built from. The pack, channel and cluster exports
+# can arrive on their own schedule; a fresh one of those must not make a stale
+# activity export look current.
+ACTIVITY_EXPORTS = ("internal", "external", "internal_archive", "external_archive")
 PAGE_DIRNAME = "coming-up"
 LOCAL_OUTPUT_DIR = PIPELINE_DIR / "output" / "reports"
 
@@ -62,7 +66,8 @@ def export_date_of(files):
     A page generated today from an export that stopped arriving last week is
     last week's data; this is the date the header has to show.
     """
-    newest = max(Path(path).stat().st_mtime for path in files.values())
+    chosen = [path for key, path in files.items() if key in ACTIVITY_EXPORTS] or list(files.values())
+    newest = max(Path(path).stat().st_mtime for path in chosen)
     return datetime.fromtimestamp(newest).date()
 
 
@@ -110,8 +115,9 @@ def build(today=None, input_dir=None, geb_members=None, out=None):
     focus = sum(1 for a in data["activities"] if a["week"] == 0)
     result = BuildResult(path=path, iso_week=horizon.weeks[0].iso_week,
                          focus_count=focus, later_count=len(data["activities"]) - focus)
+    split = "" if scope.membership is not None else ", without the GEB/GEB-1 split (no member list)"
     log(f"Wrote {path} (week {result.iso_week}, "
-        f"{result.focus_count} + {result.later_count} activities)")
+        f"{result.focus_count} + {result.later_count} activities{split})")
     return result
 
 

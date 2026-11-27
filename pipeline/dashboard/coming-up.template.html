@@ -468,7 +468,9 @@
       ["Campaign", a.campaign ? esc(a.campaign) : muted("None")],
       ["Pack", a.pack ? esc(a.pack) : muted("Standalone activity")],
       "sep",
-      ["Entered", a.lead_time_days === null ? muted("Not known") : a.lead_time_days + " days before its date"],
+      ["Entered", a.lead_time_days === null ? muted("Not known")
+        : a.lead_time_days < 0 ? plural(-a.lead_time_days, "day", "days") + " after its start date"
+        : plural(a.lead_time_days, "day", "days") + " before its date"],
       ["Data completeness", '<span class="meter"><span class="track"><span class="fill" style="width:' + (+a.completeness) + '%"></span></span>' + (+a.completeness) + "%</span>" +
         (a.missing.length ? muted("Missing: " + a.missing.map(function (m) { return FIELD_LABEL[m] || m; }).join(", ")) : "")]
     ];

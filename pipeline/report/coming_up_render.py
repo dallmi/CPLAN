@@ -187,7 +187,8 @@ def build_view(data):
     internal = sum(1 for a in focus if a["type"] == "Internal")
     p1 = sum(1 for a in focus if a["priority"] == 1)
     tiles = [
-        ("tile_count", {"label": esc(f"Activities {phrase}"), "value": str(len(focus)),
+        ("tile_count", {"label": esc("Activities in the rest of this week"
+                                     if weeks[0]["partial"] else f"Activities {phrase}"), "value": str(len(focus)),
                         "sub": esc(f"{_plural(len(activities), 'activity', 'activities')} "
                                    "across all four weeks")}),
         ("tile_split", {"internal": str(internal), "external": str(len(focus) - internal)}),
@@ -244,9 +245,8 @@ def build_view(data):
                 "date": day_month(day),
                 "rows": [_row(a, levels_available) for a in day_items],
             })
+        # A partial focus week says so in its tag; the dates stay bare.
         dates = f"{weekday_day_month(first)} – {weekday_day_month(last)}"
-        if week["focus"] and week["partial"]:
-            dates = f"rest of this week · {dates}"
         week_views.append({
             "index": str(week["index"]), "iso_week": str(week["iso_week"]),
             "focus": " focus" if week["focus"] else "",
@@ -264,9 +264,15 @@ def build_view(data):
     gaps = sum(1 for a in activities if a["completeness"] < 100)
     footer = []
     if data["hidden_excluded"]:
+        # The count is taken on load, across every file, date and activity --
+        # before the leadership filter and the horizon. Stating it as a fact
+        # about this view would tell a leadership reader that many of *their*
+        # activities are hidden, which nothing here can know.
         n = data["hidden_excluded"]
-        footer.append(f"{_plural(n, 'activity', 'activities')} not for general circulation "
-                      f"{'is' if n == 1 else 'are'} excluded.")
+        footer.append(f"{_plural(n, 'row', 'rows')} in the whole export "
+                      f"{'is' if n == 1 else 'are'} marked not for general circulation and "
+                      f"{'was' if n == 1 else 'were'} removed before filtering; how many of them "
+                      "involve GEB/GEB-1 in this horizon cannot be known.")
     if not levels_available:
         footer.append("GEB and GEB-1 cannot be told apart without the member list; "
                       "every entry shows GEB/GEB-1.")

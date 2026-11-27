@@ -125,7 +125,11 @@ def test_without_levels_there_is_no_level_filter(data):
 
 
 def test_the_footer_names_hidden_rows(data):
-    assert "2 activities not for general circulation are excluded" in _render(data)
+    page = _render(data)
+    assert ("2 rows in the whole export are marked not for general circulation and were "
+            "removed before filtering; how many of them involve GEB/GEB-1 in this horizon "
+            "cannot be known.") in page
+    assert "activities not for general circulation are excluded" not in page
     none_hidden = copy.deepcopy(data)
     none_hidden["hidden_excluded"] = 0
     assert "not for general circulation" not in _render(none_hidden)
@@ -142,7 +146,11 @@ def test_a_stale_export_is_flagged(data):
 def test_a_partial_focus_week_says_so(data):
     partial = copy.deepcopy(data)
     partial["weeks"][0]["partial"] = True
-    assert "rest of this week" in _render(partial)
+    page = _render(partial)
+    assert '<span class="tag">Rest of this week</span>' in page
+    assert "Activities in the rest of this week" in page
+    dates = re.search(r'<span class="wk-dates">(.*?)</span>', page).group(1)
+    assert "rest of this week" not in dates, "the tag already says it"
     assert "rest of this week" not in _render(data)
 
 

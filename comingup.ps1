@@ -56,6 +56,12 @@ Write-Host "Using Python: $python" -ForegroundColor DarkGray
 
 Push-Location $root
 $env:PYTHONPATH = "."
+# Python writes a pipe in the ANSI code page on Windows unless told otherwise,
+# and the input-file table it prints is box-drawing characters: without these
+# two lines the run dies on a UnicodeEncodeError before writing anything, and a
+# non-ASCII folder name in the "Wrote" line would be garbled on the way back.
+$env:PYTHONIOENCODING = "utf-8"
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 try {
     $args = @("-m", "pipeline.scripts.report_coming_up")
     if ($Today) { $args += @("--today", $Today) }

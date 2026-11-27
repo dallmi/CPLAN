@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-11-27.1"
+$manifestVersion = "2026-11-27.2"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-11-27.1"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-27.1"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-27.2"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -915,13 +915,14 @@ $manifest = @(
     # half-copied update shows up only as a page that stopped changing.
     @{ Path = "pipeline\report\data.py";      Marker = "missing_fields";                    Why = "each activity names which planning fields are blank - the coming-up drawer lists them, and an old copy has no such column, so the page cannot be built" },
     @{ Path = "pipeline\report\coming_up.py"; Marker = "def focus_window";                  Why = "the coming-up horizon and data object - without it neither the refresh step nor comingup.cmd can write the page" },
-    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "detail_json";                 Why = "renders the coming-up page; the drawer detail travels escaped in a hidden element - an old copy cannot render the current template" },
-    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "Focus leaves the drawer before it is hidden"; Why = "the frozen coming-up page; an older copy hides the detail drawer while focus is still inside it" },
-    @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "OUTPUT_NAME";               Why = "exports in, CPLAN_coming-up.html out, into the OneDrive Output folder" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "cannot be known";                 Why = "renders the coming-up page; an old copy states the export-wide hidden-row count as if it were this leadership view's" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "after its start date"; Why = "the frozen coming-up page; an older copy shows a backfilled activity as entered -3 days before its date" },
+    @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "ACTIVITY_EXPORTS";               Why = "exports in, CPLAN_coming-up.html out; dates the page by the activity exports only and says when the GEB/GEB-1 split is missing" },
     @{ Path = "pipeline\scripts\report_dashboard.py"; Marker = '"coming-up"';               Why = "the coming-up board is registered, so --check covers it like every other board" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "run_coming_up_step";           Why = "the refresh writes the coming-up page as its fourth, never-fatal step - an old copy stops after the standalone export and the page silently stops changing" },
     @{ Path = "refresh.ps1";                   Marker = "NoComingUp";                        Why = "refresh.cmd can skip the coming-up page; an old copy rejects the switch" },
-    @{ Path = "comingup.ps1";                  Marker = "report_coming_up";                  Why = "double-click launcher for writing the coming-up page on its own" }
+    @{ Path = "comingup.ps1";                  Marker = "PYTHONIOENCODING";                  Why = "launcher for writing the coming-up page on its own; reads Python's output as UTF-8 - an old copy dies on the box-drawing input table on a default Windows Python" },
+    @{ Path = "comingup.cmd";                  Marker = "comingup.ps1";                      Why = "the double-click entry for the coming-up launcher - without it the .ps1 only opens in an editor on a locked-down machine" }
 )
 
 Write-Host ""

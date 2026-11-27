@@ -100,3 +100,31 @@ def test_the_launcher_is_plain_ascii():
     for name in ("comingup.cmd", "comingup.ps1"):
         text = (root / name).read_bytes()
         assert all(byte < 128 for byte in text), name
+
+
+def test_the_log_line_says_when_the_split_is_missing(csv_dir, tmp_path, capsys):
+    build(today=FRIDAY, input_dir=csv_dir, out=tmp_path / OUTPUT_NAME)
+    line = [l for l in capsys.readouterr().out.splitlines() if "Wrote" in l][-1]
+    assert "without the GEB/GEB-1 split (no member list)" in line
+
+
+def test_export_date_ignores_files_that_are_not_activity_exports(tmp_path):
+    activities, packs = tmp_path / "a.csv", tmp_path / "p.csv"
+    activities.write_text("x"), packs.write_text("x")
+    os.utime(activities, (datetime(2026, 11, 20, 9).timestamp(),) * 2)
+    os.utime(packs, (datetime(2026, 11, 26, 9).timestamp(),) * 2)
+    assert export_date_of({"internal": activities, "packs": packs}) == date(2026, 11, 20)
+
+
+def test_the_launcher_reads_python_output_as_utf8():
+    """Python writes a pipe in the ANSI code page on Windows unless told
+    otherwise, and the input-file table it prints is box-drawing characters."""
+    text = (Path(__file__).resolve().parents[1] / "comingup.ps1").read_text(encoding="ascii")
+    call = text.index("& $python @args")
+    assert 0 <= text.find('$env:PYTHONIOENCODING = "utf-8"') < call
+    assert 0 <= text.find("[Console]::OutputEncoding = [System.Text.Encoding]::UTF8") < call
+
+
+def test_both_launcher_files_are_in_the_manifest():
+    text = (Path(__file__).resolve().parents[1] / "check.ps1").read_text(encoding="utf-8")
+    assert 'Path = "comingup.cmd"' in text and 'Path = "comingup.ps1"' in text
