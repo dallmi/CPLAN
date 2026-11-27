@@ -465,3 +465,30 @@ def test_the_xlsx_writer_is_inlined_byte_for_byte(data):
     code = XLSX_WRITER_PATH.read_text(encoding="utf-8")
     assert code in _render(data)
     assert "</script" not in code.lower()
+
+
+# --- who is involved, at a glance ---------------------------------------------
+
+def test_the_column_says_who_is_involved(data):
+    page = _render(data)
+    assert "<span>GEB / GEB-1 involved</span>" in page
+    assert "<span>Who</span>" not in page
+
+
+def test_every_person_carries_their_own_level(data):
+    mixed = copy.deepcopy(data)
+    town_hall = next(a for a in mixed["activities"] if a["title"].startswith("Year-end town hall"))
+    town_hall["people"] = [{"name": "Group CEO", "level": "GEB"}, {"name": "Head APAC", "level": "GEB-1"}]
+    row = next(r for r in _rows(_render(mixed)) if "Year-end town hall" in r)
+    assert '<span class="person">Group CEO<span class="lvl">GEB</span></span>' in row
+    assert '<span class="person">Head APAC<span class="lvl">GEB-1</span></span>' in row
+
+
+def test_an_event_row_names_every_executive(data):
+    events = {(k, w): c for k, w, c in _events(_render(data))}
+    head = re.search(r'<button class="event-head".*?</button>', events[("eINV", 1)], re.DOTALL).group(0)
+    for name in ("Group CEO", "Group CFO", "President Global Wealth Management",
+                 "President Investment Bank"):
+        assert f'<span class="person">{name}<span class="lvl">GEB</span></span>' in head
+    who = re.search(r'<span class="ev-who">.*?</span></span></span>|<span class="ev-who">.*?</span>(?=<span class="what">)', head, re.DOTALL).group(0)
+    assert not re.search(r"\+\d", who), "no executive is folded into a +n"

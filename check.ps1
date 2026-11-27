@@ -915,8 +915,8 @@ $manifest = @(
     # half-copied update shows up only as a page that stopped changing.
     @{ Path = "pipeline\report\data.py";      Marker = "missing_fields";                    Why = "each activity names which planning fields are blank - the coming-up drawer lists them, and an old copy has no such column, so the page cannot be built" },
     @{ Path = "pipeline\report\coming_up.py"; Marker = "end_missing";                  Why = "the coming-up data object; packs over 8 weeks or without an end date are series" },
-    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "def xlsx_writer";                 Why = "renders the coming-up page and inlines the xlsx writer for the Excel export" },
-    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "The one-pager: the focus week"; Why = "the frozen coming-up page; Excel export and the one-pager print mode" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "def _persons";                 Why = "renders the coming-up page and inlines the xlsx writer for the Excel export" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "person_none"; Why = "the frozen coming-up page; Excel export and the one-pager print mode" },
     @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "pack has no end date";               Why = "exports in, CPLAN_coming-up.html out; the log names series packs, open-ended ones included" },
     @{ Path = "pipeline\scripts\report_dashboard.py"; Marker = '"coming-up"';               Why = "the coming-up board is registered, so --check covers it like every other board" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "could not be built";           Why = "the refresh writes the coming-up page as its fourth, never-fatal step and names comingup.cmd when it cannot - an old copy stops after the standalone export" },

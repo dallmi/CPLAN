@@ -420,3 +420,13 @@ def test_the_one_pager_button_cleans_up_after_printing(page):
     page.evaluate("window.print = () => window.dispatchEvent(new Event('afterprint'))")
     page.click("#onepager")
     assert not page.evaluate("document.documentElement.classList.contains('onepager')")
+
+
+def test_the_one_pager_labels_the_involved_column(page):
+    _onepager(page)
+    try:
+        assert _shown(page, ".cols-head") == 1
+        assert "GEB / GEB-1 involved" in page.text_content(".cols-head")
+    finally:
+        page.emulate_media(media="screen")
+        page.set_viewport_size({"width": 1440, "height": 1000})

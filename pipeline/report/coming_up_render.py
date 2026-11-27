@@ -188,12 +188,7 @@ def _row(activity, levels_available, in_event=False):
             "missing": esc_attr("Missing: " + ", ".join(
                 FIELD_LABELS.get(m, m) for m in activity["missing"])),
         }))
-    if activity.get("support"):
-        who, level_label = "No GEB/GEB-1 recorded", ""
-    else:
-        who = ", ".join(p["name"] for p in activity["people"]) or "Not named"
-        level_label = (" · ".join(sorted({p["level"] for p in activity["people"] if p["level"]}))
-                       if levels_available else "GEB/GEB-1")
+    persons = [] if activity.get("support") else _persons(activity["people"], levels_available)
     day = _d(activity["day"])
     return {
         "key": esc_attr(activity["key"]),
@@ -211,8 +206,7 @@ def _row(activity, levels_available, in_event=False):
         "event": esc_attr(activity.get("event", "")),
         "support_class": " support" if activity.get("support") else "",
         "when": esc(f"{WEEKDAYS[day.weekday()]} {day.day}") if in_event else "",
-        "who": esc(who),
-        "level_label": esc(level_label),
+        "persons": persons,
         "title": esc(activity["title"]),
         "flags": flags,
         "sub": esc(" · ".join(part for part in sub if part)),
@@ -220,17 +214,27 @@ def _row(activity, levels_available, in_event=False):
     }
 
 
+def _persons(people, levels_available):
+    """Each person with their own level, so mixed levels can be read off
+    directly: who is GEB and who is GEB-1 is the first thing a reader asks."""
+    return [{"name": esc(p["name"]),
+             "level": esc(p["level"] if levels_available else "GEB/GEB-1")}
+            for p in people]
+
+
 def _event_view(key, event, items, week, weeks, shown_before, levels_available):
     """One event's row for one week: that week's activities only."""
     leaders = [a for a in items if not a["support"]]
     supporting = len(items) - len(leaders)
-    people = []
+    # Every executive involved, each once, board first: an event row is where
+    # "who is in this" matters most, so nobody is folded into a "+2".
+    people, seen = [], set()
     for a in leaders:
         for p in a["people"]:
-            if p["name"] not in people:
-                people.append(p["name"])
-    shown = ", ".join(people[:2]) + (f" +{len(people) - 2}" if len(people) > 2 else "")
-    levels = sorted({p["level"] for a in leaders for p in a["people"] if p["level"]})
+            if p["name"] not in seen:
+                seen.add(p["name"])
+                people.append(p)
+    people.sort(key=lambda p: ({"BoD": 0, "GEB": 1, "GEB-1": 2}.get(p["level"], 3)))
     days = sorted(a["day"] for a in items)
     first, last = _d(days[0]), _d(days[-1])
     span = (weekday_day_month(first) if first == last
@@ -248,8 +252,7 @@ def _event_view(key, event, items, week, weeks, shown_before, levels_available):
     children = sorted(items, key=lambda a: (a["day"], a["support"], _importance(a)))
     return {
         "key": esc_attr(key), "week": str(week["index"]),
-        "who": esc(shown or "No GEB/GEB-1 recorded"),
-        "levels": esc(" · ".join(levels) if levels_available else "GEB/GEB-1"),
+        "persons": _persons(people, levels_available),
         "title": esc(event["title"]),
         "sub": esc(" · ".join(sub)),
         "mix": esc("Ext + Int" if len(types) > 1 else next(iter(types))),
@@ -502,9 +505,15 @@ def _one(rows, name, values):
     return render_rows(rows, name, [values])
 
 
+def _render_who(rows, persons):
+    return ("".join(_one(rows, "person", p) for p in persons)
+            or _one(rows, "person_none", {}))
+
+
 def _render_row(rows, row):
     return _one(rows, "row", {
-        **{k: v for k, v in row.items() if k != "flags"},
+        **{k: v for k, v in row.items() if k not in ("flags", "persons")},
+        "who": _render_who(rows, row["persons"]),
         "flags": "".join(_one(rows, name, values) for name, values in row["flags"]),
     })
 
@@ -515,7 +524,8 @@ def _render_entry(rows, kind, values):
     if kind == "note":
         return _one(rows, "day_note", values)
     return _one(rows, "event", {
-        **{k: v for k, v in values.items() if k != "rows"},
+        **{k: v for k, v in values.items() if k not in ("rows", "persons")},
+        "who": _render_who(rows, values["persons"]),
         "rows": "\n".join(_render_row(rows, r) for r in values["rows"]),
     })
 
