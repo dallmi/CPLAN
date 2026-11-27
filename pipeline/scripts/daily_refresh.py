@@ -158,11 +158,14 @@ def run_coming_up_step() -> bool:
         result = report_coming_up.build()
     except Exception as exc:  # noqa: BLE001 - deliberately broad; see docstring
         print(f"Coming-up page skipped: {type(exc).__name__}: {exc}")
-        print("The database is up to date regardless; rerun with")
+        print("The database is up to date regardless; rerun with comingup.cmd, or")
         print("  python -m pipeline.scripts.report_coming_up")
         return False
     if result is None:
-        print("Coming-up page skipped: the exports could not be read (see above).")
+        # resolve_scope returns None for unreadable exports AND for a member
+        # list it cannot use; the reason is in the lines above either way.
+        print("Coming-up page skipped: it could not be built (see above).")
+        print("Rerun with comingup.cmd, or")
         print("  python -m pipeline.scripts.report_coming_up")
         return False
     return True

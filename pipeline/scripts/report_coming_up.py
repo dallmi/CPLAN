@@ -37,7 +37,6 @@ from pipeline.scripts.process_cplan import (                            # noqa: 
     ONEDRIVE_INPUT_DIR,
     ONEDRIVE_OUTPUT_DIR,
     find_input_dir,
-    find_input_files,
     find_onedrive_root,
     log,
 )
@@ -105,7 +104,10 @@ def build(today=None, input_dir=None, geb_members=None, out=None):
     generated = datetime.now()
     if today != generated.date():
         generated = datetime.combine(today, generated.time().replace(second=0, microsecond=0))
-    data = build_data(scope, horizon, generated, export_date_of(find_input_files(input_dir)))
+    # The files resolve_scope already read, by name: looking them up again
+    # would print the input table a second time in the refresh window.
+    read = {key: input_dir / name for key, name in scope.source_files}
+    data = build_data(scope, horizon, generated, export_date_of(read))
     for complaint in coming_up_render.validate(data):
         log(f"  data: {complaint}")
     page = coming_up_render.render(coming_up_render.build_view(data))

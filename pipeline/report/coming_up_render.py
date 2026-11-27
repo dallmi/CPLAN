@@ -18,9 +18,12 @@ a script block: script text is not entity-decoded, element text is. That keeps
 `template_engine`'s rule -- every value is escaped -- without an exception.
 """
 
+import html
 import json
 from datetime import date, datetime
 from pathlib import Path
+
+from pipeline.report.config import AUDIENCE_BANDS, SHORT_NOTICE_DAYS
 
 from pipeline.report.template_engine import (
     TemplateError,
@@ -42,7 +45,10 @@ TOP_ITEMS = 3
 
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-BAND_RANK = {"< 1000": 1, "1–10k": 2, "10–50k": 3, "50–100k": 4, "> 100k": 5}
+# Derived, never restated: the page's script receives both tables from here,
+# so the Top line and the drawer cannot rank or name things differently from
+# the server-rendered rows.
+BAND_RANK = {band: rank for rank, band in enumerate(AUDIENCE_BANDS, start=1)}
 FIELD_LABELS = {
     "activity_name": "title", "channel": "channel", "priority": "priority",
     "strategic_objectives": "objectives", "activity_description": "description",
@@ -52,8 +58,18 @@ FIELD_LABELS = {
     "business_division": "division",
 }
 
-__all__ = ["TEMPLATE_PATH", "TemplateError", "build_view", "esc", "load_template",
-           "render", "validate"]
+__all__ = ["BAND_RANK", "FIELD_LABELS", "TEMPLATE_PATH", "TemplateError", "build_view", "esc",
+           "esc_attr", "load_template", "render", "validate"]
+
+
+def esc_attr(text):
+    """Escape a value for an attribute slot, quotes included.
+
+    `template_engine.esc` leaves quotes alone because it escapes element text.
+    A value that lands inside `attr="..."` needs them escaped too, or the
+    first source-derived value with a quote in it ends the attribute early.
+    """
+    return html.escape(str(text), quote=True)
 
 
 def load_template(path=None):
@@ -130,21 +146,22 @@ def _row(activity, levels_available):
     if activity["completeness"] < 100:
         flags.append(("flag_gap", {
             "completeness": str(int(activity["completeness"])),
-            "missing": esc("Missing: " + ", ".join(
+            "missing": esc_attr("Missing: " + ", ".join(
                 FIELD_LABELS.get(m, m) for m in activity["missing"])),
         }))
     level_label = (" · ".join(sorted({p["level"] for p in activity["people"] if p["level"]}))
                    if levels_available else "GEB/GEB-1")
     return {
-        "key": esc(activity["key"]),
+        "key": esc_attr(activity["key"]),
         "type": esc(activity["type"]),
+        "type_attr": esc_attr(activity["type"]),
         "pri": str(pri) if pri else "",
         "pri_class": str(pri) if pri else "0",
         "pri_text": esc(f"P{pri} {activity['priority_label']}" if pri
                         else activity["priority_label"] or "Not set"),
-        "levels": esc(_levels(activity)),
+        "levels": esc_attr(_levels(activity)),
         "week": str(activity["week"]),
-        "day": esc(activity["day"]),
+        "day": esc_attr(activity["day"]),
         "who": esc(", ".join(p["name"] for p in activity["people"]) or "Not named"),
         "level_label": esc(level_label),
         "title": esc(activity["title"]),
@@ -193,7 +210,8 @@ def build_view(data):
                                    "across all four weeks")}),
         ("tile_split", {"internal": str(internal), "external": str(len(focus) - internal)}),
         ("tile_p1", {"value": str(p1), "zero": "" if p1 else " zero"}),
-        ("tile_short", {"value": str(sum(1 for a in focus if a["short_notice"]))}),
+        ("tile_short", {"value": str(sum(1 for a in focus if a["short_notice"])),
+                        "days": str(SHORT_NOTICE_DAYS)}),
     ]
 
     per_day = {}
@@ -214,7 +232,8 @@ def build_view(data):
             n = per_day.get(key, 0)
             days.append({
                 "day": key, "count": str(n or ""),
-                "aria": esc(f"{weekday_day_month(day)}: {_plural(n, 'activity', 'activities')}"),
+                "aria": esc_attr(f"{weekday_day_month(day)}: "
+                                 f"{_plural(n, 'activity', 'activities')}"),
                 "disabled": "" if n else " disabled",
                 "dot": "" if key in p1_days else " off",
                 "height": str(max(STRIP_MIN_PX, round(STRIP_MAX_PX * n / peak)) if n else 0),
@@ -297,6 +316,9 @@ def build_view(data):
                 if gaps else "Every activity in this view has complete planning data."),
             "detail_json": esc(json.dumps({a["key"]: _detail(a) for a in activities},
                                           ensure_ascii=False, sort_keys=True)),
+            "meta_json": esc(json.dumps({"band_rank": BAND_RANK, "field_labels": FIELD_LABELS},
+                                        ensure_ascii=False, sort_keys=True)),
+            "short_notice_days": str(SHORT_NOTICE_DAYS),
         },
         "tiles": tiles,
         "strip": strip,

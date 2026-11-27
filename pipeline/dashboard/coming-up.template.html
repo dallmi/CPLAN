@@ -265,13 +265,14 @@
     <div>
       <h3>How to read this</h3>
       <p>Every entry is a plan. Nothing here confirms that an activity took place or will take place as entered.</p>
-      <p>Short notice: entered less than 7 days before its date.</p>
+      <p>Short notice: entered less than {{ short_notice_days }} days before its date.</p>
     </div>
   </section>
   <div class="source">Source: communication planning system, export of {{ asof_label }}, generated {{ generated_label }}. Filter: an executive of GEB or GEB-1 level is recorded on the activity; other senior executives are not counted. Reach is the planned audience band, never measured reach.</div>
 </div>
 
 <div id="board-data" hidden>{{ detail_json }}</div>
+<div id="board-meta" hidden>{{ meta_json }}</div>
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title" aria-hidden="true">
@@ -295,11 +296,10 @@
   var DETAIL = JSON.parse(document.getElementById("board-data").textContent);
   var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var FIELD_LABEL = { activity_name: "title", channel: "channel", priority: "priority", strategic_objectives: "objectives",
-    activity_description: "description", region: "region", start_date: "start date", end_date: "end date",
-    time_zone: "time zone", lead: "lead", lead_team: "lead team", target_audience: "target audience",
-    audience: "audience size", business_division: "division" };
-  var BAND_RANK = { "< 1000": 1, "1–10k": 2, "10–50k": 3, "50–100k": 4, "> 100k": 5 };
+  // Both tables come from the renderer, so they cannot drift from the Python copy.
+  var META = JSON.parse(document.getElementById("board-meta").textContent);
+  var FIELD_LABEL = META.field_labels;
+  var BAND_RANK = META.band_rank;
 
   function parse(s) { var p = s.split("-"); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
   function wdm(s) { var d = parse(s); return WD[d.getUTCDay()] + " " + d.getUTCDate() + " " + MON[d.getUTCMonth()]; }
@@ -542,7 +542,7 @@
     <div class="tile p1{{ zero }}"><div class="tile-label">Share price sensitive</div><div class="tile-value" data-tile="p1">{{ value }}</div><div class="tile-sub">priority 1 activities in the focus week</div></div>
 
 [tile_short]
-    <div class="tile"><div class="tile-label">Short notice</div><div class="tile-value" data-tile="short">{{ value }}</div><div class="tile-sub">entered less than 7 days ahead</div></div>
+    <div class="tile"><div class="tile-label">Short notice</div><div class="tile-value" data-tile="short">{{ value }}</div><div class="tile-sub">entered less than {{ days }} days ahead</div></div>
 
 [strip_week]
     <div class="sw{{ focus }}">
@@ -590,7 +590,7 @@
           <div class="day-none">Nothing entered</div>
 
 [row]
-          <button class="row" data-key="{{ key }}" data-type="{{ type }}" data-pri="{{ pri }}" data-levels="{{ levels }}" data-week="{{ week }}" data-day="{{ day }}"><span class="who">{{ who }}<span class="lvl">{{ level_label }}</span></span><span class="what"><span class="what-title">{{ title }}{{ flags }}</span><br><span class="what-sub">{{ sub }}</span></span><span class="col-type">{{ type }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span class="arrow"></span></button>
+          <button class="row" data-key="{{ key }}" data-type="{{ type_attr }}" data-pri="{{ pri }}" data-levels="{{ levels }}" data-week="{{ week }}" data-day="{{ day }}"><span class="who">{{ who }}<span class="lvl">{{ level_label }}</span></span><span class="what"><span class="what-title">{{ title }}{{ flags }}</span><br><span class="what-sub">{{ sub }}</span></span><span class="col-type">{{ type }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span class="arrow"></span></button>
 
 [flag_short]
 <span class="flag short">Short notice</span>

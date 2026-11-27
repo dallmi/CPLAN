@@ -128,3 +128,11 @@ def test_the_launcher_reads_python_output_as_utf8():
 def test_both_launcher_files_are_in_the_manifest():
     text = (Path(__file__).resolve().parents[1] / "check.ps1").read_text(encoding="utf-8")
     assert 'Path = "comingup.cmd"' in text and 'Path = "comingup.ps1"' in text
+
+
+def test_the_input_files_are_listed_once_per_run(csv_dir, tmp_path, monkeypatch):
+    def second_lookup(*args, **kwargs):
+        raise AssertionError("build() looked the input files up a second time")
+
+    monkeypatch.setattr(report_coming_up, "find_input_files", second_lookup, raising=False)
+    assert build(today=FRIDAY, input_dir=csv_dir, out=tmp_path / OUTPUT_NAME) is not None

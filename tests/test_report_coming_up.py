@@ -170,3 +170,40 @@ def test_validate_catches_two_focus_weeks(data):
 def test_the_renderer_contains_no_markup():
     source = Path(coming_up_render.__file__).read_text(encoding="utf-8")
     assert "<div" not in source and "<span" not in source and "style=" not in source
+
+
+def test_attribute_values_cannot_break_out_of_their_quotes(data):
+    hostile = copy.deepcopy(data)
+    target = next(a for a in hostile["activities"] if a["completeness"] < 100)
+    target["missing"] = ['x" onmouseover="alert(1)']
+    target["type"] = 'External" data-evil="1'
+    page = _render(hostile)
+    assert 'onmouseover="alert' not in page
+    assert ' data-evil="1"' not in page, "a quote in the value became a new attribute"
+    assert 'data-type="External&quot; data-evil=&quot;1"' in page
+    assert "x&quot; onmouseover=&quot;alert(1)" in page
+
+
+def test_the_short_notice_threshold_comes_from_the_config(data, monkeypatch):
+    template = coming_up_render.TEMPLATE_PATH.read_text(encoding="utf-8")
+    assert "7 days" not in template, "the threshold is SHORT_NOTICE_DAYS, not a literal"
+    monkeypatch.setattr(coming_up_render, "SHORT_NOTICE_DAYS", 5)
+    page = _render(data)
+    assert "entered less than 5 days ahead" in page
+    assert "entered less than 5 days before its date" in page
+
+
+def test_the_script_takes_its_lookup_tables_from_python(data):
+    template = coming_up_render.TEMPLATE_PATH.read_text(encoding="utf-8")
+    assert "var FIELD_LABEL = {" not in template and "var BAND_RANK = {" not in template
+    import html
+    meta = json.loads(html.unescape(
+        re.search(r'<div id="board-meta" hidden>(.*?)</div>', _render(data), re.DOTALL).group(1)))
+    assert meta["band_rank"] == coming_up_render.BAND_RANK
+    assert meta["field_labels"] == coming_up_render.FIELD_LABELS
+
+
+def test_band_rank_follows_the_configured_bands():
+    from pipeline.report.config import AUDIENCE_BANDS
+    assert list(coming_up_render.BAND_RANK) == list(AUDIENCE_BANDS)
+    assert list(coming_up_render.BAND_RANK.values()) == list(range(1, len(AUDIENCE_BANDS) + 1))

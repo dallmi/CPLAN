@@ -302,6 +302,7 @@ def test_a_failing_page_does_not_make_a_successful_refresh_look_failed(monkeypat
     assert "Coming-up page skipped" in output
     assert "file is open in another program" in output
     assert "python -m pipeline.scripts.report_coming_up" in output
+    assert "comingup.cmd" in output, "the hint a Windows operator can actually use"
 
 
 def test_a_page_without_input_is_skipped_not_fatal(monkeypatch, capsys):
@@ -309,7 +310,13 @@ def test_a_page_without_input_is_skipped_not_fatal(monkeypatch, capsys):
                         raising=True)
 
     assert daily_refresh.run_coming_up_step() is False
-    assert "Coming-up page skipped" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "Coming-up page skipped" in output
+    # resolve_scope also returns None for a broken member list, so the message
+    # must not blame the exports.
+    assert "could not be built (see above)" in output
+    assert "could not be read" not in output
+    assert "comingup.cmd" in output
 
 
 def test_a_written_page_is_reported_with_its_week(monkeypatch, capsys, tmp_path):
