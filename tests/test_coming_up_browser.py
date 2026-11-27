@@ -310,3 +310,17 @@ def test_an_executive_with_an_odd_name_can_be_chosen(page, tmp_path):
     # The legend's own <i> dot is the only one; none was made from the name.
     assert page.locator("i", has_text="x").count() == 0
     assert page.messages == []
+
+
+
+def test_a_series_activity_explains_itself_in_the_drawer(page, tmp_path):
+    def series(data):
+        a = next(x for x in data["activities"] if x["title"] == "Client letter: market outlook")
+        a["series"], a["pack"], a["pack_count"] = "Client letter series 2026", "Client letter series 2026", 5
+    data = _variant(page, tmp_path, series)
+    key = next(a["key"] for a in data["activities"] if a["title"] == "Client letter: market outlook")
+    page.click(f'.row[data-key="{key}"]')
+    text = page.text_content("#dr-body")
+    assert "series; its other activities are not shown" in text
+    assert "not grouped: 5 activities" not in text
+    assert page.locator("#dr-flags .flag.sup", has_text="Series").count() == 1

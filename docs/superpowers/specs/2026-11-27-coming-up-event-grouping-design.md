@@ -274,3 +274,10 @@ Two rules follow (agreed 2026-11-27):
      row. Those activities stay in the event drawer's list.
    - "Continued from week N" names the last week the event was shown, that is,
      with leadership.
+3. **Spans count calendar days.** The pack list's timestamps carry a time zone
+   and a time of day; both are cut to the date before the span is taken, so a
+   57-day pack across the March clock change is a series, as the rule says.
+4. **The page says what it did.** The footer names each series with its span,
+   the drawer of a series activity says "series; its other activities are not
+   shown", and the refresh log names every event drawn without a known pack
+   span (`event without a known pack span: <title>`).

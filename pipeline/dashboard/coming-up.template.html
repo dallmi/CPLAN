@@ -300,7 +300,7 @@
       <h3>How to read this</h3>
       <p>Every entry is a plan. Nothing here confirms that an activity took place or will take place as entered.</p>
       <p>Short notice: entered less than {{ short_notice_days }} days before its date.</p>
-      <p>An event is a communication pack with at least two activities in this horizon and at least one GEB/GEB-1 activity; it shows in the weeks where it has a GEB/GEB-1 activity. A pack running more than {{ series_weeks }} weeks is a series, not a moment: its activities stay single rows, tagged with the series. Supporting activities are in the same pack but name no GEB/GEB-1 member; they appear only inside their event and are not counted in the figures.</p>
+      <p>An event is a communication pack with at least two activities in this horizon and at least one GEB/GEB-1 activity; it shows in the weeks where it has a GEB/GEB-1 activity. A pack running more than {{ series_weeks }} weeks is a series, not a moment: its GEB/GEB-1 activities stay single rows, tagged with the series, and its other activities are not shown. Supporting activities are in the same pack but name no GEB/GEB-1 member; they appear only inside their event and are not counted in the figures.</p>
     </div>
   </section>
   <div class="source">Source: communication planning system, export of {{ asof_label }}, generated {{ generated_label }}. Figures count activities on which an executive of GEB or GEB-1 level is recorded; other senior executives are not counted, and supporting activities of the same pack appear inside their event without being counted. Reach is the planned audience band, never measured reach.</div>
@@ -545,6 +545,7 @@
     var f = "";
     if (a.priority === 1) f += '<span class="flag p1">Share price sensitive</span>';
     if (a.support) f += '<span class="flag sup">Supporting activity</span>';
+    if (a.series) f += '<span class="flag sup">Series</span>';
     if (a.short_notice) f += '<span class="flag short">Short notice</span>';
     if (a.completeness < 100) f += '<span class="flag gap">Incomplete data</span>';
     $("dr-flags").innerHTML = f;
@@ -553,6 +554,7 @@
       ["Executives", a.support ? muted("None recorded. Shown because it belongs to an event with GEB/GEB-1 involvement.")
         : a.people.map(function (p) { return esc(p.name) + (p.level ? " " + muted(p.level) : ""); }).join("<br>") || muted("None recorded")],
       ["Part of", a.event ? '<button class="dr-link" id="dr-event">' + esc(EVENTS[a.event].title) + " &#8250;</button>"
+        : a.series ? esc(a.series) + " " + muted("(series; its other activities are not shown)")
         : a.pack && a.pack_count > 1 ? esc(a.pack) + " " + muted("(not grouped: " + a.pack_count + " activities in this horizon)")
         : a.pack ? esc(a.pack) + " " + muted("(no other activity of this pack in the horizon)") : muted("Standalone activity")],
       ["Type", esc(a.type) + (a.channel ? " · " + esc(a.channel) : "")],

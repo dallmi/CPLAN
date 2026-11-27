@@ -25,7 +25,7 @@ agreeing on how many there are.
 import re
 
 from dataclasses import dataclass, replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from pipeline.report import derive
 from pipeline.report import packs as packs_module
@@ -106,9 +106,12 @@ def coming_up_config(horizon):
 
 
 def _day(value):
+    """A calendar date. Timestamps -- the pack list's carry a time zone -- are
+    cut to their date, so spans count calendar days, not 24-hour periods that
+    a clock change or a time of day would shorten."""
     if value is None or value != value:
         return None
-    return value.date() if hasattr(value, "date") and not isinstance(value, date) else value
+    return value.date() if isinstance(value, datetime) else value
 
 
 def _text(value):
@@ -279,8 +282,9 @@ def build_data(scope, horizon, generated, export_date):
             "region": _text(activity.get("region_group")),
             "country": _text(activity.get("country")),
             "campaign": _text(activity.get("campaign")),
-            "pack": _text(activity.get("communication_pack"))
-            or _text(activity.get(RESOLVED_COLUMN)),
+            # The pack list's title where there is one: what the row's tags and
+            # the event rows call it, and what a reader searches for.
+            "pack": title_of(pack) if pack else _text(activity.get("communication_pack")),
             "lead_time_days": lead_time,
             "short_notice": lead_time is not None and lead_time < SHORT_NOTICE_DAYS,
             "completeness": int(activity.get("completeness", 100)),
@@ -339,6 +343,10 @@ def build_data(scope, horizon, generated, export_date):
                      # checked against real packs.
                      "series": sorted([title_of(p), details[p]["span_days"]]
                                       for p in series if leadership.get(p)),
+                     # Events drawn without a measurable span: the "no dates
+                     # means moment" rule, made visible in the log.
+                     "undated_events": sorted(title_of(p) for p in events
+                                              if details.get(p, {}).get("span_days") is None),
                      "left_out": left_out},
     }
 

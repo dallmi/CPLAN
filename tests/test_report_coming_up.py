@@ -275,7 +275,7 @@ def test_an_event_title_with_markup_stays_text(data):
 
 def test_the_coverage_line_is_in_the_footer(data):
     assert ("9 of 31 GEB/GEB-1 activities belong to an event. The rest are shown on their "
-            "own: no pack links them to anything else in this horizon.") in _render(data)
+            "own: they are not part of an event in this horizon.") in _render(data)
 
 
 def test_validate_catches_a_supporting_activity_without_an_event(data):
@@ -432,3 +432,22 @@ def test_a_series_activity_carries_a_series_tag(data):
 def test_the_footer_defines_series_with_the_threshold(data):
     page = _render(data)
     assert "running more than 8 weeks is a series" in page
+
+
+
+def test_the_footer_names_series_and_does_not_call_them_unlinked(data):
+    tagged = copy.deepcopy(data)
+    tagged["coverage"]["series"] = [["Client letter series 2026", 347]]
+    page = _render(tagged)
+    assert "Not grouped, a series running 347 days: Client letter series 2026." in page
+    assert "no pack links them to anything else" not in page
+    assert "not part of an event" in page
+
+
+def test_the_drawer_data_carries_the_series(data):
+    import html
+    tagged = copy.deepcopy(data)
+    letter = next(a for a in tagged["activities"] if a["title"] == "Client letter: market outlook")
+    letter["series"] = "Client letter series 2026"
+    payload = json.loads(html.unescape(BOARD_DATA.search(_render(tagged)).group(1)))
+    assert payload["activities"][letter["key"]]["series"] == "Client letter series 2026"

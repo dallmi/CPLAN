@@ -170,3 +170,11 @@ def test_the_log_names_series_packs(tmp_path, capsys):
     build(today=FRIDAY, input_dir=tmp_path / "csv", out=tmp_path / OUTPUT_NAME)
     out = capsys.readouterr().out
     assert "series, not grouped (pack runs 347 days): Pack one" in out
+
+
+
+def test_the_log_names_events_without_a_known_span(csv_dir, tmp_path, capsys):
+    build(today=FRIDAY, input_dir=csv_dir, out=tmp_path / OUTPUT_NAME)
+    out = capsys.readouterr().out
+    # No pack list here: the fixture's one event has no dates to measure.
+    assert "event without a known pack span: Pack one" in out

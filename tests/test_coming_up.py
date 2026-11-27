@@ -440,3 +440,33 @@ def test_a_pack_without_a_known_span_stays_an_event(tmp_path, monkeypatch):
                 _pack_row(161, "IC-0161", "Undated two", "2025-03-19", "CP-930"))
     acts = _by_title(_data(tmp_path))          # no pack list: no dates at all
     assert acts["Undated one"]["event"] != "" and acts["Undated one"]["series"] == ""
+
+
+
+def test_the_span_counts_calendar_days_across_the_clock_change(tmp_path, monkeypatch):
+    # 1 March to 27 April is 57 calendar days, but only 56 x 24 hours: the
+    # clocks go forward on the last Sunday of March.
+    _short_packs(monkeypatch, start="2025-03-01", end="2025-04-27")
+    scope, horizon = _scope(tmp_path, with_packs=True)
+    data = build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)
+    ada = next(a for a in data["activities"] if a["title"] == "With a GEB/GEB-1 person")
+    assert ada["series"] == "Pack one"
+    assert ["Pack one", 57] in data["coverage"]["series"]
+
+
+def test_an_activity_names_its_pack_by_the_list_title(tmp_path):
+    scope, horizon = _scope(tmp_path, with_packs=True)
+    ada = next(a for a in build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)["activities"]
+               if a["title"] == "With a GEB/GEB-1 person")
+    assert ada["pack"] == "Pack one"
+
+
+def test_events_without_a_known_span_are_listed(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _pack_row(162, "IC-0162", "Undated A", "2025-03-18", "CP-931"),
+                _pack_row(163, "IC-0163", "Undated B", "2025-03-19", "CP-931"))
+    data = _data(tmp_path)
+    assert "Pack CP-931" in data["coverage"]["undated_events"]
+
+
+def test_the_series_threshold_is_whole_weeks():
+    assert coming_up.SERIES_AFTER_DAYS % 7 == 0

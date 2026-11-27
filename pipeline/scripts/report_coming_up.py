@@ -134,6 +134,8 @@ def build(today=None, input_dir=None, geb_members=None, out=None):
     left = coverage.get("left_out", 0)
     log(f"  {left} {'activity' if left == 1 else 'activities'} without GEB/GEB-1 "
         "outside any event left out")
+    for title in coverage.get("undated_events", []):
+        log(f"  event without a known pack span: {title}")
     for title, days in coverage.get("series", []):
         log(f"  series, not grouped (pack runs {days} days): {title}")
     for title, count in coverage["packs_over_cap"]:

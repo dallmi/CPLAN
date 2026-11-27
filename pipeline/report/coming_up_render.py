@@ -253,7 +253,7 @@ def _detail(activity):
             "week", "people", "type", "channel", "priority", "priority_label", "band",
             "target_audience", "lead", "lead_team", "divisions", "region", "country",
             "campaign", "pack", "lead_time_days", "short_notice", "completeness", "missing",
-            "support", "event", "pack_count")
+            "support", "event", "pack_count", "series")
     return {k: activity.get(k) for k in keys}
 
 
@@ -385,9 +385,10 @@ def build_view(data):
         # A partial focus week says so in its tag; the dates stay bare.
         dates = f"{weekday_day_month(first)} – {weekday_day_month(last)}"
         event_text = f" · {_plural(len(week_events), 'event', 'events')}" if week_events else ""
-        summary = ((f"{_plural(len(mine), 'activity', 'activities')} · "
-                    f"{len(mine) - ext} internal · {ext} external" + event_text)
-                   if mine else "No GEB/GEB-1 activity" + event_text)
+        # Every row shown is a leadership row or sits in an event that has one
+        # this week, so a week with items always has leadership activities.
+        summary = (f"{_plural(len(mine), 'activity', 'activities')} · "
+                   f"{len(mine) - ext} internal · {ext} external" + event_text)
         week_views.append({
             "index": str(week["index"]), "iso_week": str(week["iso_week"]),
             "focus": " focus" if week["focus"] else "",
@@ -405,8 +406,10 @@ def build_view(data):
     coverage = data.get("coverage")
     if coverage:
         footer.append(f"{coverage['geb_in_events']} of {coverage['geb_total']} GEB/GEB-1 "
-                      "activities belong to an event. The rest are shown on their own: no pack "
-                      "links them to anything else in this horizon.")
+                      "activities belong to an event. The rest are shown on their own: they are "
+                      "not part of an event in this horizon.")
+        for title, days in coverage.get("series", []):
+            footer.append(f"Not grouped, a series running {days} days: {title}.")
         for title, count in coverage.get("packs_over_cap", []):
             footer.append(f"Not grouped, too large for one row: {title} "
                           f"({count} activities in this horizon).")
