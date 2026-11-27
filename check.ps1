@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-11-27.5"
+$manifestVersion = "2026-11-27.6"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-11-27.5"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-27.5"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-27.6"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -914,15 +914,26 @@ $manifest = @(
     # refresh that finds one missing skips the page without failing - so a
     # half-copied update shows up only as a page that stopped changing.
     @{ Path = "pipeline\report\data.py";      Marker = "missing_fields";                    Why = "each activity names which planning fields are blank - the coming-up drawer lists them, and an old copy has no such column, so the page cannot be built" },
-    @{ Path = "pipeline\report\coming_up.py"; Marker = "pack_count";                  Why = "the coming-up horizon and data object; events by pack, kept apart when two pack ids sanitise alike - an old copy can merge two events" },
-    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "shown_before";                 Why = "renders the coming-up page; every strip day has its line, and continued events name the week they were last shown" },
-    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "evShut"; Why = "the frozen coming-up page; strip days open their event, search-opened events fold, the event drawer opens from the keyboard" },
+    @{ Path = "pipeline\report\coming_up.py"; Marker = "def executive_index";                  Why = "the coming-up data object; events by pack, the board level and the executive filter's entries" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "exec_options";                 Why = "renders the coming-up page with the BoD level chip and the executive dropdown" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "peopleOf"; Why = "the frozen coming-up page; filters by executive and by BoD/GEB/GEB-1 level" },
     @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "outside any event left out";               Why = "exports in, CPLAN_coming-up.html out; the refresh log names the activities the leadership cut leaves out" },
     @{ Path = "pipeline\scripts\report_dashboard.py"; Marker = '"coming-up"';               Why = "the coming-up board is registered, so --check covers it like every other board" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "could not be built";           Why = "the refresh writes the coming-up page as its fourth, never-fatal step and names comingup.cmd when it cannot - an old copy stops after the standalone export" },
     @{ Path = "refresh.ps1";                   Marker = "NoComingUp";                        Why = "refresh.cmd can skip the coming-up page; an old copy rejects the switch" },
     @{ Path = "comingup.ps1";                  Marker = "PYTHONIOENCODING";                  Why = "launcher for writing the coming-up page on its own; reads Python's output as UTF-8 - an old copy dies on the box-drawing input table on a default Windows Python" },
-    @{ Path = "comingup.cmd";                  Marker = "comingup.ps1";                      Why = "the double-click entry for the coming-up launcher - without it the .ps1 only opens in an editor on a locked-down machine" }
+    @{ Path = "comingup.cmd";                  Marker = "comingup.ps1";                      Why = "the double-click entry for the coming-up launcher - without it the .ps1 only opens in an editor on a locked-down machine" },
+    # The board level: the member list may mark people as BoD, and every
+    # consumer of the GEB/GEB-1 split shows them as BoD instead of GEB-1. A
+    # half-copied update files the Chairman under GEB-1 again, silently.
+    @{ Path = "pipeline\report\membership.py";  Marker = "def level_of";                     Why = "the member list reads the optional level column (BoD) - an old copy files the Chairman under GEB-1" },
+    @{ Path = "pipeline\report\config.py";      Marker = "def split_fields";                 Why = "names the board column once and decides the split columns" },
+    @{ Path = "pipeline\report\data.py";        Marker = "executives_bod";                   Why = "derives the BoD column from the member list" },
+    @{ Path = "pipeline\scripts\report_calendar.py"; Marker = "split_fields(members)";       Why = "the workbook gets a BoD block when the list names a board member" },
+    @{ Path = "pipeline\report\calendar_sheet.py"; Marker = "EXECUTIVES_BOD";                Why = "the BoD block splits on the semicolon like the other people fields" },
+    @{ Path = "pipeline\report\table_sheets.py"; Marker = "With BoD involvement";           Why = "the Executive Summary names BoD involvement beside GEB involvement" },
+    @{ Path = "pipeline\report\agent_pack.py";  Marker = "GEB_RULE_BOARD";                   Why = "the agent pack carries the BoD column and blocks, and explains them" },
+    @{ Path = "pipeline\scripts\check_cardinality.py"; Marker = "split_fields(members)";     Why = "the cardinality check measures the BoD column too" }
 )
 
 Write-Host ""

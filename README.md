@@ -282,6 +282,16 @@ read, chosen by the extension:
   German locale Excel writes semicolons, which the reader rejects by name.
   `geb-members.csv.example` is the committed template.
 
+An optional third column, `level`, marks the Board of Directors. The source
+field carries the board as well as GEB and GEB-1, and without this column a
+Chairman recorded on an activity would be filed as GEB-1, because anyone not on
+the list counts as GEB-1. Put `BoD` on a board member's row and leave it empty
+(or write `GEB`) for a GEB member. Any other value is refused with the row it
+sits on, and so is a person listed at two levels. Where the list names at least
+one BoD member, the workbook gets a BoD block above GEB, the agent pack a
+"BoD members" column and `executives_bod` blocks, and the coming-up page a BoD
+level. A list without a BoD row produces exactly what it did before.
+
 Both are gitignored because they name real people. Placed in the repository
 root, either is found without passing the flag; holding *both* is an error
 rather than a precedence rule, so a stale copy cannot quietly outrank the list
@@ -431,7 +441,9 @@ otherwise. The rows are rendered on the server, so a copy opened where scripts
 are blocked still shows the complete list. Activities that share a
 communication pack collapse into one event row with their supporting
 activities (same pack, no GEB/GEB-1 member) underneath; the figures count
-GEB/GEB-1 activities only. Design: [`docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md`](docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md). The frozen template and its golden
+GEB/GEB-1 activities only. An executive dropdown filters to one person by name
+(board first, then GEB, then GEB-1, each by number of activities), together
+with the chips and the search. Design: [`docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md`](docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md). The frozen template and its golden
 file are checked like every other board:
 `python pipeline/scripts/report_dashboard.py --board coming-up --check`.
 Design: [`docs/superpowers/specs/2026-11-27-coming-up-board-design.md`](docs/superpowers/specs/2026-11-27-coming-up-board-design.md).
