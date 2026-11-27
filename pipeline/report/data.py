@@ -128,6 +128,20 @@ def _completeness(frame, fields):
     return (filled / len(fields) * 100).round().astype(int)
 
 
+def _missing(frame, fields):
+    """Which of `fields` are blank, per row, as a tuple in field order.
+
+    The other half of `_completeness`, over the same field list: a score below
+    100 with no field named would send a reader looking for a gap that the
+    page cannot show them.
+    """
+    blank = {name: _is_blank(frame[name]) for name in fields}
+    return pd.Series(
+        [tuple(name for name in fields if blank[name].iloc[i])
+         for i in range(len(frame))],
+        index=frame.index, dtype=object)
+
+
 def _resolve_window(days, config, ends=()):
     """The first and last day the time axis has to reach.
 
@@ -320,11 +334,15 @@ def build_scope(load, config, membership=None, pack_load=None):
 
     is_internal = _column(frame, "source_type") == "internal"
     completeness = pd.Series(0, index=frame.index, dtype=int)
+    missing_fields = pd.Series([()] * len(frame), index=frame.index, dtype=object)
     if is_internal.any():
         completeness[is_internal] = _completeness(frame[is_internal], internal_fields)
+        missing_fields[is_internal] = _missing(frame[is_internal], internal_fields)
     if (~is_internal).any():
         completeness[~is_internal] = _completeness(frame[~is_internal], external_fields)
+        missing_fields[~is_internal] = _missing(frame[~is_internal], external_fields)
     frame["completeness"] = completeness
+    frame["missing_fields"] = missing_fields
 
     # The GEB / GEB-1 split, when a membership list was supplied. Placed after
     # every filter above has run, so the split -- and the unmatched count it

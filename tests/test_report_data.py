@@ -694,3 +694,17 @@ def test_an_empty_frame_still_carries_the_pack_fields(tmp_path):
     assert len(scope.packs) == FIXTURE_PACK_COUNT
     assert scope.pack_link is not None
     assert scope.pack_counts_all is not None
+
+
+def test_missing_fields_agree_with_completeness():
+    scope = build_scope(_load(_row(), _row(tracking_id="IC-0002", lead_team=""),
+                              _row(tracking_id="IC-0003", activity_description="",
+                                   channel="")), _config())
+    for _, row in scope.frame.iterrows():
+        assert (len(row["missing_fields"]) == 0) == (row["completeness"] == 100)
+        assert set(row["missing_fields"]) <= set(scope.completeness_fields)
+
+
+def test_missing_fields_names_a_blank_description():
+    scope = build_scope(_load(_row(activity_description="")), _config())
+    assert scope.frame.iloc[0]["missing_fields"] == ("activity_description",)
