@@ -3279,3 +3279,60 @@ def test_the_pack_gives_a_week_answer_something_to_check_itself_against(tmp_path
     # channel.
     blocks = {row["block"] for row in _calendar(pack_dir)}
     assert "channel" in blocks
+
+
+# --- the board level ---------------------------------------------------------
+
+def _board_pack(tmp_path):
+    """A pack whose list marks the fixture's one executive as BoD."""
+    from dataclasses import replace as _replace
+
+    from pipeline.report.config import split_fields
+    from pipeline.report.membership import Entry, Membership, normalise_name
+
+    members = Membership(entries=(Entry(email="", name=normalise_name(GEB_PERSON), level="BoD"),))
+    config = agent_pack.pack_config(_config())
+    fields = []
+    for field in config.breakdown_fields:
+        fields.extend(split_fields(members)) if field == "executives" else fields.append(field)
+    config = _replace(config, breakdown_fields=tuple(fields))
+    scope = load_fixture_scope(tmp_path / "csv", config, membership=members)
+    pack_dir = agent_pack.write_pack(scope, config, tmp_path / "out")
+    return pack_dir, scope
+
+
+def _csv_rows(path):
+    with open(path, encoding="utf-8-sig", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def test_activities_get_a_bod_column_only_with_a_bod_entry(tmp_path):
+    pack_dir, _ = _board_pack(tmp_path / "board")
+    rows = _csv_rows(pack_dir / agent_pack.ACTIVITIES_CSV_NAME)
+    header = list(rows[0])
+    assert header.index("BoD members") < header.index("GEB members")
+    ada = next(r for r in rows if r["BoD members"])
+    assert ada["GEB members"] == "" and ada["GEB-1 members"] == ""
+    plain_dir, _, _, _ = _pack_with_members(tmp_path / "plain", GEB_PERSON)
+    assert "BoD members" not in _csv_rows(plain_dir / agent_pack.ACTIVITIES_CSV_NAME)[0]
+
+
+def test_bod_blocks_follow_the_geb_blocks(tmp_path):
+    pack_dir, _ = _board_pack(tmp_path)
+    blocks = {r["block"] for r in _csv_rows(pack_dir / agent_pack.BREAKDOWN_NAME)}
+    assert "executives_bod" in blocks
+    calendar = {r["block"] for r in _csv_rows(pack_dir / agent_pack.CALENDAR_NAME)}
+    assert "executives_bod" not in calendar
+
+
+def test_the_summary_names_bod_involvement(tmp_path):
+    pack_dir, _ = _board_pack(tmp_path)
+    text = (pack_dir / agent_pack.SUMMARY_NAME).read_text(encoding="utf-8")
+    assert "With BoD involvement (a subset of GEB/GEB-1 involvement)" in text
+
+
+def test_the_reading_guide_explains_bod(tmp_path):
+    _, scope = _board_pack(tmp_path)
+    rule = agent_pack.geb_rule(scope)
+    assert "block=executives_bod" in rule and "Board of Directors" in rule
+    assert "executives_bod" in agent_pack.INSTRUCTIONS_TEXT

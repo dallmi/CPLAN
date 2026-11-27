@@ -251,6 +251,7 @@ BREAKDOWN_MEASURES = ("activities", "with_executives", "large_audience",
 TAUTOLOGICAL_MEASURES = {
     "audience_band": ("large_audience", "unknown_audience"),
     "executives": ("with_executives",),
+    "executives_bod": ("with_executives",),
     "executives_geb": ("with_executives",),
     "executives_geb1": ("with_executives",),
 }
@@ -293,9 +294,22 @@ GEB_RULE_SPLIT = (
     "nothing to see.")
 
 
+# Appended only when the list names a board member, for the reason the two
+# rules above differ: prose may not describe a block the files do not carry.
+GEB_RULE_BOARD = (
+    " The Board of Directors is separated as well: block=executives_bod names "
+    "the people the supplied list marks as BoD (the Chairman among them). They "
+    "are neither GEB nor GEB-1, and like the other two blocks it does not sum "
+    "with them.")
+
+
 def geb_rule(scope):
     """Which of the two leadership rules this run is entitled to state."""
-    return GEB_RULE_SPLIT if scope.membership is not None else GEB_RULE_COMBINED
+    if scope.membership is None:
+        return GEB_RULE_COMBINED
+    if "executives_bod" in scope.frame.columns:
+        return GEB_RULE_SPLIT + GEB_RULE_BOARD
+    return GEB_RULE_SPLIT
 
 
 # --------------------------------------------------------------------------
@@ -600,7 +614,7 @@ QUARTER_MEASURES = ("activities", "with_executives", "large_audience",
 # without one there is no split and no such block, which is the same
 # condition the GEB rule in the glossary already follows.
 PERIOD_BLOCKS = (TOTAL_BLOCK, "business_division", "region_group", "priority",
-                 "lead_team", "channel", "executives_geb",
+                 "lead_team", "channel", "executives_bod", "executives_geb",
                  # Added after measuring, not before: two values and six,
                  # both at full coverage, costing 118 and 464 rows against a
                  # file of five thousand. Internal against external over the
@@ -635,7 +649,7 @@ PERIOD_BLOCKS = (TOTAL_BLOCK, "business_division", "region_group", "priority",
 #
 # No board reads a leadership block from the calendar -- checked against all
 # three -- so nothing downstream loses a source.
-CALENDAR_SKIP_BLOCKS = ("country", "executives", "executives_geb",
+CALENDAR_SKIP_BLOCKS = ("country", "executives", "executives_bod", "executives_geb",
                         "executives_geb1")
 
 
@@ -892,6 +906,10 @@ def _summary_sections(scope, config, generated):
         geb = int((frame["executives_geb"] != "").sum()) if total else 0
         leadership.append(
             ("With GEB involvement (a subset of GEB/GEB-1 involvement)", geb))
+        if "executives_bod" in frame.columns:
+            bod = int((frame["executives_bod"] != "").sum()) if total else 0
+            leadership.append(
+                ("With BoD involvement (a subset of GEB/GEB-1 involvement)", bod))
     leadership.append(("Large audience (top two bands)", large))
 
     lead = metrics.lead_time_stats(frame) if total else {
@@ -1806,7 +1824,7 @@ These come from the data rather than from good reporting practice, and they over
 - **Scope is a hard filter.** The period is named at the top of `01-summary.txt`. An activity outside it is absent from the pack, not zero — a question about a date outside the period is out of scope, not an answer of nought.
 - **Overlapping rows do not sum.** In `04-calendar.csv`, a row marked `overlaps=yes` sits in a block where one activity can appear under two values (two divisions, two regions). Adding such a block up gives a number larger than the portfolio. `block=TOTAL` is the portfolio, and any `overlaps=no` block -- priority and lead_team included -- sums to it too; only an overlapping block does not.
 - **Audience is a planning estimate, never measured reach.** CPLAN holds no measured reach at all. Summing audience counts contacts, not people — one person inside six activities counts six times. Quote the largest single audience as the ceiling on unique people, and never call any of it "reach".
-- **GEB/GEB-1 is one field holding both levels**, and the source data never says which. Look at the blocks the pack actually carries before you answer. Where it carries `executives_geb` and `executives_geb1`, a GEB member list was supplied when the pack was built: that list is the only thing separating the two, so name it as the source, and never add the two blocks together — one activity naming people at both levels counts in both. Where it carries only `executives`, nothing separates them: never name someone as a GEB member, and never answer "how many activities involve the GEB" — the honest answer is "GEB or GEB-1".
+- **GEB/GEB-1 is one field holding both levels**, and the source data never says which. Look at the blocks the pack actually carries before you answer. Where it carries `executives_geb` and `executives_geb1`, a GEB member list was supplied when the pack was built: that list is the only thing separating the two, so name it as the source, and never add the two blocks together — one activity naming people at both levels counts in both. Where it also carries `executives_bod`, the same list marks those people as the Board of Directors (the Chairman among them): they are neither GEB nor GEB-1. Where it carries only `executives`, nothing separates them: never name someone as a GEB member, and never answer "how many activities involve the GEB" — the honest answer is "GEB or GEB-1".
 - **`channel` and `target_audience` hold several values in one string.** A value like "Email, Intranet" is one combination, not one channel.
 - **Every question about a period is an overlap test: `Start <= <end of the period> AND End >= <start of the period>`.** "This week", "the next fortnight", "in August" — all the same filter, the same one the report's own scope uses. `Start week` and `Start quarter` in `05-activities.csv` label the START and are never a period filter; filtering them answers "what STARTS in this period", which is a different question and usually not the one asked.
 - **What is RUNNING is read, never derived.** `09-week-roster.csv` lists one row per week × activity for every activity running in that week, over a window around the data date stated in `01-summary.txt` — that is the file for "what is on this week" and for the next fortnight or month. For a count, `04-calendar.csv` carries `active` beside `starting`. For a week outside the roster's window, `Active weeks` in `05-activities.csv` names every week an activity runs through. Never answer "which activities are on in week X" by filtering `05-activities.csv` on `Start` and `End`: it is the largest file in the pack, you see it in fragments, and a filter over fragments returns a short list that looks complete.
@@ -2139,8 +2157,11 @@ def activity_rows(scope, report_config=None):
     # nothing made, which is the same lie the workbook refuses when it leaves
     # the GEB glossary term out.
     split = scope.membership is not None
+    # The board column only where the list names a board member: an empty one
+    # would say "checked, nobody" where nothing was checked.
+    board = split and "executives_bod" in frame.columns
     if split:
-        headers += ["GEB members", "GEB-1 members"]
+        headers += (["BoD members"] if board else []) + ["GEB members", "GEB-1 members"]
     # Conditional for that same reason, and read off the frame rather than off
     # `scope.packs`: `packs.mark` adds the column only where it could actually
     # compare the two sides, so this column exists exactly where a value in it
@@ -2185,8 +2206,8 @@ def activity_rows(scope, report_config=None):
                 value = activity.get(field)
                 values.append("" if value is None or value != value else value)
         if split:
-            values += [activity.get("executives_geb", ""),
-                       activity.get("executives_geb1", "")]
+            values += ([activity.get("executives_bod", "")] if board else []) + [
+                activity.get("executives_geb", ""), activity.get("executives_geb1", "")]
         if show_pack_known:
             values.append(activity.get("pack_known", ""))
         if report_config:
