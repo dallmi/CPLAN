@@ -51,17 +51,27 @@ each zone.
 
 ## 4. `refresh.cmd` — the data update itself
 
-CSVs → parquet → PostgreSQL, then the standalone export, then it starts the
-studio in its own window and waits for it to come up.
+CSVs → parquet → PostgreSQL, then the standalone export, then the coming-up
+page, then it starts the studio in its own window and waits for it to come up.
 
 ```
 refresh.cmd              # everything, then start the studio
 refresh.cmd -SyncOnly    # skip the CSV step, re-sync the parquet already on disk
 refresh.cmd -NoStudio    # refresh only
+refresh.cmd -NoComingUp  # leave the coming-up page out
 ```
 
 A good run ends with `Daily refresh complete.` and a sync line reading
 `0 conflicts, 0 vanished`.
+
+**The coming-up page** (step 4/4) is the leadership outlook: GEB/GEB-1
+activities in the working week ahead and the three weeks after it. It is
+written to `<OneDrive>/Projekte/CPLAN/Output/coming-up/CPLAN_coming-up.html`,
+always under that name, so a link to it stays current. Its line in the refresh
+window names the focus week and the counts, e.g. `(week 49, 14 + 19
+activities)`. If it says `Coming-up page skipped`, the refresh still
+succeeded; the line after it is the command to write the page on its own
+(or double-click `comingup.cmd`).
 
 ## 5. `agentpack.cmd` — the agent update
 

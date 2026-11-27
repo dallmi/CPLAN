@@ -400,7 +400,38 @@ PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --skip-pipeline
 
 # Leave the standalone export out
 PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --skip-standalone
+
+# Leave the coming-up page out
+PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --skip-coming-up
 ```
+
+The fourth step writes the coming-up page (below). Like the standalone export
+it never fails the refresh: it reads the CSV exports, not the database, so the
+refresh has done its job before it starts.
+
+### Coming-up page
+
+One HTML page for the head of corporate communications: the activities with a
+GEB or GEB-1 member recorded on them, in the working week ahead (the rest of
+this week Monday to Thursday, next week from Friday) and the three calendar
+weeks after it. It reads the same scope as the calendar workbook and the agent
+pack, through `report_calendar.resolve_scope`, so the three agree on which
+activities exist.
+
+```bash
+PYTHONPATH=. .venv/bin/python -m pipeline.scripts.report_coming_up
+PYTHONPATH=. .venv/bin/python -m pipeline.scripts.report_coming_up --today 2026-12-02
+```
+
+On Windows the daily refresh writes it; `comingup.cmd` writes it on its own
+(`-Today`, `-NoOpen`, `-GebMembers`, `-InputDir`, `-Out` pass through). It is
+always `CPLAN_coming-up.html`, in the OneDrive CPLAN `Output/coming-up/` folder
+when the CPLAN `Input` folder exists, and in `pipeline/output/reports/`
+otherwise. The rows are rendered on the server, so a copy opened where scripts
+are blocked still shows the complete list. The frozen template and its golden
+file are checked like every other board:
+`python pipeline/scripts/report_dashboard.py --board coming-up --check`.
+Design: [`docs/superpowers/specs/2026-11-27-coming-up-board-design.md`](docs/superpowers/specs/2026-11-27-coming-up-board-design.md).
 
 ### Time-zone check (before a refresh, when the export changed)
 

@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-09-08.2"
+$manifestVersion = "2026-11-27.1"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-09-08.2"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-09-08.2"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-27.1"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -908,7 +908,20 @@ $manifest = @(
     @{ Path = "pipeline\report\table_sheets.py"; Marker = "Deliberately no min/max lead-time column"; Why = "the lead-time block lost the Min / max days pair; an old copy still prints two single activities per division, and a negative minimum - an activity entered after its own start date - reads as planning that started late rather than as a row typed in late" },
     @{ Path = "pipeline\report\metrics.py";     Marker = "No min/max here";                Why = "lead_time_stats stops computing the pair; an old copy still returns keys the sheet no longer writes, which is the state a half-copied update leaves behind" },
     @{ Path = "pipeline\report\table_sheets.py"; Marker = "entered earlier, half later"; Why = "the Glossary defines the two figures the lead-time block is now read from, and names the backfill that lands in the short-notice count - an old copy leaves both columns undefined on the one block that just lost its spread" },
-    @{ Path = "pipeline\report\table_sheets.py"; Marker = "counts as not large"; Why = "the Glossary states which bands 'Large audience' means and that an unknown size is not one of them - an old copy leaves a reader taking a floor for a count, on a row that carries a share of the total beside it" }
+    @{ Path = "pipeline\report\table_sheets.py"; Marker = "counts as not large"; Why = "the Glossary states which bands 'Large audience' means and that an unknown size is not one of them - an old copy leaves a reader taking a floor for a count, on a row that carries a share of the total beside it" },
+    # The coming-up page: written by the daily refresh as its fourth step, and
+    # by comingup.cmd on its own. Every file it needs is listed, because a
+    # refresh that finds one missing skips the page without failing - so a
+    # half-copied update shows up only as a page that stopped changing.
+    @{ Path = "pipeline\report\data.py";      Marker = "missing_fields";                    Why = "each activity names which planning fields are blank - the coming-up drawer lists them, and an old copy has no such column, so the page cannot be built" },
+    @{ Path = "pipeline\report\coming_up.py"; Marker = "def focus_window";                  Why = "the coming-up horizon and data object - without it neither the refresh step nor comingup.cmd can write the page" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "detail_json";                 Why = "renders the coming-up page; the drawer detail travels escaped in a hidden element - an old copy cannot render the current template" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "Focus leaves the drawer before it is hidden"; Why = "the frozen coming-up page; an older copy hides the detail drawer while focus is still inside it" },
+    @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "OUTPUT_NAME";               Why = "exports in, CPLAN_coming-up.html out, into the OneDrive Output folder" },
+    @{ Path = "pipeline\scripts\report_dashboard.py"; Marker = '"coming-up"';               Why = "the coming-up board is registered, so --check covers it like every other board" },
+    @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "run_coming_up_step";           Why = "the refresh writes the coming-up page as its fourth, never-fatal step - an old copy stops after the standalone export and the page silently stops changing" },
+    @{ Path = "refresh.ps1";                   Marker = "NoComingUp";                        Why = "refresh.cmd can skip the coming-up page; an old copy rejects the switch" },
+    @{ Path = "comingup.ps1";                  Marker = "report_coming_up";                  Why = "double-click launcher for writing the coming-up page on its own" }
 )
 
 Write-Host ""
