@@ -127,6 +127,22 @@
   // format). Serials are written in the sheet's own frame of reference, so the
   // date is read back as the local wall-clock time the studio displays -- not
   // shifted by the reader's timezone.
+  // A calendar day as a whole serial. "2026-11-30" is that day wherever the
+  // file is opened: parsing it with Date would read UTC midnight, which is an
+  // hour into the day in Zurich and leaves a fraction Excel shows as 01:00.
+  function daySerial(value) {
+    let y, m, d;
+    const match = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+    if (match) {
+      y = +match[1]; m = +match[2] - 1; d = +match[3];
+    } else {
+      const date = value instanceof Date ? value : new Date(value);
+      if (Number.isNaN(date.getTime())) return null;
+      y = date.getFullYear(); m = date.getMonth(); d = date.getDate();
+    }
+    return (Date.UTC(y, m, d) - Date.UTC(1899, 11, 30)) / 86400000;
+  }
+
   function dateSerial(value) {
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return null;
@@ -155,20 +171,22 @@
 <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
 </Relationships>`;
 
-  // Four cell styles, in this order: 0 plain, 1 header (bold on a fill),
-  // 2 date/time, 3 bold (the pack summary rows).
+  // Five cell styles, in this order: 0 plain, 1 header (bold on a fill),
+  // 2 date/time, 3 bold (the pack summary rows), 4 date only (opt-in per cell
+  // with {date, dateOnly: true}; the coming-up export's day column).
   const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/></numFmts>
+<numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd"/></numFmts>
 <fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
 <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFECEBE4"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="4">
+<cellXfs count="5">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -218,6 +236,10 @@
         const ref = `${columnName(i)}${r}`;
         if (value && typeof value === 'object' && 'date' in value) {
           const serial = dateSerial(value.date);
+          if (value.dateOnly) {
+            const day = daySerial(value.date);
+            return day === null ? cellXml(ref, '', style) : cellXml(ref, day, 4);
+          }
           return serial === null ? cellXml(ref, '', style) : cellXml(ref, serial, 2);
         }
         return cellXml(ref, value, style);
@@ -261,5 +283,5 @@ ${cols}<sheetData>${header}${body}</sheetData>
     ]);
   }
 
-  return {build, columnName, dateSerial, crc32};
+  return {build, columnName, dateSerial, daySerial, crc32};
 });
