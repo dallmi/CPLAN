@@ -114,9 +114,11 @@ def build(today=None, input_dir=None, geb_members=None, out=None):
     path = Path(out) if out else resolve_page_dir() / OUTPUT_NAME
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(page, encoding="utf-8")
-    focus = sum(1 for a in data["activities"] if a["week"] == 0)
+    # Leadership activities only: supporting activities are never counted.
+    leaders = [a for a in data["activities"] if not a["support"]]
+    focus = sum(1 for a in leaders if a["week"] == 0)
     result = BuildResult(path=path, iso_week=horizon.weeks[0].iso_week,
-                         focus_count=focus, later_count=len(data["activities"]) - focus)
+                         focus_count=focus, later_count=len(leaders) - focus)
     split = "" if scope.membership is not None else ", without the GEB/GEB-1 split (no member list)"
     log(f"Wrote {path} (week {result.iso_week}, "
         f"{result.focus_count} + {result.later_count} activities{split})")

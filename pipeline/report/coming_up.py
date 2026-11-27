@@ -11,19 +11,36 @@ The horizon is the working week ahead plus three calendar weeks. Monday to
 Thursday the focus is the rest of the current week, from today; Friday to
 Sunday it is the next calendar week. The page is rebuilt every morning by the
 daily refresh, so the focus has to make sense on any day of the week.
+
+Activities that share a communication pack form an event: one row per
+communication moment. A pack is an event on this page when it has at least two
+activities in the horizon and at least one of them involves GEB/GEB-1. Its
+other activities -- a media release, a post, an intranet article, with no
+executive recorded -- come along as *supporting* activities. They are shown
+inside their event and nowhere else, and no figure counts them: every count on
+the page still means GEB/GEB-1 activities, so the page and the agent pack keep
+agreeing on how many there are.
 """
+
+import re
 
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 from pipeline.report import derive
+from pipeline.report import packs as packs_module
 from pipeline.report.config import AUDIENCE_BAND_ORDER, SHORT_NOTICE_DAYS, ReportConfig
 from pipeline.report.derive import split_people
-from pipeline.report.packs import RESOLVED_COLUMN
+from pipeline.report.packs import RESOLVED_COLUMN, RESOLVED_NAME_COLUMN
 
 WEEKS = 4
 # Friday is the first day whose focus is the following week (Monday = 0).
 FIRST_NEXT_WEEK_WEEKDAY = 4
+# A pack with more activities than this in the horizon is not drawn as one
+# event. Packs have collapsed large parts of the portfolio into one bucket
+# before; such a bucket would bury the page under a single row. The first
+# real run reports every pack this catches, so the cap can be set from data.
+MAX_EVENT_ACTIVITIES = 25
 
 
 @dataclass(frozen=True)
@@ -66,14 +83,17 @@ def focus_window(today):
 
 
 def coming_up_config(horizon):
-    """The report config for this page: leadership only, nothing else dropped.
+    """The report config for this page: the horizon, nothing else dropped.
 
-    No priority or objective exclusions: a leadership appearance matters
-    whatever it is tagged with. Archived rows stay in, because archiving is a
-    boundary of the source, not a judgement about the activity.
+    `executives="any"`, not "with": the pack siblings of a leadership activity
+    name no executive, and the page shows them inside their event.
+    `build_data` makes the leadership cut itself. No priority or objective
+    exclusions: a leadership appearance matters whatever it is tagged with.
+    Archived rows stay in, because archiving is a boundary of the source, not
+    a judgement about the activity.
     """
     return replace(ReportConfig(), date_from=horizon.start, date_to=horizon.end,
-                   executives="with", exclude_priorities=(),
+                   executives="any", exclude_priorities=(),
                    exclude_objectives=(), audience_bands=None,
                    include_archived=True)
 
@@ -124,10 +144,32 @@ def _sort_key(activity):
             activity["type"] != "External", -_band_rank(activity["band"]))
 
 
+def _event_key(pack_key):
+    return "e" + re.sub(r"[^A-Za-z0-9_-]", "_", pack_key)
+
+
+def _pack_details(scope):
+    """The pack list's own lead, team and brief, by comparable pack key."""
+    frame = scope.packs
+    if frame is None or "cpid" not in getattr(frame, "columns", []):
+        return {}
+    details = {}
+    for _, pack in frame.iterrows():
+        key = packs_module.key(pack.get("cpid"))
+        if key:
+            details[key] = {"title": _text(pack.get("pack_name")),
+                            "lead": _text(pack.get("lead")),
+                            "lead_team": _text(pack.get("lead_team")),
+                            "description": _text(pack.get("short_description"))}
+    return details
+
+
 def build_data(scope, horizon, generated, export_date):
-    """The page's data object: every in-scope activity, placed once."""
+    """The page's data object: leadership activities and their events, placed once."""
     levels_available = scope.membership is not None
-    activities = []
+
+    # First pass: what lies in the horizon, and which pack each row belongs to.
+    rows = []
     for _, row in scope.frame.iterrows():
         activity = row.to_dict()
         start = _day(activity.get("start_day"))
@@ -136,6 +178,32 @@ def build_data(scope, horizon, generated, export_date):
             end = start
         day = max(start, horizon.start)
         if day > horizon.end:
+            continue
+        rows.append((activity, start, end, day,
+                     bool(activity.get("has_executives")),
+                     packs_module.key(activity.get(RESOLVED_COLUMN))))
+
+    members, leadership, names = {}, {}, {}
+    for activity, _, _, _, has_exec, pack in rows:
+        if not pack:
+            continue
+        members[pack] = members.get(pack, 0) + 1
+        leadership[pack] = leadership.get(pack, False) or has_exec
+        names.setdefault(pack, _text(activity.get(RESOLVED_NAME_COLUMN))
+                         or _text(activity.get("communication_pack")))
+    details = _pack_details(scope)
+
+    def title_of(pack):
+        return (details.get(pack, {}).get("title") or names.get(pack) or pack)
+
+    events = {p for p, n in members.items()
+              if leadership[p] and 2 <= n <= MAX_EVENT_ACTIVITIES}
+    over_cap = sorted([title_of(p), n] for p, n in members.items()
+                      if leadership[p] and n > MAX_EVENT_ACTIVITIES)
+
+    activities = []
+    for activity, start, end, day, has_exec, pack in rows:
+        if not has_exec and pack not in events:
             continue
         lead_time = activity.get("lead_time_days")
         lead_time = None if lead_time is None or lead_time != lead_time else int(lead_time)
@@ -168,10 +236,28 @@ def build_data(scope, horizon, generated, export_date):
             "short_notice": lead_time is not None and lead_time < SHORT_NOTICE_DAYS,
             "completeness": int(activity.get("completeness", 100)),
             "missing": list(activity.get("missing_fields") or ()),
+            "pack_key": pack,
+            "support": not has_exec,
+            "event": _event_key(pack) if pack in events else "",
         })
     activities.sort(key=_sort_key)
     for index, activity in enumerate(activities):
         activity["key"] = f"a{index}"
+
+    event_objects = {}
+    for pack in sorted(events):
+        mine = [a for a in activities if a["pack_key"] == pack]
+        info = details.get(pack, {})
+        event_objects[_event_key(pack)] = {
+            "title": title_of(pack),
+            "lead": info.get("lead", ""),
+            "lead_team": info.get("lead_team", ""),
+            "description": info.get("description", ""),
+            "first_day": min(a["day"] for a in mine),
+            "last_day": max(a["day"] for a in mine),
+            "activity_keys": [a["key"] for a in mine],
+        }
+    leaders = [a for a in activities if not a["support"]]
     return {
         "generated": generated.strftime("%Y-%m-%dT%H:%M"),
         "export_date": export_date.isoformat(),
@@ -186,7 +272,12 @@ def build_data(scope, horizon, generated, export_date):
         "levels_available": levels_available,
         "hidden_excluded": int(scope.hidden_excluded or 0),
         "activities": activities,
+        "events": event_objects,
+        "coverage": {"geb_total": len(leaders),
+                     "geb_in_events": sum(1 for a in leaders if a["event"]),
+                     "packs_over_cap": over_cap},
     }
 
 
-__all__ = ["Horizon", "Week", "build_data", "coming_up_config", "focus_window", "WEEKS"]
+__all__ = ["Horizon", "MAX_EVENT_ACTIVITIES", "Week", "build_data", "coming_up_config",
+           "focus_window", "WEEKS"]

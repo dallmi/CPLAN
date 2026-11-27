@@ -4,7 +4,9 @@ from datetime import date, datetime
 
 import pytest
 
+from pipeline.report import coming_up
 from pipeline.report.coming_up import build_data, coming_up_config, focus_window
+from pipeline.report.config import ReportConfig
 from tests import report_fixtures
 from tests.report_fixtures import HIDE_HEADER, load_fixture_scope
 
@@ -12,9 +14,10 @@ GENERATED = datetime(2025, 3, 14, 7, 0)
 FIXTURE_FRIDAY = date(2025, 3, 14)   # horizon 2025-03-17 .. 2025-04-13
 
 
-def _scope(tmp_path, today=FIXTURE_FRIDAY, membership=None):
+def _scope(tmp_path, today=FIXTURE_FRIDAY, membership=None, with_packs=False):
     horizon = focus_window(today)
-    scope = load_fixture_scope(tmp_path / "csv", coming_up_config(horizon), membership)
+    scope = load_fixture_scope(tmp_path / "csv", coming_up_config(horizon), membership,
+                               with_packs=with_packs)
     return scope, horizon
 
 
@@ -57,11 +60,12 @@ def test_focus_window_crosses_the_year():
     assert horizon.end == date(2027, 1, 24)
 
 
-def test_the_config_is_leadership_only_with_nothing_else_excluded():
+def test_the_config_is_any_leadership_with_nothing_else_excluded():
     horizon = focus_window(FIXTURE_FRIDAY)
     config = coming_up_config(horizon)
     assert (config.date_from, config.date_to) == (horizon.start, horizon.end)
-    assert config.executives == "with"
+    # "any": build_data splits leadership from pack siblings itself.
+    assert config.executives == "any"
     assert config.exclude_priorities == () and config.exclude_objectives == ()
     assert config.audience_bands is None and config.include_archived is True
 
@@ -97,9 +101,11 @@ def test_missing_or_backwards_end_gives_no_until(tmp_path, monkeypatch, end):
 def test_short_notice_boundary(tmp_path, monkeypatch):
     _extra_rows(monkeypatch, _geb_row(97, "IC-0097", "Second GEB row", "2025-03-25"))
     scope, horizon = _scope(tmp_path)
-    assert len(scope.frame) >= 2
     frame = scope.frame.copy()
-    frame["lead_time_days"] = [6.0] + [None] * (len(frame) - 1)
+    geb = frame.index[frame["has_executives"]]
+    assert len(geb) >= 2
+    frame["lead_time_days"] = None
+    frame.loc[geb[0], "lead_time_days"] = 6.0
     scope.frame = frame
     by_days = {a["lead_time_days"]: a["short_notice"]
                for a in build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)["activities"]}
@@ -168,3 +174,130 @@ def test_activities_are_ordered_by_day_then_priority(tmp_path, monkeypatch):
     assert titles.index("Later day") < titles.index("Same day, P1")
     assert titles.index("Same day, P1") < titles.index("With a GEB/GEB-1 person")
     assert titles.index("With a GEB/GEB-1 person") < titles.index("Same day, P3")
+
+
+
+# --- events -------------------------------------------------------------------
+
+def _pack_row(sp_id, tracking_id, name, start, pack, geb=True, **overrides):
+    overrides.setdefault("Communication pack:C", pack)
+    overrides.setdefault("Communication pack", f"Pack {pack}")
+    if geb:
+        return _geb_row(sp_id, tracking_id, name, start, **overrides)
+    return report_fixtures._row(sp_id, tracking_id, name, start, **overrides)
+
+
+def _by_title(data):
+    return {a["title"]: a for a in data["activities"]}
+
+
+def test_a_pack_with_two_geb_activities_is_an_event(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _pack_row(101, "IC-0101", "Ev A one", "2025-03-18", "CP-901"),
+                _pack_row(102, "IC-0102", "Ev A two", "2025-03-19", "CP-901"))
+    data = _data(tmp_path)
+    acts = _by_title(data)
+    key = acts["Ev A one"]["event"]
+    assert key and key == acts["Ev A two"]["event"]
+    event = data["events"][key]
+    assert set(event["activity_keys"]) == {acts["Ev A one"]["key"], acts["Ev A two"]["key"]}
+    assert (event["first_day"], event["last_day"]) == ("2025-03-18", "2025-03-19")
+    assert not acts["Ev A one"]["support"]
+
+
+def test_a_geb_and_a_non_geb_activity_make_an_event_with_one_supporting(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _pack_row(103, "IC-0103", "Ev B lead", "2025-03-18", "CP-902"),
+                _pack_row(104, "IC-0104", "Ev B release", "2025-03-18", "CP-902", geb=False))
+    acts = _by_title(_data(tmp_path))
+    assert acts["Ev B release"]["support"] is True
+    assert acts["Ev B release"]["event"] == acts["Ev B lead"]["event"] != ""
+    assert acts["Ev B release"]["people"] == []
+
+
+def test_a_pack_with_one_activity_is_not_an_event(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _pack_row(105, "IC-0105", "Lonely", "2025-03-18", "CP-903"))
+    lonely = _by_title(_data(tmp_path))["Lonely"]
+    assert lonely["event"] == "" and lonely["pack_key"] == "CP-903"
+
+
+def test_a_pack_of_only_non_geb_activities_is_absent(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch,
+                _pack_row(106, "IC-0106", "Quiet one", "2025-03-18", "CP-904", geb=False),
+                _pack_row(107, "IC-0107", "Quiet two", "2025-03-19", "CP-904", geb=False))
+    data = _data(tmp_path)
+    assert "Quiet one" not in _by_title(data) and "Quiet two" not in _by_title(data)
+    assert not any(e["title"] == "Pack CP-904" for e in data["events"].values())
+
+
+def test_a_pack_over_the_cap_is_not_grouped_and_is_reported(tmp_path, monkeypatch):
+    monkeypatch.setattr(coming_up, "MAX_EVENT_ACTIVITIES", 2)
+    _extra_rows(monkeypatch,
+                _pack_row(108, "IC-0108", "Big one", "2025-03-18", "CP-905"),
+                _pack_row(109, "IC-0109", "Big two", "2025-03-19", "CP-905"),
+                _pack_row(110, "IC-0110", "Big support", "2025-03-19", "CP-905", geb=False))
+    data = _data(tmp_path)
+    acts = _by_title(data)
+    assert acts["Big one"]["event"] == "" and acts["Big two"]["event"] == ""
+    assert "Big support" not in acts
+    assert ["Pack CP-905", 3] in data["coverage"]["packs_over_cap"]
+
+
+def test_an_event_across_two_weeks_keeps_one_key(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _pack_row(111, "IC-0111", "Span one", "2025-03-21", "CP-906"),
+                _pack_row(112, "IC-0112", "Span two", "2025-03-25", "CP-906", geb=False))
+    acts = _by_title(_data(tmp_path))
+    assert acts["Span one"]["event"] == acts["Span two"]["event"] != ""
+    assert (acts["Span one"]["week"], acts["Span two"]["week"]) == (0, 1)
+
+
+def test_geb_figures_do_not_move(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _pack_row(113, "IC-0113", "Ev C", "2025-03-18", "CP-907"),
+                _pack_row(114, "IC-0114", "Ev C support", "2025-03-18", "CP-907", geb=False))
+    horizon = focus_window(FIXTURE_FRIDAY)
+    leadership_only = load_fixture_scope(
+        tmp_path / "with", ReportConfig(date_from=horizon.start, date_to=horizon.end,
+                                        executives="with"))
+    expected = sorted(leadership_only.frame["activity_name"])
+    data = _data(tmp_path)
+    assert sorted(a["title"] for a in data["activities"] if not a["support"]) == expected
+    assert data["coverage"]["geb_total"] == len(expected)
+
+
+def test_a_hidden_supporting_activity_is_absent(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _pack_row(115, "IC-0115", "Ev D", "2025-03-18", "CP-908"),
+                _pack_row(116, "IC-0116", "Ev D hidden", "2025-03-18", "CP-908", geb=False,
+                          **{HIDE_HEADER: "TRUE"}),
+                _pack_row(117, "IC-0117", "Ev D shown", "2025-03-19", "CP-908", geb=False))
+    acts = _by_title(_data(tmp_path))
+    assert "Ev D hidden" not in acts and acts["Ev D shown"]["support"]
+
+
+def test_without_a_pack_list_events_take_the_activity_pack_name(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _pack_row(118, "IC-0118", "Ev E", "2025-03-18", "CP-909"),
+                _pack_row(119, "IC-0119", "Ev E two", "2025-03-19", "CP-909"))
+    data = _data(tmp_path)
+    event = data["events"][_by_title(data)["Ev E"]["event"]]
+    assert event["title"] == "Pack CP-909"
+    assert event["lead"] == "" and event["description"] == ""
+
+
+def test_with_a_pack_list_events_carry_its_lead_and_brief(tmp_path):
+    scope, horizon = _scope(tmp_path, with_packs=True)
+    data = build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)
+    event = next(e for e in data["events"].values() if e["title"] == "Pack one")
+    assert event["lead"] == "Pack lead" and event["lead_team"] == "Team"
+    assert event["description"] == "Synthetic pack description"
+
+
+def test_coverage_counts_geb_activities_in_events(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _pack_row(120, "IC-0120", "Ev F", "2025-03-18", "CP-910"),
+                _pack_row(121, "IC-0121", "Ev F two", "2025-03-18", "CP-910"))
+    data = _data(tmp_path)
+    in_events = sum(1 for a in data["activities"] if a["event"] and not a["support"])
+    assert data["coverage"]["geb_in_events"] == in_events >= 2
+
+
+def test_event_keys_are_safe_in_an_attribute(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _pack_row(122, "IC-0122", "Odd id", "2025-03-18", 'CP "9/1"'),
+                _pack_row(123, "IC-0123", "Odd id two", "2025-03-18", 'CP "9/1"'))
+    key = _by_title(_data(tmp_path))["Odd id"]["event"]
+    assert key and all(c.isalnum() or c in "_-" for c in key)
