@@ -10,15 +10,18 @@ One command for the daily refresh:
   3. `build_studio_standalone.build()` exports the read-only standalone studio
      from the now-current database. Non-fatal: the refresh has done its job once
      the database is current.
+  4. `report_coming_up.build()` writes the leadership coming-up page from the
+     same CSV exports step 1 read. Non-fatal, for the same reason as step 3.
 
 Activities created directly in the studio (no `legacy_sp_id`) are never touched by the
 sync and keep running alongside the mirrored SharePoint rows — parallel operation until
 the corp system migrates onto CPLAN.
 
 Usage:
-    python -m pipeline.scripts.daily_refresh                    # all three steps
+    python -m pipeline.scripts.daily_refresh                    # all four steps
     python -m pipeline.scripts.daily_refresh --skip-pipeline    # sync + export only
-    python -m pipeline.scripts.daily_refresh --skip-standalone  # pipeline + sync only
+    python -m pipeline.scripts.daily_refresh --skip-standalone  # no standalone export
+    python -m pipeline.scripts.daily_refresh --skip-coming-up   # no coming-up page
 """
 
 from __future__ import annotations
@@ -89,7 +92,7 @@ def run_pipeline_step(pipeline_main: Callable[[], None] | None = None) -> bool:
             print("Or run with --skip-pipeline to sync the existing parquet snapshot only.")
             return False
 
-    _banner("Step 1/3 - Snapshot pipeline (process_cplan)")
+    _banner("Step 1/4 - Snapshot pipeline (process_cplan)")
     original_argv = sys.argv
     sys.argv = original_argv[:1]
     try:
@@ -105,7 +108,7 @@ def run_pipeline_step(pipeline_main: Callable[[], None] | None = None) -> bool:
 
 
 def run_sync_step(settings_path: Path, parquet_path: Path) -> SyncReport:
-    _banner("Step 2/3 - Database sync (sync_snapshot)")
+    _banner("Step 2/4 - Database sync (sync_snapshot)")
     database_url = resolve_database_url(settings_path)
     report = sync_parquet(database_url, parquet_path)
     print(format_report(report))
@@ -122,7 +125,7 @@ def run_standalone_step(settings_path: Path) -> bool:
     The inverse asymmetry is deliberate: run on its own, the build fails loudly
     (see `build_studio_standalone.main`), because there the file *is* the point.
     """
-    _banner("Step 3/3 - Standalone studio export (build_studio_standalone)")
+    _banner("Step 3/4 - Standalone studio export (build_studio_standalone)")
     try:
         from pipeline.scripts.build_studio_standalone import DEFAULT_OUT, build
 
@@ -134,6 +137,34 @@ def run_standalone_step(settings_path: Path) -> bool:
         print("  python -m pipeline.scripts.build_studio_standalone")
         return False
     print(f"Wrote {written} ({written.stat().st_size / 1024:,.0f} KB)")
+    return True
+
+
+def run_coming_up_step() -> bool:
+    """Write the leadership coming-up page from the CSV exports. Never fatal.
+
+    It reads the exports, not the database, so it runs under `--skip-pipeline`
+    too and a database problem cannot stop it. The same asymmetry as step 3:
+    the refresh has done its job once the database is current, so a page that
+    cannot be written -- an output file held by a sync client, a member list
+    that does not parse, a missing library -- is named with the command to
+    rerun it, and the refresh still exits zero. Run on its own,
+    `report_coming_up` fails loudly instead, because there the page is the point.
+    """
+    _banner("Step 4/4 - Coming-up page (report_coming_up)")
+    try:
+        from pipeline.scripts import report_coming_up
+
+        result = report_coming_up.build()
+    except Exception as exc:  # noqa: BLE001 - deliberately broad; see docstring
+        print(f"Coming-up page skipped: {type(exc).__name__}: {exc}")
+        print("The database is up to date regardless; rerun with")
+        print("  python -m pipeline.scripts.report_coming_up")
+        return False
+    if result is None:
+        print("Coming-up page skipped: the exports could not be read (see above).")
+        print("  python -m pipeline.scripts.report_coming_up")
+        return False
     return True
 
 
@@ -151,6 +182,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Skip the read-only standalone studio export.",
     )
+    parser.add_argument(
+        "--skip-coming-up",
+        action="store_true",
+        help="Skip writing the leadership coming-up page.",
+    )
     return parser
 
 
@@ -165,6 +201,8 @@ def main(argv: list[str] | None = None) -> None:
     run_sync_step(args.settings, args.parquet)
     if not args.skip_standalone:
         run_standalone_step(args.settings)
+    if not args.skip_coming_up:
+        run_coming_up_step()
     print()
     print("Daily refresh complete.")
 

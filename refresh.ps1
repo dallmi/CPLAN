@@ -3,16 +3,19 @@ CPLAN daily refresh - one command for the whole load:
   SharePoint CSVs (already synced into OneDrive by Power Automate)
     -> process_cplan  (CSV -> parquet)
     -> sync_snapshot  (parquet -> PostgreSQL)
+    -> the standalone studio export and the coming-up page (never fatal)
   and then, unless -NoStudio, start the studio and open it in the browser.
 
 Usage (from the repo root, or just double-click refresh.cmd):
   .\refresh.ps1              # full refresh + start studio
   .\refresh.ps1 -SyncOnly    # skip the CSV step, only re-sync the existing parquet
   .\refresh.ps1 -NoStudio    # refresh only, don't start the server
+  .\refresh.ps1 -NoComingUp  # skip writing the coming-up page
 #>
 param(
     [switch]$SyncOnly,
-    [switch]$NoStudio
+    [switch]$NoStudio,
+    [switch]$NoComingUp
 )
 
 $ErrorActionPreference = "Stop"
@@ -49,6 +52,7 @@ $env:PYTHONPATH = "."
 try {
     $args = @("-m", "pipeline.scripts.daily_refresh")
     if ($SyncOnly) { $args += "--skip-pipeline" }
+    if ($NoComingUp) { $args += "--skip-coming-up" }
 
     Write-Host "== CPLAN refresh: CSV -> parquet -> PostgreSQL ==" -ForegroundColor Cyan
     & $python @args

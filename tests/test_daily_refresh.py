@@ -32,6 +32,12 @@ def _stub_sync(monkeypatch, calls):
     monkeypatch.setattr(daily_refresh, "sync_parquet", fake_sync_parquet)
     monkeypatch.setattr(daily_refresh, "run_standalone_step", fake_run_standalone_step)
 
+    def fake_run_coming_up_step():
+        calls.append("coming_up")
+        return True
+
+    monkeypatch.setattr(daily_refresh, "run_coming_up_step", fake_run_coming_up_step)
+
 
 # --- argument parsing --------------------------------------------------------
 
@@ -174,7 +180,8 @@ def test_main_runs_pipeline_then_sync_in_order(monkeypatch):
     daily_refresh.main([])
 
     call_names = [c if isinstance(c, str) else c[0] for c in calls]
-    assert call_names == ["pipeline", "resolve_database_url", "sync_parquet", "standalone"]
+    assert call_names == ["pipeline", "resolve_database_url", "sync_parquet", "standalone",
+                          "coming_up"]
 
 
 def test_main_skip_pipeline_only_runs_sync(monkeypatch):
@@ -189,7 +196,7 @@ def test_main_skip_pipeline_only_runs_sync(monkeypatch):
     daily_refresh.main(["--skip-pipeline"])
 
     call_names = [c if isinstance(c, str) else c[0] for c in calls]
-    assert call_names == ["resolve_database_url", "sync_parquet", "standalone"]
+    assert call_names == ["resolve_database_url", "sync_parquet", "standalone", "coming_up"]
 
 
 def test_main_stops_before_sync_and_exits_nonzero_when_pipeline_step_fails(monkeypatch):
@@ -238,7 +245,7 @@ def test_skip_standalone_leaves_the_export_out(monkeypatch):
     daily_refresh.main(["--skip-standalone"])
 
     call_names = [c if isinstance(c, str) else c[0] for c in calls]
-    assert call_names == ["pipeline", "resolve_database_url", "sync_parquet"]
+    assert call_names == ["pipeline", "resolve_database_url", "sync_parquet", "coming_up"]
 
 
 def test_a_failing_export_does_not_make_a_successful_refresh_look_failed(monkeypatch, capsys, tmp_path):
@@ -266,3 +273,52 @@ def test_a_failing_export_does_not_make_a_successful_refresh_look_failed(monkeyp
     assert "open in another program" in output
     # Names the way out, so the message is actionable rather than merely honest.
     assert "python -m pipeline.scripts.build_studio_standalone" in output
+
+
+# --- the coming-up page step ----------------------------------------------------
+
+
+def test_skip_coming_up_leaves_the_page_out(monkeypatch):
+    calls = []
+    _stub_sync(monkeypatch, calls)
+    monkeypatch.setattr(daily_refresh, "run_pipeline_step", lambda: calls.append("pipeline") or True)
+
+    daily_refresh.main(["--skip-coming-up"])
+
+    call_names = [c if isinstance(c, str) else c[0] for c in calls]
+    assert call_names == ["pipeline", "resolve_database_url", "sync_parquet", "standalone"]
+
+
+def test_a_failing_page_does_not_make_a_successful_refresh_look_failed(monkeypatch, capsys):
+    """Step 4 reads the exports, not the database: the refresh's job is done
+    before it starts, so a page that cannot be written is named, not fatal."""
+    def explode(**kwargs):
+        raise PermissionError("file is open in another program")
+
+    monkeypatch.setattr("pipeline.scripts.report_coming_up.build", explode, raising=True)
+
+    assert daily_refresh.run_coming_up_step() is False
+    output = capsys.readouterr().out
+    assert "Coming-up page skipped" in output
+    assert "file is open in another program" in output
+    assert "python -m pipeline.scripts.report_coming_up" in output
+
+
+def test_a_page_without_input_is_skipped_not_fatal(monkeypatch, capsys):
+    monkeypatch.setattr("pipeline.scripts.report_coming_up.build", lambda **kwargs: None,
+                        raising=True)
+
+    assert daily_refresh.run_coming_up_step() is False
+    assert "Coming-up page skipped" in capsys.readouterr().out
+
+
+def test_a_written_page_is_reported_with_its_week(monkeypatch, capsys, tmp_path):
+    from pipeline.scripts.report_coming_up import BuildResult
+
+    result = BuildResult(path=tmp_path / "CPLAN_coming-up.html", iso_week=49,
+                         focus_count=14, later_count=19)
+    monkeypatch.setattr("pipeline.scripts.report_coming_up.build", lambda **kwargs: result,
+                        raising=True)
+
+    assert daily_refresh.run_coming_up_step() is True
+    assert "Step 4/4" in capsys.readouterr().out
