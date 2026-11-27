@@ -6,8 +6,9 @@
 
 ## Problem
 
-The head of corporate communications wants to see each week what leadership
-communication is coming up, without anybody assembling it by hand. Today the
+The head of corporate communications wants to see what leadership
+communication is coming up, current every morning, without anybody assembling
+it by hand. Today the
 answer exists only in pieces: the calendar workbook covers the year, the agent
 can be asked about "this week", and the leadership attention board shows
 where executive time goes in aggregate. None of them answers the question
@@ -59,10 +60,15 @@ second report.
 into. Thirty days leaves a two-day stub week at the end that reads as an empty
 week. "Next four weeks" is also the requester's own wording.
 
-**The focus week is the next calendar week, Monday to Sunday.** A rolling
-seven days changes with the day the page is run; a fixed week gives a header
-people can refer to ("week 49") and fits the Friday rhythm the page is built
-for.
+**The focus week is the working week ahead.** The page is rebuilt every
+morning by the daily refresh, so the focus has to make sense on any day.
+Monday to Thursday it is the rest of the current week, from today. Friday to
+Sunday it is the next calendar week. A Friday run therefore shows exactly the
+"what is on next week" snapshot the requester asked for, and a mid-week run
+never hides the days still ahead in the current week. Weeks 2–4 are always
+the three calendar weeks after the focus week. An earlier draft fixed the
+focus on the next calendar week; that only fits a page built once a week on
+Friday (2026-11-27).
 
 **All priorities, P1 to P4.** GEB involvement narrows the population enough,
 and the requester said not to filter by priority yet. P4 can be switched off
@@ -98,10 +104,20 @@ prevent.
 | Archived | included | Archiving is a boundary of the source, not a judgement about the activity. |
 | Hidden from public | **excluded, and counted** | The rule in [`2026-08-17-hide-from-public-design.md`](2026-08-17-hide-from-public-design.md) holds here as everywhere. The footer states how many rows it removed. *See open question 1.* |
 
-**The focus week.** It is the Monday strictly after the run date. A run on
-Friday 27 November shows 30 November to 27 December. A run on Monday 30
-November shows 7 December onwards, because "coming up" never includes the day
-it is read. `--week 2026-11-30` overrides this for re-runs and tests.
+**The focus week.** Its first day is the run date on Monday to Thursday, and
+the following Monday on Friday to Sunday. It always ends on a Sunday.
+
+| Run on | Focus | Horizon |
+|---|---|---|
+| Fri 27 Nov | Mon 30 Nov – Sun 6 Dec (week 49) | to Sun 27 Dec |
+| Mon 30 Nov | Mon 30 Nov – Sun 6 Dec (week 49) | to Sun 27 Dec |
+| Wed 2 Dec | Wed 2 Dec – Sun 6 Dec (rest of week 49) | to Sun 27 Dec |
+| Sat 5 Dec | Mon 7 Dec – Sun 13 Dec (week 50) | to Sun 3 Jan |
+
+Today is included Monday to Thursday, because a morning page is read before
+the day's activities happen. A shortened focus week says so in its header
+("rest of this week"), so three days of activity are not read as a quiet
+week. `--today 2026-12-02` overrides the run date for re-runs and tests.
 
 **Where a multi-day activity appears.** On its start day if that falls inside
 the horizon. If it started earlier, on the first day of the horizon, labelled
@@ -155,7 +171,7 @@ exports ──> resolve_scope(config)          report_calendar.py, reused
               └─> coming_up.build_data()   NEW  pipeline/report/coming_up.py
                     └─> coming_up_render   NEW  validate · build_view · render
                           └─> template     NEW  pipeline/dashboard/coming-up.template.html
-                                └─> CPLAN_coming-up_<year>-W<nn>.html
+                                └─> CPLAN_coming-up.html   (step 4 of daily_refresh)
 ```
 
 - **`pipeline/report/coming_up.py`**: `build_data(scope, run_date, focus_monday, export_date)`
@@ -170,20 +186,51 @@ exports ──> resolve_scope(config)          report_calendar.py, reused
   styles, frozen, with row templates in the trailing `<!--ROWS -->` block.
   It comes with `coming-up.sample.json` (the mockup's synthetic data) and
   `coming-up.golden.html`.
-- **`pipeline/scripts/report_coming_up.py`**: exports in, page out. Flags:
-  `--week`, `--geb-members`, `--input-dir`, `--out`. It reuses
+- **`pipeline/scripts/report_coming_up.py`**: exports in, page out, with a
+  `build(...)` function the daily refresh calls and a `main()` for running it
+  alone. Flags: `--today`, `--geb-members`, `--input-dir`, `--out`. It reuses
   `report_calendar.resolve_scope`, so the membership list and the pack
   resolution behave identically.
-- **`comingup.cmd` / `comingup.ps1`**: a double-click launcher in the root,
-  pure ASCII and PowerShell 5.1-safe like the others. `-NoOpen` and `-Week`
-  pass through.
-- **Output** goes to the OneDrive CPLAN folder through `resolve_output_dir()`
-  in [`build_agent_pack.py`](../../../pipeline/scripts/build_agent_pack.py)
-  (moved to a shared module rather than copied), and to `pipeline/output/reports/` without OneDrive
-  (gitignored). The OneDrive copy is what lets a second person run and share
-  the page.
-- **`check.ps1`**: the new script, renderer, template and launcher join the
-  manifest with markers in the same commit.
+- **`comingup.cmd` / `comingup.ps1`**: a double-click launcher in the root for
+  a run outside the refresh, pure ASCII and PowerShell 5.1-safe like the
+  others. `-NoOpen` and `-Today` pass through.
+- **Output** is one file with a **fixed name**, `CPLAN_coming-up.html`,
+  overwritten on every run. It goes to the OneDrive CPLAN folder through
+  `resolve_output_dir()` in
+  [`build_agent_pack.py`](../../../pipeline/scripts/build_agent_pack.py)
+  (moved to a shared module rather than copied), and to
+  `pipeline/output/reports/` without OneDrive (gitignored). A fixed name means
+  one link that is always current. A dated file per run would leave the reader
+  to work out which copy is newest, and the header already carries the date.
+- **`check.ps1`**: the new script, renderer, template and launcher, and the
+  changed `daily_refresh.py` and `refresh.ps1`, join or update the manifest
+  with markers in the same commit.
+
+### Built by the daily refresh
+
+The page is **step 4 of 4** in
+[`daily_refresh.py`](../../../pipeline/scripts/daily_refresh.py), after the
+standalone studio export, so `refresh.cmd` produces it with no extra click.
+
+- **Never fatal, same as step 3.** The refresh has done its job once the
+  database is current. A failure here (a missing membership list, an output
+  file locked by a sync client) is caught, named in one line with the command
+  to rerun it alone, and the refresh still exits zero.
+- **It reads the CSV exports, not the database**, like the workbook and the
+  pack. So it also runs under `--skip-pipeline`, and a database problem
+  cannot stop it. Steps 1 and 4 read the same files on the same run, so they
+  cannot differ in vintage.
+- **The membership list** is found the way `report.cmd` finds it. Without one
+  the page is still written, without the GEB/GEB-1 split (see *Scope*), and
+  the step's log line says so.
+- **`--skip-coming-up`** on `daily_refresh.py` and **`-NoComingUp`** on
+  `refresh.ps1` skip it, mirroring `--skip-standalone`.
+- **The log line names the file and the focus week**, e.g.
+  `Wrote ...\CPLAN_coming-up.html (week 49, 14 + 19 activities)`, so a run
+  that read an old export shows it in the refresh window, not only on the
+  page.
+- [`docs/DAILY_ROUTINE.md`](../../DAILY_ROUTINE.md) step 4 and the README's
+  refresh section say that the refresh now also writes this page, and where.
 
 ### The page works without JavaScript
 
@@ -244,7 +291,8 @@ after printing.
 ## Tests
 
 - `tests/test_coming_up.py` on the report fixtures:
-  - focus week computed from a Friday, a Sunday and a Monday run;
+  - focus week for every weekday, including the four rows of the table in
+    *Scope* and a run across the year boundary;
   - an activity starting before the horizon appears on its first day,
     labelled "since";
   - an activity is never counted twice;
@@ -254,6 +302,9 @@ after printing.
   - the missing-field list agrees with the percentage.
 - `tests/test_report_dashboard.py`: the `coming-up` board matches its golden
   file; `validate` catches tile counts that do not add up to the rows.
+- `tests/test_daily_refresh.py`: step 4 runs after step 3, a failure in it
+  leaves the exit code at zero and prints the rerun command, and
+  `--skip-coming-up` skips it.
 - The reconciliation test against the pack (above).
 - A check that the rendered page contains no `http` URL and no unescaped `<`
   inside the data element.
@@ -264,8 +315,8 @@ after printing.
 ## Out of scope
 
 - Bringing Sprinklr data in. The page names the gap and does not fill it.
-- Daily refresh. Weekly by hand is the commitment; the launcher makes a second
-  person able to do it.
+- Running the refresh unattended. The page is as current as the last time
+  someone ran `refresh.cmd`, and its header says when that was.
 - Changing the agent (separate spec, see above).
 - Horizons other than four weeks, or a "this week" view.
 - Distribution by mail.
@@ -282,5 +333,6 @@ after printing.
    is stored in a shared folder? Same owner as question 1.
 3. **Membership list upkeep.** The GEB/GEB-1 split is only as current as the
    list. Who keeps it, and is it in the OneDrive folder or passed by hand?
-4. **Who runs it.** The named backup for the Friday run, and by what time the
-   page must be there.
+4. **Who runs it.** The page is as current as the last refresh. Who is the
+   named backup for `refresh.cmd`, and by what time each morning must the page
+   be there?
