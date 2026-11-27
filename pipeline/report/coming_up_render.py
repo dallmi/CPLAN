@@ -23,6 +23,7 @@ import json
 from datetime import date, datetime
 from pathlib import Path
 
+from pipeline.report.coming_up import SERIES_AFTER_DAYS
 from pipeline.report.config import AUDIENCE_BANDS, SHORT_NOTICE_DAYS
 
 from pipeline.report.template_engine import (
@@ -166,6 +167,8 @@ def _row(activity, levels_available, in_event=False):
     flags = []
     if activity.get("support"):
         flags.append(("flag_support", {}))
+    if activity.get("series"):
+        flags.append(("flag_series", {"title": esc(activity["series"])}))
     if activity["short_notice"]:
         flags.append(("flag_short", {}))
     if activity["completeness"] < 100:
@@ -316,9 +319,19 @@ def build_view(data):
             "days": days, "dates": dates,
         })
 
+    # An event shows in a week only where it has leadership that week: a week
+    # whose only activities of the event are supporting ones would put a row
+    # with no executive on a leadership page. Those activities stay in the
+    # event's drawer list.
+    led_weeks = {}
+    for a in leaders:
+        if a.get("event"):
+            led_weeks.setdefault(a["event"], set()).add(a["week"])
+
     week_views = []
     for week in weeks:
-        items = by_week[week["index"]]
+        items = [a for a in by_week[week["index"]]
+                 if not a.get("event") or week["index"] in led_weeks.get(a["event"], ())]
         mine = leaders_by_week[week["index"]]
         ext = sum(1 for a in mine if a["type"] == "External")
         wp1 = sum(1 for a in mine if a["priority"] == 1)
@@ -337,8 +350,7 @@ def build_view(data):
             first_day = min(a["day"] for a in members)
             # The week it was last shown in, not merely the previous week: an
             # event can skip a week, and "continued from" an empty week misleads.
-            before = [a["week"] for a in activities
-                      if a["event"] == key and a["week"] < week["index"]]
+            before = [w for w in led_weeks.get(key, ()) if w < week["index"]]
             entries.append({
                 "kind": "event", "day": first_day, "rank": _importance(best),
                 "view": _event_view(key, events[key], members, week, weeks,
@@ -436,6 +448,7 @@ def build_view(data):
             "meta_json": esc(json.dumps({"band_rank": BAND_RANK, "field_labels": FIELD_LABELS},
                                         ensure_ascii=False, sort_keys=True)),
             "short_notice_days": str(SHORT_NOTICE_DAYS),
+            "series_weeks": str(SERIES_AFTER_DAYS // 7),
         },
         "tiles": tiles,
         "strip": strip,

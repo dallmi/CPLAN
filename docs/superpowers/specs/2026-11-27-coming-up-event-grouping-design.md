@@ -241,3 +241,36 @@ Each oversized pack gets a line of its own:
    names, the year-end messages and the Q4 results each resolve to one pack. Those
    are the three cases the requirements name as the acceptance check for
    grouping.
+
+## Addendum 2026-11-27: series, and events only where leadership is
+
+The first real run showed three events, and only one of them was a
+communication moment. The other two were a year-long series (a recurring
+digest) and a container: one executive's unrelated standalone activities filed
+under one pack. Teams use packs for moments, for series and as folders, and
+"pack = event" cannot tell them apart. The same run measured coverage: 4 of 38
+leadership activities belong to an event.
+
+Two rules follow (agreed 2026-11-27):
+
+1. **A pack whose own dates span more than 8 weeks is a series, not an event.**
+   The span is the pack list's `start_date` to `end_date`
+   (`SERIES_AFTER_DAYS = 56`, so 56 days is still an event and 57 is a
+   series).
+   - A series is never drawn as an event, and its supporting activities are
+     not shown.
+   - Its leadership activities stay single rows, tagged "Series: <title>".
+   - A pack with **no known span** (no pack list on the machine, or no dates
+     on the pack) is still treated as a moment. Without dates there is
+     nothing to measure, and the behaviour agreed before this rule stands.
+     The consequence: a container pack without dates still draws as an
+     event.
+   - The refresh log names every series touching the leadership plan,
+     `series, not grouped (pack runs N days): <title>`, so the threshold can
+     be checked against real packs.
+2. **An event shows in a week only where it has a GEB/GEB-1 activity that
+   week.**
+   - A week where the event has only supporting activities shows no event
+     row. Those activities stay in the event drawer's list.
+   - "Continued from week N" names the last week the event was shown, that is,
+     with leadership.

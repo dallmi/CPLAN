@@ -318,21 +318,23 @@ def test_every_strip_day_with_activities_has_an_anchor(data):
 
 def test_continued_names_the_week_the_event_was_last_shown(data):
     moved = copy.deepcopy(data)
-    # Move the forum's two week-49 children apart: one stays, one goes to week 51.
-    forum = [a for a in moved["activities"] if a["event"] == "eACF"]
-    late = forum[-1]
-    late["day"] = late["start"] = late["end"] = moved["weeks"][2]["first_day"]
-    late["week"] = 2
+    # Year-end's leadership moves out of week 51 into week 49, leaving week 51
+    # with its supporting activity only: week 52 continues from week 49.
+    for a in moved["activities"]:
+        if a["event"] == "eYE" and not a["support"] and a["week"] == 2:
+            a["day"] = a["start"] = a["end"] = moved["weeks"][0]["first_day"]
+            a["week"] = 0
     events = {(k, w): c for k, w, c in _events(_render(moved))}
-    assert "continued from week 49" in events[("eACF", 2)]
+    assert ("eYE", 2) not in events
+    assert "continued from week 49" in events[("eYE", 3)]
 
 
-def test_a_week_with_only_supporting_activities_says_so_plainly(data):
+def test_a_week_with_only_supporting_activities_shows_no_event(data):
     keys = {a["key"] for a in data["activities"] if a["week"] == 3 and not a["support"]}
     page = SCRIPT.sub("", _render(_drop(data, keys)))
     week = re.search(r'<section class="week[^"]*" data-week="3">.*?</section>', page, re.DOTALL).group(0)
-    assert "No GEB/GEB-1 activity · 1 event" in week
-    assert "0 activities" not in week
+    assert 'class="event' not in week
+    assert "Nothing entered yet" in week
 
 
 def test_the_source_line_describes_supporting_activities(data):
@@ -399,3 +401,34 @@ def test_without_levels_the_dropdown_shows_names_only(data):
 
 def test_the_executive_dropdown_is_not_restored_by_the_browser(data):
     assert '<select id="exec" class="exec" autocomplete="off">' in _render(data)
+
+
+
+def test_an_event_is_shown_only_in_weeks_with_leadership(data):
+    import html
+    moved = copy.deepcopy(data)
+    # The forum's LinkedIn highlights move to week 51, where the forum has no
+    # leadership activity: that week must not show the event.
+    post = next(a for a in moved["activities"] if a["event"] == "eACF" and a["support"]
+                and "highlights" in a["title"])
+    post["day"] = post["start"] = post["end"] = moved["weeks"][2]["first_day"]
+    post["week"] = 2
+    page = _render(moved)
+    weeks = {(k, w) for k, w, _ in _events(page)}
+    assert ("eACF", 0) in weeks and ("eACF", 2) not in weeks
+    assert f'data-key="{post["key"]}"' not in SCRIPT.sub("", page)
+    payload = json.loads(html.unescape(BOARD_DATA.search(page).group(1)))
+    assert post["key"] in payload["events"]["eACF"]["activity_keys"]
+
+
+def test_a_series_activity_carries_a_series_tag(data):
+    tagged = copy.deepcopy(data)
+    letter = next(a for a in tagged["activities"] if a["title"] == "Client letter: market outlook")
+    letter["series"] = "Client letter series 2026"
+    row = next(r for r in _rows(_render(tagged)) if "Client letter: market outlook" in r)
+    assert "Series: Client letter series 2026" in row
+
+
+def test_the_footer_defines_series_with_the_threshold(data):
+    page = _render(data)
+    assert "running more than 8 weeks is a series" in page

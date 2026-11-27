@@ -160,3 +160,13 @@ def test_the_log_says_how_many_activities_were_left_out(csv_dir, tmp_path, capsy
     build(today=FRIDAY, input_dir=csv_dir, out=tmp_path / OUTPUT_NAME)
     out = capsys.readouterr().out
     assert re.search(r"\d+ activit(y|ies) without GEB/GEB-1 outside any event left out", out)
+
+
+
+def test_the_log_names_series_packs(tmp_path, capsys):
+    from tests.report_fixtures import write_pack_csv
+    write_activity_csvs(tmp_path / "csv")
+    write_pack_csv(tmp_path / "csv")
+    build(today=FRIDAY, input_dir=tmp_path / "csv", out=tmp_path / OUTPUT_NAME)
+    out = capsys.readouterr().out
+    assert "series, not grouped (pack runs 347 days): Pack one" in out

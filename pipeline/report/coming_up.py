@@ -42,6 +42,12 @@ FIRST_NEXT_WEEK_WEEKDAY = 4
 # before; such a bucket would bury the page under a single row. The first
 # real run reports every pack this catches, so the cap can be set from data.
 MAX_EVENT_ACTIVITIES = 25
+# A pack whose own dates span more than this is a series or a container (a
+# year-long digest, one executive's standalone items), not a communication
+# moment. Its activities stay single rows, tagged with the pack. A pack with no
+# known span is still treated as a moment: without dates there is nothing to
+# measure, and the page behaves as it did before the rule (2026-11-27).
+SERIES_AFTER_DAYS = 56
 
 
 @dataclass(frozen=True)
@@ -182,7 +188,9 @@ def _pack_details(scope):
     for _, pack in frame.iterrows():
         key = packs_module.key(pack.get("cpid"))
         if key:
-            details[key] = {"title": _text(pack.get("pack_name")),
+            start, end = _day(pack.get("start_date")), _day(pack.get("end_date"))
+            details[key] = {"span_days": (end - start).days if start and end else None,
+                            "title": _text(pack.get("pack_name")),
                             "lead": _text(pack.get("lead")),
                             "lead_team": _text(pack.get("lead_team")),
                             "description": _text(pack.get("short_description"))}
@@ -225,8 +233,10 @@ def build_data(scope, horizon, generated, export_date):
     def title_of(pack):
         return (details.get(pack, {}).get("title") or names.get(pack) or pack)
 
+    series = {p for p in members
+              if (details.get(p, {}).get("span_days") or 0) > SERIES_AFTER_DAYS}
     events = {p for p, n in members.items()
-              if leadership[p] and 2 <= n <= MAX_EVENT_ACTIVITIES}
+              if leadership[p] and p not in series and 2 <= n <= MAX_EVENT_ACTIVITIES}
     # Two pack ids can sanitise to the same key ("CP/1", "CP 1"); a suffix
     # keeps them apart rather than letting one event swallow the other.
     keys = {}
@@ -236,7 +246,7 @@ def build_data(scope, horizon, generated, export_date):
             key, n = f"{_event_key(pack)}_{n}", n + 1
         keys[pack] = key
     over_cap = sorted([title_of(p), n] for p, n in members.items()
-                      if leadership[p] and n > MAX_EVENT_ACTIVITIES)
+                      if leadership[p] and p not in series and n > MAX_EVENT_ACTIVITIES)
 
     activities = []
     left_out = 0
@@ -281,6 +291,7 @@ def build_data(scope, horizon, generated, export_date):
             "pack_count": members.get(pack, 0),
             "support": not has_exec,
             "event": keys.get(pack, ""),
+            "series": title_of(pack) if pack in series else "",
         })
     activities.sort(key=_sort_key)
     for index, activity in enumerate(activities):
@@ -323,6 +334,11 @@ def build_data(scope, horizon, generated, export_date):
         "coverage": {"geb_total": len(leaders),
                      "geb_in_events": sum(1 for a in leaders if a["event"]),
                      "packs_over_cap": over_cap,
+                     # Series that touch the leadership plan, with their span:
+                     # what the refresh log names, so the 8-week rule can be
+                     # checked against real packs.
+                     "series": sorted([title_of(p), details[p]["span_days"]]
+                                      for p in series if leadership.get(p)),
                      "left_out": left_out},
     }
 

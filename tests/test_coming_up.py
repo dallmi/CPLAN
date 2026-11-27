@@ -280,7 +280,17 @@ def test_without_a_pack_list_events_take_the_activity_pack_name(tmp_path, monkey
     assert event["lead"] == "" and event["description"] == ""
 
 
-def test_with_a_pack_list_events_carry_its_lead_and_brief(tmp_path):
+def _short_packs(monkeypatch, start="2025-03-10", end="2025-04-04"):
+    """The fixture's pack list with CP-100 as a moment rather than a year-long pack."""
+    rows = [dict(r) for r in report_fixtures.PACK_ROWS]
+    for row in rows:
+        if row["LTID"] == "CP-100":
+            row["Start date/time"], row["End date/time"] = start, end
+    monkeypatch.setattr(report_fixtures, "PACK_ROWS", rows)
+
+
+def test_with_a_pack_list_events_carry_its_lead_and_brief(tmp_path, monkeypatch):
+    _short_packs(monkeypatch)
     scope, horizon = _scope(tmp_path, with_packs=True)
     data = build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)
     event = next(e for e in data["events"].values() if e["title"] == "Pack one")
@@ -400,3 +410,33 @@ def test_executives_are_ordered_by_level_then_count(tmp_path, monkeypatch):
 def test_without_a_list_executives_have_no_level(tmp_path):
     data = _data_with(tmp_path, None)
     assert data["executives"] and all(e["level"] == "" for e in data["executives"])
+
+
+
+# --- series: packs running longer than eight weeks ----------------------------
+
+def test_a_pack_spanning_more_than_eight_weeks_is_a_series_not_an_event(tmp_path):
+    # The fixture's CP-100 runs from January to December.
+    scope, horizon = _scope(tmp_path, with_packs=True)
+    data = build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)
+    ada = next(a for a in data["activities"] if a["title"] == "With a GEB/GEB-1 person")
+    assert ada["event"] == "" and ada["series"] == "Pack one"
+    assert not any(a["support"] for a in data["activities"] if a["pack_key"] == "CP-100")
+    assert ["Pack one", 347] in data["coverage"]["series"]
+
+
+@pytest.mark.parametrize("end, is_event", [("2025-03-07", True), ("2025-03-08", False)])
+def test_eight_weeks_is_the_boundary(tmp_path, monkeypatch, end, is_event):
+    _short_packs(monkeypatch, start="2025-01-10", end=end)   # 56 and 57 days
+    scope, horizon = _scope(tmp_path, with_packs=True)
+    data = build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)
+    ada = next(a for a in data["activities"] if a["title"] == "With a GEB/GEB-1 person")
+    assert bool(ada["event"]) is is_event
+    assert (ada["series"] == "") is is_event
+
+
+def test_a_pack_without_a_known_span_stays_an_event(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _pack_row(160, "IC-0160", "Undated one", "2025-03-18", "CP-930"),
+                _pack_row(161, "IC-0161", "Undated two", "2025-03-19", "CP-930"))
+    acts = _by_title(_data(tmp_path))          # no pack list: no dates at all
+    assert acts["Undated one"]["event"] != "" and acts["Undated one"]["series"] == ""

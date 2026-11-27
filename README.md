@@ -441,7 +441,9 @@ otherwise. The rows are rendered on the server, so a copy opened where scripts
 are blocked still shows the complete list. Activities that share a
 communication pack collapse into one event row with their supporting
 activities (same pack, no GEB/GEB-1 member) underneath; the figures count
-GEB/GEB-1 activities only. An executive dropdown filters to one person by name
+GEB/GEB-1 activities only. A pack running more than 8 weeks is a series rather
+than a moment: its activities stay single rows with a "Series" tag, and an event
+shows only in the weeks where it has a GEB/GEB-1 activity. An executive dropdown filters to one person by name
 (board first, then GEB, then GEB-1, each by number of activities), together
 with the chips and the search. Design: [`docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md`](docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md). The frozen template and its golden
 file are checked like every other board:
