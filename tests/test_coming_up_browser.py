@@ -110,3 +110,67 @@ def test_the_drawer_words_lead_time_on_edge_values(page, tmp_path):
     assert "Entered 3 days after its start date" in texts[0] or "3 days after its start date" in texts[0]
     assert "-3" not in texts[0]
     assert "1 day before its date" in texts[1] and "1 days" not in texts[1]
+
+
+
+# --- events -------------------------------------------------------------------
+
+def test_events_collapse_on_load(page):
+    _open(page)
+    assert page.locator(".event").count() == 4
+    assert page.locator(".event.open").count() == 0
+
+
+def test_a_search_hit_in_a_supporting_activity_opens_its_event(page):
+    _open(page)
+    page.fill("#q", "media release")
+    page.wait_for_timeout(300)
+    event = page.locator('.event[data-event="eINV"]')
+    assert event.evaluate("e => e.classList.contains('open') && !e.hidden")
+    visible = event.locator(".row").evaluate_all("rs => rs.filter(r => !r.hidden).length")
+    assert visible == 1
+    # Supporting activities are never counted: nothing in the focus week matches.
+    assert page.text_content('[data-tile="count"]') == "0"
+    summary = page.text_content('.week[data-week="1"] .wk-sum')
+    assert "1 event" in summary and "No matching" not in summary
+
+
+def test_the_event_drawer_lists_and_opens_its_activities(page):
+    _open(page)
+    page.click('.week[data-week="1"] .week-head')
+    page.click('.event[data-event="eINV"] .ev-open')
+    assert page.text_content("#dr-title") == "Investor Day 2026"
+    assert page.locator("#dr-body .dr-list li").count() == 8
+    page.locator("#dr-body .dr-list .dr-link").first.click()
+    assert page.text_content("#dr-title") == "Pre-brief for managing directors"
+    assert page.locator("#dr-event").count() == 1
+    page.click("#dr-event")
+    assert page.text_content("#dr-title") == "Investor Day 2026"
+    page.keyboard.press("Escape")
+
+
+def test_closing_a_drawer_opened_from_the_top_line_leaves_no_focus_inside(page):
+    _open(page)
+    opener = page.locator('.week[data-week="1"] .wk-top button').first
+    opener.focus()
+    opener.click()
+    assert page.locator("#drawer.on").count() == 1
+    # The Top line is rebuilt on every filter change: the opener can be gone.
+    page.evaluate("document.querySelector('.week[data-week=\\'1\\'] .wk-top-items').textContent = ''")
+    page.keyboard.press("Escape")
+    assert page.evaluate("!document.getElementById('drawer').contains(document.activeElement)")
+    assert [m for m in page.messages if "aria-hidden" in str(getattr(m, "text", m))] == []
+
+
+def test_print_opens_every_event(page):
+    _open(page)
+    page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+    assert page.locator(".event.open").count() == 4
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    assert page.locator(".event.open").count() == 0
+
+
+def test_a_week_figure_never_counts_a_supporting_activity(page):
+    _open(page)
+    sums = page.eval_on_selector_all(".week", "ws => ws.map(w => w.querySelector('.wk-sum-text').textContent)")
+    assert sums[1].startswith("9 activities")

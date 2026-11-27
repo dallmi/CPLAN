@@ -136,3 +136,19 @@ def test_the_input_files_are_listed_once_per_run(csv_dir, tmp_path, monkeypatch)
 
     monkeypatch.setattr(report_coming_up, "find_input_files", second_lookup, raising=False)
     assert build(today=FRIDAY, input_dir=csv_dir, out=tmp_path / OUTPUT_NAME) is not None
+
+
+
+def test_the_log_line_reports_events_and_coverage(csv_dir, tmp_path, capsys):
+    result = build(today=FRIDAY, input_dir=csv_dir, out=tmp_path / OUTPUT_NAME)
+    line = [l for l in capsys.readouterr().out.splitlines() if "Wrote" in l][-1]
+    assert result.events >= 1
+    assert f"{result.geb_in_events} in {result.events} event" in line
+
+
+def test_an_oversized_pack_is_named_in_the_log(csv_dir, tmp_path, capsys, monkeypatch):
+    from pipeline.report import coming_up
+    monkeypatch.setattr(coming_up, "MAX_EVENT_ACTIVITIES", 1)
+    build(today=FRIDAY, input_dir=csv_dir, out=tmp_path / OUTPUT_NAME)
+    out = capsys.readouterr().out
+    assert "pack not grouped (" in out and "cap 1): Pack one" in out

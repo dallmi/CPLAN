@@ -428,7 +428,10 @@ On Windows the daily refresh writes it; `comingup.cmd` writes it on its own
 always `CPLAN_coming-up.html`, in the OneDrive CPLAN `Output/coming-up/` folder
 when the CPLAN `Input` folder exists, and in `pipeline/output/reports/`
 otherwise. The rows are rendered on the server, so a copy opened where scripts
-are blocked still shows the complete list. The frozen template and its golden
+are blocked still shows the complete list. Activities that share a
+communication pack collapse into one event row with their supporting
+activities (same pack, no GEB/GEB-1 member) underneath; the figures count
+GEB/GEB-1 activities only. Design: [`docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md`](docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md). The frozen template and its golden
 file are checked like every other board:
 `python pipeline/scripts/report_dashboard.py --board coming-up --check`.
 Design: [`docs/superpowers/specs/2026-11-27-coming-up-board-design.md`](docs/superpowers/specs/2026-11-27-coming-up-board-design.md).

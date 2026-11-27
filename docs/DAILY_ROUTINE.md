@@ -69,7 +69,9 @@ activities in the working week ahead and the three weeks after it. It is
 written to `<OneDrive>/Projekte/CPLAN/Output/coming-up/CPLAN_coming-up.html`,
 always under that name, so a link to it stays current. Its line in the refresh
 window names the focus week and the counts, e.g. `(week 49, 14 + 19
-activities)`. If it says `Coming-up page skipped`, the refresh still
+activities, 9 in 3 events)`: how many leadership activities belong to an event,
+one row per communication moment. A line `pack not grouped (…)` names a pack
+too large to draw as one row. If it says `Coming-up page skipped`, the refresh still
 succeeded; the line after it is the command to write the page on its own
 (or double-click `comingup.cmd`).
 

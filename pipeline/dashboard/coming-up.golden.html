@@ -500,15 +500,16 @@
 
   var rows = all(".row");
   var weeks = all(".week");
+  var events = all(".event");
   var hay = {};
   Object.keys(DETAIL).forEach(function (k) {
     var a = DETAIL[k];
     hay[k] = [a.title, a.description, a.channel, a.lead, a.lead_team, a.type, a.region, a.tracking_id,
-      a.priority_label, a.divisions, a.campaign, a.pack].concat(a.people.map(function (p) { return p.name + " " + p.level; }))
+      a.priority_label, a.divisions, a.campaign, a.pack, a.event ? EVENTS[a.event].title : ""].concat(a.people.map(function (p) { return p.name + " " + p.level; }))
       .join(" ").toLowerCase();
   });
 
-  var state = { q: "", type: {}, pri: {}, lvl: {}, open: {}, autoOpen: {} };
+  var state = { q: "", type: {}, pri: {}, lvl: {}, open: {}, autoOpen: {}, ev: {}, evAuto: {}, printing: false };
   weeks.forEach(function (w) { state.open[w.dataset.week] = w.classList.contains("focus"); });
 
   function selected(group) { return Object.keys(state[group]).filter(function (v) { return state[group][v]; }); }
@@ -536,47 +537,83 @@
     }).slice(0, 3);
   }
 
+  function isLeader(r) { return r.dataset.support !== "1"; }
+  function rank(a) { return [a.priority || 9, a.type === "External" ? 0 : 1, -(BAND_RANK[a.band] || 0)]; }
+  function byRank(x, y) { var a = rank(x), b = rank(y); return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; }
+  function shortDay(s) { return wdm(s).split(" ").slice(0, 2).join(" "); }
+
   function apply() {
     var active = filtersActive();
     var visible = {};
-    rows.forEach(function (r) { var ok = passes(r); r.hidden = !ok; if (ok) visible[r.dataset.key] = true; });
-    state.autoOpen = {};
+    rows.forEach(function (r) { var ok = passes(r); r.hidden = !ok; if (ok && isLeader(r)) visible[r.dataset.key] = true; });
+    state.autoOpen = {}; state.evAuto = {};
+    events.forEach(function (e) {
+      var id = e.dataset.event + ":" + e.dataset.week;
+      var shown = all(".row", e).filter(function (r) { return !r.hidden; }).length;
+      e.hidden = !shown;
+      if (state.q && shown) state.evAuto[id] = true;
+      var open = !!(state.printing || state.ev[id] || state.evAuto[id]);
+      e.classList.toggle("open", open);
+      e.querySelector(".event-head").setAttribute("aria-expanded", open ? "true" : "false");
+    });
     weeks.forEach(function (w) {
-      var keys = all(".row", w).filter(function (r) { return !r.hidden; }).map(function (r) { return r.dataset.key; });
+      var shownRows = all(".row", w).filter(function (r) { return !r.hidden; });
+      var keys = shownRows.filter(isLeader).map(function (r) { return r.dataset.key; });
       var n = keys.length, ext = keys.filter(function (k) { return DETAIL[k].type === "External"; }).length;
       var p1 = keys.filter(function (k) { return DETAIL[k].priority === 1; }).length;
       var total = all(".row", w).length;
+      var shownEvents = all(".event", w).filter(function (e) { return !e.hidden; }).length;
+      var evText = shownEvents ? " · " + plural(shownEvents, "event", "events") : "";
       w.querySelector(".wk-sum-text").textContent = n
-        ? plural(n, "activity", "activities") + " · " + (n - ext) + " internal · " + ext + " external"
+        ? plural(n, "activity", "activities") + " · " + (n - ext) + " internal · " + ext + " external" + evText
+        : shownEvents ? "No GEB/GEB-1 activity matches" + evText
         : (active && total ? "No matching activities" : "Nothing entered yet");
       w.querySelector(".wk-sum .p1").textContent = p1 ? " · " + p1 + " share price sensitive" : "";
       var nomatch = w.querySelector(".nomatch");
-      if (nomatch) nomatch.hidden = !(active && total && !n);
+      if (nomatch) nomatch.hidden = !(active && total && !shownRows.length);
       all(".day", w).forEach(function (d) {
         var dayRows = all(".row", d);
         if (!dayRows.length) { d.hidden = active; return; }
         d.hidden = dayRows.every(function (r) { return r.hidden; });
       });
+      // The Top line: single activities, and each event once.
+      var entries = [], seen = {};
+      shownRows.forEach(function (r) {
+        var a = DETAIL[r.dataset.key];
+        if (!a.event) {
+          if (isLeader(r)) entries.push({ a: a, label: shortDay(a.day) + " · " + (a.people[0] ? a.people[0].name : "") + " · " + a.title + (a.priority === 1 ? " (P1)" : ""), open: function () { openDrawer(r.dataset.key); } });
+          return;
+        }
+        if (seen[a.event]) { if (byRank(a, seen[a.event].a) < 0) seen[a.event].a = a; if (a.day < seen[a.event].day) seen[a.event].day = a.day; return; }
+        seen[a.event] = { a: a, day: a.day, event: a.event };
+        entries.push(seen[a.event]);
+      });
+      entries.forEach(function (e) {
+        if (!e.event) return;
+        var key = e.event;
+        e.label = shortDay(e.day) + " · " + EVENTS[key].title + " (event" + (e.a.priority === 1 ? ", P1" : "") + ")";
+        e.open = function () { openEvent(key); };
+      });
       var top = w.querySelector(".wk-top-items");
       if (top) {
         top.textContent = "";
-        topOf(keys).forEach(function (k, i) {
+        entries.sort(function (x, y) { return byRank(x.a, y.a); }).slice(0, 3).forEach(function (e, i) {
           if (i) { var dot = document.createElement("span"); dot.className = "dot"; dot.textContent = "·"; top.appendChild(dot); }
-          var a = DETAIL[k], b = document.createElement("button");
-          b.textContent = wdm(a.day).split(" ").slice(0, 2).join(" ") + " · " + (a.people[0] ? a.people[0].name : "") + " · " + a.title + (a.priority === 1 ? " (P1)" : "");
-          b.onclick = function () { openDrawer(k); };
+          var b = document.createElement("button");
+          b.textContent = e.label;
+          b.onclick = e.open;
           top.appendChild(b);
         });
-        w.querySelector(".wk-top").hidden = !keys.length;
+        w.querySelector(".wk-top").hidden = !entries.length;
       }
-      if (state.q && n) state.autoOpen[w.dataset.week] = true;
-      var open = !!(state.open[w.dataset.week] || state.autoOpen[w.dataset.week]);
+      if (state.q && shownRows.length) state.autoOpen[w.dataset.week] = true;
+      var open = !!(state.printing || state.open[w.dataset.week] || state.autoOpen[w.dataset.week]);
       w.classList.toggle("open", open);
       w.querySelector(".week-head").setAttribute("aria-expanded", open ? "true" : "false");
       w.querySelector(".wk-toggle").textContent = open ? "Hide" : "Show";
     });
     var focus = document.querySelector(".week.focus");
-    var fk = all(".row", focus).filter(function (r) { return !r.hidden; }).map(function (r) { return DETAIL[r.dataset.key]; });
+    var fk = all(".row", focus).filter(function (r) { return !r.hidden && isLeader(r); }).map(function (r) { return DETAIL[r.dataset.key]; });
     var tile = function (name, value) { var el = document.querySelector('[data-tile="' + name + '"]'); if (el) el.textContent = value; };
     tile("count", fk.length);
     tile("count-sub", plural(Object.keys(visible).length, "activity", "activities") + " across all four weeks");
@@ -608,7 +645,7 @@
       var g = c.dataset.group, v = c.dataset.value;
       var probe = { type: function (r) { return r.dataset.type === v; }, pri: function (r) { return r.dataset.pri === v; },
         lvl: function (r) { return (" " + r.dataset.levels + " ").indexOf(" " + v + " ") >= 0; } }[g];
-      c.querySelector(".n").textContent = rows.filter(function (r) { return passes(r, g) && probe(r); }).length;
+      c.querySelector(".n").textContent = rows.filter(function (r) { return isLeader(r) && passes(r, g) && probe(r); }).length;
       c.classList.toggle("on", !!state[g][v]);
       c.setAttribute("aria-pressed", state[g][v] ? "true" : "false");
     });
@@ -641,12 +678,16 @@
     $("dr-when").textContent = wdm(a.start) + (a.end !== a.start ? " – " + wdm(a.end) : "");
     var f = "";
     if (a.priority === 1) f += '<span class="flag p1">Share price sensitive</span>';
+    if (a.support) f += '<span class="flag sup">Supporting activity</span>';
     if (a.short_notice) f += '<span class="flag short">Short notice</span>';
     if (a.completeness < 100) f += '<span class="flag gap">Incomplete data</span>';
     $("dr-flags").innerHTML = f;
     var muted = function (s) { return '<span class="muted">' + esc(s) + "</span>"; };
     var kv = [
-      ["Executives", a.people.map(function (p) { return esc(p.name) + (p.level ? " " + muted(p.level) : ""); }).join("<br>") || muted("None recorded")],
+      ["Executives", a.support ? muted("None recorded. Shown because it belongs to an event with GEB/GEB-1 involvement.")
+        : a.people.map(function (p) { return esc(p.name) + (p.level ? " " + muted(p.level) : ""); }).join("<br>") || muted("None recorded")],
+      ["Part of", a.event ? '<button class="dr-link" id="dr-event">' + esc(EVENTS[a.event].title) + " &#8250;</button>"
+        : a.pack ? esc(a.pack) + " " + muted("(no other activity of this pack in the horizon)") : muted("Standalone activity")],
       ["Type", esc(a.type) + (a.channel ? " · " + esc(a.channel) : "")],
       ["Priority", a.priority ? "P" + a.priority + " · " + esc(a.priority_label) : esc(a.priority_label) || muted("Not set")],
       ["Reach", a.band ? esc(a.band) + " " + muted("planned audience band") : muted("Not known")],
@@ -656,7 +697,6 @@
       ["Region", a.region ? esc(a.region) + (a.country ? " · " + esc(a.country) : "") : muted("Not entered")],
       ["Lead", (a.lead ? esc(a.lead) : muted("Not entered")) + "<br>" + (a.lead_team ? esc(a.lead_team) : muted("Lead team not entered"))],
       ["Campaign", a.campaign ? esc(a.campaign) : muted("None")],
-      ["Pack", a.pack ? esc(a.pack) : muted("Standalone activity")],
       "sep",
       ["Entered", a.lead_time_days === null ? muted("Not known")
         : a.lead_time_days < 0 ? plural(-a.lead_time_days, "day", "days") + " after its start date"
@@ -666,6 +706,7 @@
     ];
     $("dr-body").innerHTML = '<p class="dr-desc' + (a.description ? "" : " none") + '">' + (a.description ? esc(a.description) : "No description entered.") + "</p>" +
       '<dl class="kv">' + kv.map(function (r) { return r === "sep" ? '<div class="kv-sep"></div>' : "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("") + "</dl>";
+    var link = $("dr-event"); if (link) link.onclick = function () { openEvent(a.event); };
     var list = visibleKeys(), pos = list.indexOf(k);
     $("dr-prev").disabled = pos <= 0;
     $("dr-next").disabled = pos < 0 || pos >= list.length - 1;
@@ -673,21 +714,71 @@
     $("scrim").classList.add("on");
     $("dr-close").focus();
   }
+  function openEvent(key) {
+    var ev = EVENTS[key]; if (!ev) return;
+    if (current === null) lastFocus = document.activeElement;
+    current = "event:" + key;
+    var acts = ev.activity_keys.map(function (k) { return DETAIL[k]; });
+    var leaders = acts.filter(function (a) { return !a.support; });
+    var muted = function (s) { return '<span class="muted">' + esc(s) + "</span>"; };
+    $("dr-id").textContent = "Communication pack";
+    $("dr-title").textContent = ev.title;
+    $("dr-when").textContent = (ev.first_day === ev.last_day ? wdm(ev.first_day) : wdm(ev.first_day) + " – " + wdm(ev.last_day)) +
+      " · " + plural(acts.length, "activity", "activities") + " in this horizon";
+    $("dr-flags").innerHTML = leaders.some(function (a) { return a.priority === 1; }) ? '<span class="flag p1">Share price sensitive</span>' : "";
+    var people = [];
+    leaders.forEach(function (a) { a.people.forEach(function (p) { var t = esc(p.name) + (p.level ? " " + muted(p.level) : ""); if (people.indexOf(t) < 0) people.push(t); }); });
+    var types = {}; acts.forEach(function (a) { types[a.type] = 1; });
+    var top = acts.slice().sort(byRank)[0];
+    var biggest = acts.slice().sort(function (x, y) { return (BAND_RANK[y.band] || 0) - (BAND_RANK[x.band] || 0); })[0];
+    var kv = [
+      ["Executives", people.join("<br>") || muted("None recorded")],
+      ["Event lead", (ev.lead ? esc(ev.lead) : muted("Not known")) + "<br>" + (ev.lead_team ? esc(ev.lead_team) : muted("Lead team not known"))],
+      ["Types", Object.keys(types).sort().join(" + ")],
+      ["Highest priority", top.priority ? "P" + top.priority + " · " + esc(top.priority_label) : esc(top.priority_label) || muted("Not set")],
+      ["Largest reach", top && biggest.band ? esc(biggest.band) + " " + muted("planned audience band") : muted("Not known")]
+    ];
+    var list = '<ul class="dr-list">' + ev.activity_keys.map(function (k) {
+      var a = DETAIL[k];
+      return '<li><button class="dr-link" data-key="' + esc(k) + '">' + esc(a.title) + "</button> " +
+        muted(shortDay(a.day) + " · " + (a.support ? "supporting" : a.people.map(function (p) { return p.name; }).join(", ")) + " · " + a.type + (a.priority ? " · P" + a.priority : "")) + "</li>";
+    }).join("") + "</ul>";
+    $("dr-body").innerHTML = '<p class="dr-desc' + (ev.description ? "" : " none") + '">' + (ev.description ? esc(ev.description) : "No description entered.") + "</p>" +
+      '<dl class="kv">' + kv.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("") + "</dl>" +
+      '<div class="dr-list-title">Activities in this event</div>' + list;
+    all("#dr-body .dr-list .dr-link").forEach(function (b) { b.onclick = function () { openDrawer(b.dataset.key); }; });
+    $("dr-prev").disabled = true; $("dr-next").disabled = true;
+    $("drawer").classList.add("on"); $("drawer").setAttribute("aria-hidden", "false");
+    $("scrim").classList.add("on");
+    $("dr-close").focus();
+  }
   function closeDrawer() {
     // Focus leaves the drawer before it is hidden: hiding an element that still
-    // holds focus strands a screen-reader user inside something invisible.
-    if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus(); else document.body.focus();
+    // holds focus strands a screen-reader user inside something invisible. The
+    // element that opened it may have been redrawn since (the Top line is
+    // rebuilt on every filter change), so focus is released when it is still
+    // inside after the attempt to return it.
+    if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus();
+    if ($("drawer").contains(document.activeElement)) document.activeElement.blur();
     $("drawer").classList.remove("on"); $("drawer").setAttribute("aria-hidden", "true");
     $("scrim").classList.remove("on");
     current = null;
   }
-  function step(d) { var list = visibleKeys(), pos = list.indexOf(current); if (list[pos + d]) openDrawer(list[pos + d]); }
+  function step(d) { var list = visibleKeys(), pos = list.indexOf(current); if (pos >= 0 && list[pos + d]) openDrawer(list[pos + d]); }
 
   rows.forEach(function (r) { r.onclick = function () { openDrawer(r.dataset.key); }; });
   weeks.forEach(function (w) {
     w.querySelector(".week-head").onclick = function () {
       var i = w.dataset.week, now = w.classList.contains("open");
       state.open[i] = !now; state.autoOpen[i] = false; apply();
+    };
+  });
+  events.forEach(function (e) {
+    var id = e.dataset.event + ":" + e.dataset.week;
+    e.querySelector(".event-head").onclick = function (ev) {
+      if (ev.target.classList.contains("ev-open")) { openEvent(e.dataset.event); return; }
+      var now = e.classList.contains("open");
+      state.ev[id] = !now; state.evAuto[id] = false; apply();
     };
   });
   all(".sd").forEach(function (b) { b.onclick = function () { jumpToDay(b.dataset.day); }; });
@@ -712,9 +803,9 @@
     if (current !== null && (e.key === "ArrowUp" || e.key === "k")) { e.preventDefault(); step(-1); return; }
     if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); q.select(); }
   });
-  var saved = null;
-  window.addEventListener("beforeprint", function () { saved = JSON.stringify(state.open); weeks.forEach(function (w) { state.open[w.dataset.week] = true; }); apply(); });
-  window.addEventListener("afterprint", function () { if (saved) { state.open = JSON.parse(saved); saved = null; apply(); } });
+  // Print shows every week and every event; the reader's own state returns after.
+  window.addEventListener("beforeprint", function () { state.printing = true; apply(); });
+  window.addEventListener("afterprint", function () { state.printing = false; apply(); });
 
   apply();
 })();

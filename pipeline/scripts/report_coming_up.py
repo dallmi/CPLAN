@@ -31,7 +31,7 @@ REPO_DIR = PIPELINE_DIR.parent
 if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
-from pipeline.report import coming_up_render                           # noqa: E402
+from pipeline.report import coming_up, coming_up_render                # noqa: E402
 from pipeline.report.coming_up import build_data, coming_up_config, focus_window  # noqa: E402
 from pipeline.scripts.process_cplan import (                            # noqa: E402
     ONEDRIVE_INPUT_DIR,
@@ -57,6 +57,8 @@ class BuildResult:
     iso_week: int
     focus_count: int
     later_count: int
+    events: int = 0
+    geb_in_events: int = 0
 
 
 def export_date_of(files):
@@ -117,11 +119,19 @@ def build(today=None, input_dir=None, geb_members=None, out=None):
     # Leadership activities only: supporting activities are never counted.
     leaders = [a for a in data["activities"] if not a["support"]]
     focus = sum(1 for a in leaders if a["week"] == 0)
+    coverage = data["coverage"]
     result = BuildResult(path=path, iso_week=horizon.weeks[0].iso_week,
-                         focus_count=focus, later_count=len(leaders) - focus)
+                         focus_count=focus, later_count=len(leaders) - focus,
+                         events=len(data["events"]), geb_in_events=coverage["geb_in_events"])
     split = "" if scope.membership is not None else ", without the GEB/GEB-1 split (no member list)"
+    # Coverage is the figure the event design waits for: how much of the
+    # leadership plan a pack reaches at all. It is printed every morning.
+    events = f"{result.geb_in_events} in {result.events} event{'' if result.events == 1 else 's'}"
     log(f"Wrote {path} (week {result.iso_week}, "
-        f"{result.focus_count} + {result.later_count} activities{split})")
+        f"{result.focus_count} + {result.later_count} activities, {events}{split})")
+    for title, count in coverage["packs_over_cap"]:
+        log(f"  pack not grouped ({count} activities in the horizon, "
+            f"cap {coming_up.MAX_EVENT_ACTIVITIES}): {title}")
     return result
 
 
