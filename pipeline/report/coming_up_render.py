@@ -36,6 +36,17 @@ from pipeline.report.template_engine import (
 
 PIPELINE_DIR = Path(__file__).resolve().parent.parent
 TEMPLATE_PATH = PIPELINE_DIR / "dashboard" / "coming-up.template.html"
+# The studio's dependency-free .xlsx writer, inlined into the page so the Excel
+# export works offline. One copy in the repository; this is code the
+# repository owns, not data, and the one value the page takes unescaped.
+XLSX_WRITER_PATH = PIPELINE_DIR / "studio" / "xlsx.js"
+
+
+def xlsx_writer():
+    code = XLSX_WRITER_PATH.read_text(encoding="utf-8")
+    if "</script" in code.lower():
+        raise TemplateError(f"{XLSX_WRITER_PATH} cannot be inlined: it contains </script")
+    return code
 
 # An export older than this is called out in the header: a page generated
 # today from last week's export is last week's data.
@@ -453,6 +464,8 @@ def build_view(data):
                                         ensure_ascii=False, sort_keys=True)),
             "short_notice_days": str(SHORT_NOTICE_DAYS),
             "series_weeks": str(SERIES_AFTER_DAYS // 7),
+            "focus_option": esc(phrase[:1].upper() + phrase[1:]),
+            "xlsx_js": xlsx_writer(),
         },
         "tiles": tiles,
         "strip": strip,

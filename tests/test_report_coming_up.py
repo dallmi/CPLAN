@@ -86,8 +86,13 @@ def test_markup_in_source_text_stays_text(data):
 
 
 def test_the_page_makes_no_outside_request(data):
+    # The inlined xlsx writer names XML namespaces (http://schemas...): those
+    # are identifiers inside the files it writes, not requests. A request is a
+    # URL the browser would load or the script would fetch.
     page = _render(data)
-    assert "http://" not in page and "https://" not in page
+    assert not re.search(r"""(src|href)\s*=\s*["']?https?:""", page)
+    assert not re.search(r"""url\(\s*["']?https?:""", page)
+    assert "fetch(" not in page and "XMLHttpRequest" not in page and "import(" not in page
 
 
 def test_every_colour_is_an_approved_token(data):
@@ -332,7 +337,7 @@ def test_continued_names_the_week_the_event_was_last_shown(data):
 def test_a_week_with_only_supporting_activities_shows_no_event(data):
     keys = {a["key"] for a in data["activities"] if a["week"] == 3 and not a["support"]}
     page = SCRIPT.sub("", _render(_drop(data, keys)))
-    week = re.search(r'<section class="week[^"]*" data-week="3">.*?</section>', page, re.DOTALL).group(0)
+    week = re.search(r'<section class="week[^"]*" data-week="3"[^>]*>.*?</section>', page, re.DOTALL).group(0)
     assert 'class="event' not in week
     assert "Nothing entered yet" in week
 
@@ -362,7 +367,8 @@ def test_the_bod_chip_appears_only_with_board_data(data):
 
 def test_the_executive_dropdown_lists_every_executive_with_counts(data):
     page = _render(data)
-    options = re.findall(r'<option value="([^"]*)">([^<]*)</option>', page)
+    select = re.search(r'<select id="exec".*?</select>', page, re.DOTALL).group(0)
+    options = re.findall(r'<option value="([^"]*)">([^<]*)</option>', select)
     assert options[0] == ("", "All executives")
     assert options[1] == ("Chairman", "Chairman · BoD (1)")
     assert options[2] == ("Group CEO", "Group CEO · GEB (7)")
@@ -451,3 +457,11 @@ def test_the_drawer_data_carries_the_series(data):
     letter["series"] = "Client letter series 2026"
     payload = json.loads(html.unescape(BOARD_DATA.search(_render(tagged)).group(1)))
     assert payload["activities"][letter["key"]]["series"] == "Client letter series 2026"
+
+
+
+def test_the_xlsx_writer_is_inlined_byte_for_byte(data):
+    from pipeline.report.coming_up_render import XLSX_WRITER_PATH
+    code = XLSX_WRITER_PATH.read_text(encoding="utf-8")
+    assert code in _render(data)
+    assert "</script" not in code.lower()

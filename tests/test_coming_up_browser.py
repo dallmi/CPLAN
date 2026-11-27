@@ -324,3 +324,54 @@ def test_a_series_activity_explains_itself_in_the_drawer(page, tmp_path):
     assert "series; its other activities are not shown" in text
     assert "not grouped: 5 activities" not in text
     assert page.locator("#dr-flags .flag.sup", has_text="Series").count() == 1
+
+
+# --- Excel export ---------------------------------------------------------------
+
+def _download(page, tmp_path, period):
+    from openpyxl import load_workbook
+    page.select_option("#xlsx-period", period)
+    with page.expect_download() as info:
+        page.click("#xlsx")
+    download = info.value
+    target = tmp_path / download.suggested_filename
+    download.save_as(target)
+    return download.suggested_filename, load_workbook(target)
+
+
+def _expected_rows(page, week_selector):
+    return page.evaluate(
+        "sel => { const ws = [...document.querySelectorAll(sel)];"
+        " return ws.reduce((n, w) => n + [...w.querySelectorAll('.row')].filter(r => !r.hidden && !r.closest('.event[hidden]')).length"
+        " + [...w.querySelectorAll('.event')].filter(e => !e.hidden).length, 0); }", week_selector)
+
+
+def test_the_excel_export_of_next_week(page, tmp_path):
+    import datetime as dt
+    _open(page)
+    name, wb = _download(page, tmp_path, "focus")
+    assert name == "CPLAN_coming-up_week-49.xlsx"
+    ws = wb.active
+    assert ws.title == "Coming up"
+    header = [c.value for c in ws[1]]
+    assert header[:6] == ["Date", "Day", "Week", "Executives", "Level", "Activity"]
+    assert "Event / series" in header and "Tracking ID" in header
+    assert ws.max_row - 1 == _expected_rows(page, '.week[data-week="0"]')
+    assert isinstance(ws["A2"].value, dt.datetime) and ws["A2"].value.hour == 0
+    forum = next(r for r in range(2, ws.max_row + 1) if ws.cell(r, 6).value == "Asia client forum 2026")
+    assert ws.cell(forum, 6).font.b
+    assert ws.row_dimensions[forum + 1].outline_level == 1
+    assert ws.cell(forum + 2, 13).value.startswith("Supporting")
+
+
+def test_the_excel_export_of_all_weeks_follows_the_filters(page, tmp_path):
+    _open(page)
+    name, wb = _download(page, tmp_path, "all")
+    assert name == "CPLAN_coming-up_weeks-49-52.xlsx"
+    full = wb.active.max_row - 1
+    assert full == _expected_rows(page, ".week")
+    page.select_option("#exec", "Group CFO")
+    _, narrowed = _download(page, tmp_path / "cfo", "all")
+    executives = [narrowed.active.cell(r, 4).value for r in range(2, narrowed.active.max_row + 1)]
+    assert 0 < len(executives) < full
+    assert all("Group CFO" in e for e in executives if e)

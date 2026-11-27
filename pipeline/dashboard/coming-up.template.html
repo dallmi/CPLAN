@@ -277,6 +277,8 @@
     <button class="reset" id="reset" hidden>Reset filters</button>
     <div class="actions">
       <button class="btn" id="expand">Expand all weeks</button>
+      <select id="xlsx-period" class="exec" autocomplete="off" aria-label="Period to export"><option value="focus">{{ focus_option }}</option><option value="all">All four weeks</option></select>
+      <button class="btn" id="xlsx">Export to Excel</button>
       <button class="btn" id="print">Print</button>
     </div>
     <div class="print-filters" id="print-filters">Unfiltered: every GEB/GEB-1 activity in the horizon.</div>
@@ -324,6 +326,9 @@
   <div class="dr-foot"><button class="dr-close" id="dr-close">Close</button></div>
 </aside>
 
+<script>
+{{ xlsx_js }}
+</script>
 <script>
 (function () {
   "use strict";
@@ -671,6 +676,77 @@
     apply();
   };
   $("print").onclick = function () { window.print(); };
+
+  // --- Excel export: exactly the rows the page shows, in its order ----------
+  var XLSX_COLUMNS = [
+    {header: "Date", width: 12}, {header: "Day", width: 6}, {header: "Week", width: 7},
+    {header: "Executives", width: 30}, {header: "Level", width: 9}, {header: "Activity", width: 46},
+    {header: "Type", width: 10}, {header: "Channel", width: 22}, {header: "Priority", width: 24},
+    {header: "Reach", width: 10}, {header: "Lead team", width: 30}, {header: "Lead", width: 18},
+    {header: "Event / series", width: 30}, {header: "Short notice", width: 11},
+    {header: "Data %", width: 8}, {header: "Tracking ID", width: 26}];
+  function priorityText(a) { return a.priority ? "P" + a.priority + " " + a.priority_label : a.priority_label || ""; }
+  function levelText(list) {
+    var seen = {}; list.forEach(function (a) { a.people.forEach(function (p) { if (p.level) seen[p.level] = 1; }); });
+    return ["BoD", "GEB", "GEB-1"].filter(function (l) { return seen[l]; }).join(" · ");
+  }
+  function activityCells(a, iso) {
+    var tag = a.support ? "Supporting · " + EVENTS[a.event].title
+      : a.event ? EVENTS[a.event].title : a.series ? "Series: " + a.series : "";
+    return [{date: a.day, dateOnly: true}, shortDay(a.day).split(" ")[0], iso,
+      a.people.map(function (p) { return p.name; }).join(", "), levelText([a]), a.title,
+      a.type, a.channel, priorityText(a), a.band, a.lead_team, a.lead, tag,
+      a.short_notice ? "Yes" : "", +a.completeness, a.tracking_id];
+  }
+  function eventCells(key, shown, iso) {
+    var leaders = shown.filter(function (a) { return !a.support; });
+    var people = [];
+    leaders.forEach(function (a) { a.people.forEach(function (p) { if (people.indexOf(p.name) < 0) people.push(p.name); }); });
+    var types = {}; shown.forEach(function (a) { types[a.type] = 1; });
+    var top = shown.slice().sort(byRank)[0];
+    var biggest = shown.slice().sort(function (x, y) { return (BAND_RANK[y.band] || 0) - (BAND_RANK[x.band] || 0); })[0];
+    var days = shown.map(function (a) { return a.day; }).sort();
+    var span = days[0] === days[days.length - 1] ? wdm(days[0]) : wdm(days[0]) + " – " + wdm(days[days.length - 1]);
+    return [{date: days[0], dateOnly: true}, shortDay(days[0]).split(" ")[0], iso, people.join(", "),
+      levelText(leaders), EVENTS[key].title, Object.keys(types).sort().join(" + "), "",
+      priorityText(top), biggest.band, EVENTS[key].lead_team, EVENTS[key].lead,
+      "Event · " + span + " · " + plural(leaders.length, "GEB activity", "GEB activities") +
+        (shown.length > leaders.length ? " + " + (shown.length - leaders.length) + " supporting" : ""),
+      "", "", ""];
+  }
+  function exportXlsx() {
+    var focusOnly = $("xlsx-period").value === "focus";
+    var chosen = focusOnly ? weeks.filter(function (w) { return w.classList.contains("focus"); }) : weeks;
+    var out = [];
+    chosen.forEach(function (w) {
+      var iso = +w.dataset.iso;
+      all(".day", w).forEach(function (d) {
+        var items = d.querySelector(".day-items");
+        Array.prototype.forEach.call(items ? items.children : [], function (el) {
+          if (el.classList.contains("row") && !el.hidden) {
+            out.push({cells: activityCells(DETAIL[el.dataset.key], iso)});
+          } else if (el.classList.contains("event") && !el.hidden) {
+            var shown = all(".row", el).filter(function (r) { return !r.hidden; })
+              .map(function (r) { return DETAIL[r.dataset.key]; });
+            if (!shown.length) return;
+            out.push({cells: eventCells(el.dataset.event, shown, iso), bold: true});
+            shown.forEach(function (a) { out.push({cells: activityCells(a, iso), level: 1}); });
+          }
+        });
+      });
+    });
+    var isos = chosen.map(function (w) { return w.dataset.iso; });
+    var name = focusOnly ? "CPLAN_coming-up_week-" + isos[0] + ".xlsx"
+      : "CPLAN_coming-up_weeks-" + isos[0] + "-" + isos[isos.length - 1] + ".xlsx";
+    var blob = window.CplanXlsx.build({sheetName: "Coming up", columns: XLSX_COLUMNS, rows: out});
+    var link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 0);
+  }
+  $("xlsx").onclick = exportXlsx;
   $("dr-close").onclick = closeDrawer;
   $("scrim").onclick = closeDrawer;
   $("dr-prev").onclick = function () { step(-1); };
@@ -731,7 +807,7 @@
 <option value="{{ value }}">{{ label }}</option>
 
 [week]
-    <section class="week open{{ focus }}" data-week="{{ index }}">
+    <section class="week open{{ focus }}" data-week="{{ index }}" data-iso="{{ iso_week }}">
       <button class="week-head" aria-expanded="true"><span class="wk-title">Week {{ iso_week }}{{ tag }}<span class="wk-dates">{{ dates }}</span></span><span class="wk-sum"><span class="wk-sum-text">{{ summary }}</span><span class="p1">{{ p1_text }}</span></span><span class="wk-toggle">Hide</span><span class="chev"></span></button>
 {{ top }}
       <div class="wk-body">
