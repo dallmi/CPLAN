@@ -41,7 +41,7 @@ REPO_DIR = PIPELINE_DIR.parent
 if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
-from pipeline.report import dashboard_render, leadership_render  # noqa: E402
+from pipeline.report import coming_up_render, dashboard_render, leadership_render  # noqa: E402
 
 DASHBOARD_DIR = PIPELINE_DIR / "dashboard"
 REPORTS_DIR = PIPELINE_DIR / "output" / "reports"
@@ -55,6 +55,10 @@ def _campaign_activity(data):
 
 def _leadership_attention(data):
     return leadership_render.render(leadership_render.build_view(data))
+
+
+def _coming_up(data):
+    return coming_up_render.render(coming_up_render.build_view(data))
 
 
 BOARDS = {
@@ -75,6 +79,17 @@ BOARDS = {
         "validate": leadership_render.validate,
         "render": _leadership_attention,
         "stem": "CPLAN_leadership",
+    },
+    # Normally written from the exports by report_coming_up.py and the daily
+    # refresh; registered here so `--check` and `--data` mean what they mean
+    # for every other board.
+    "coming-up": {
+        "summary": "leadership activities in the working week ahead and three weeks after",
+        "sample": DASHBOARD_DIR / "coming-up.sample.json",
+        "golden": DASHBOARD_DIR / "coming-up.golden.html",
+        "validate": coming_up_render.validate,
+        "render": _coming_up,
+        "stem": "CPLAN_coming-up",
     },
 }
 

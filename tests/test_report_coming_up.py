@@ -1,0 +1,164 @@
+"""The coming-up board: frozen template, substitute-only renderer, golden file."""
+
+import copy
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+import pipeline.scripts.report_dashboard as report_dashboard
+from pipeline.report import coming_up_render
+from pipeline.report.coming_up_render import build_view, render, validate
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SAMPLE = REPO_ROOT / "pipeline" / "dashboard" / "coming-up.sample.json"
+GOLDEN = REPO_ROOT / "pipeline" / "dashboard" / "coming-up.golden.html"
+
+# The design system's tokens (Arbeit/00-design-system), lower-cased.
+APPROVED_PALETTE = {
+    "#ffffff", "#000000", "#e60000", "#cccabc", "#b8b3a2", "#8e8d83", "#7a7870",
+    "#5a5d5c", "#404040", "#bd000c", "#946f29", "#ecebe4", "#f5f0e1", "#f8f7f2",
+    "#e4a911", "#fdf6e3", "#fbe6e7", "#0c7ec6",
+}
+HEX = re.compile(r"#[0-9a-fA-F]{6}\b")
+SCRIPT = re.compile(r"<script>.*?</script>", re.DOTALL)
+BOARD_DATA = re.compile(r'<div id="board-data" hidden>(.*?)</div>', re.DOTALL)
+
+
+@pytest.fixture
+def data():
+    return report_dashboard.load_data(SAMPLE)
+
+
+def _render(data):
+    return render(build_view(data))
+
+
+def _rows(page):
+    """Each server-rendered activity row, as its own chunk of markup."""
+    return re.findall(r'<button class="row".*?</button>', page, re.DOTALL)
+
+
+def test_the_sample_reproduces_the_golden_board(data):
+    assert _render(data) == GOLDEN.read_text(encoding="utf-8"), (
+        "The rendered board no longer matches the golden file. If the change "
+        "was intended, run `python pipeline/scripts/report_dashboard.py "
+        "--board coming-up --update-golden` and commit the result."
+    )
+
+
+def test_rendering_twice_produces_the_same_bytes(data):
+    assert _render(data) == _render(data)
+
+
+def test_check_mode_agrees_with_the_committed_golden(capsys):
+    assert report_dashboard.main(["--board", "coming-up", "--check"]) == 0
+    assert "matches" in capsys.readouterr().out
+
+
+def test_the_board_leaves_no_placeholder_behind(data):
+    assert "{{" not in _render(data)
+
+
+def test_the_sample_is_valid(data):
+    assert validate(data) == []
+
+
+def test_every_activity_is_in_the_html_without_script(data):
+    static = SCRIPT.sub("", _render(data))
+    assert len(_rows(static)) == len(data["activities"])
+    for activity in data["activities"]:
+        assert coming_up_render.esc(activity["title"]) in static
+
+
+def test_markup_in_source_text_stays_text(data):
+    hostile = copy.deepcopy(data)
+    hostile["activities"][0]["title"] = "Q&A </div><b>x</b>"
+    hostile["activities"][0]["description"] = "</div><script>alert(1)</script>"
+    page = _render(hostile)
+    assert "Q&amp;A &lt;/div&gt;&lt;b&gt;x&lt;/b&gt;" in page
+    assert "<script>alert" not in page
+    payload = BOARD_DATA.search(page).group(1)
+    assert "<" not in payload
+    import html
+    assert json.loads(html.unescape(payload))["a0"]["title"] == "Q&A </div><b>x</b>"
+
+
+def test_the_page_makes_no_outside_request(data):
+    page = _render(data)
+    assert "http://" not in page and "https://" not in page
+
+
+def test_every_colour_is_an_approved_token(data):
+    found = {m.group(0).lower() for m in HEX.finditer(_render(data))}
+    assert found <= APPROVED_PALETTE, f"off-palette: {sorted(found - APPROVED_PALETTE)}"
+
+
+def test_red_marks_p1_only(data):
+    rows = _rows(_render(data))
+    assert rows
+    for row in rows:
+        assert ("col-pri p1" in row) == ('data-pri="1"' in row), row[:200]
+
+
+def test_an_empty_horizon_renders(data):
+    empty = copy.deepcopy(data)
+    empty["activities"] = []
+    page = _render(empty)
+    weeks = re.findall(r'<section class="week.*?</section>', page, re.DOTALL)
+    assert len(weeks) == 4
+    assert all("Nothing entered yet" in week for week in weeks)
+    assert validate(empty) == []
+
+
+def test_without_levels_there_is_no_level_filter(data):
+    flat = copy.deepcopy(data)
+    flat["levels_available"] = False
+    for activity in flat["activities"]:
+        for person in activity["people"]:
+            person["level"] = ""
+    page = _render(flat)
+    assert 'id="g-lvl"' not in page
+    assert "GEB and GEB-1 cannot be told apart" in page
+    assert 'id="g-lvl"' in _render(data)
+
+
+def test_the_footer_names_hidden_rows(data):
+    assert "2 activities not for general circulation are excluded" in _render(data)
+    none_hidden = copy.deepcopy(data)
+    none_hidden["hidden_excluded"] = 0
+    assert "not for general circulation" not in _render(none_hidden)
+
+
+def test_a_stale_export_is_flagged(data):
+    stale = copy.deepcopy(data)
+    stale["export_age_days"] = 5
+    page = _render(stale)
+    assert "export 5 days old" in page
+    assert "export 0 days old" not in _render(data)
+
+
+def test_a_partial_focus_week_says_so(data):
+    partial = copy.deepcopy(data)
+    partial["weeks"][0]["partial"] = True
+    assert "rest of this week" in _render(partial)
+    assert "rest of this week" not in _render(data)
+
+
+def test_validate_catches_an_activity_outside_its_week(data):
+    broken = copy.deepcopy(data)
+    broken["activities"][0]["day"] = broken["weeks"][2]["first_day"]
+    complaints = validate(broken)
+    assert any("a0" in c for c in complaints)
+
+
+def test_validate_catches_two_focus_weeks(data):
+    broken = copy.deepcopy(data)
+    broken["weeks"][1]["focus"] = True
+    assert validate(broken)
+
+
+def test_the_renderer_contains_no_markup():
+    source = Path(coming_up_render.__file__).read_text(encoding="utf-8")
+    assert "<div" not in source and "<span" not in source and "style=" not in source
