@@ -37,7 +37,7 @@ def _render(data):
 
 def _rows(page):
     """Each server-rendered activity row, as its own chunk of markup."""
-    return re.findall(r'<button class="row".*?</button>', page, re.DOTALL)
+    return re.findall(r'<button class="row[ "].*?</button>', page, re.DOTALL)
 
 
 def test_the_sample_reproduces_the_golden_board(data):
@@ -82,7 +82,7 @@ def test_markup_in_source_text_stays_text(data):
     payload = BOARD_DATA.search(page).group(1)
     assert "<" not in payload
     import html
-    assert json.loads(html.unescape(payload))["a0"]["title"] == "Q&A </div><b>x</b>"
+    assert json.loads(html.unescape(payload))["activities"]["a0"]["title"] == "Q&A </div><b>x</b>"
 
 
 def test_the_page_makes_no_outside_request(data):
@@ -105,6 +105,8 @@ def test_red_marks_p1_only(data):
 def test_an_empty_horizon_renders(data):
     empty = copy.deepcopy(data)
     empty["activities"] = []
+    empty["events"] = {}
+    empty["coverage"] = {"geb_total": 0, "geb_in_events": 0, "packs_over_cap": []}
     page = _render(empty)
     weeks = re.findall(r'<section class="week.*?</section>', page, re.DOTALL)
     assert len(weeks) == 4
@@ -207,3 +209,83 @@ def test_band_rank_follows_the_configured_bands():
     from pipeline.report.config import AUDIENCE_BANDS
     assert list(coming_up_render.BAND_RANK) == list(AUDIENCE_BANDS)
     assert list(coming_up_render.BAND_RANK.values()) == list(range(1, len(AUDIENCE_BANDS) + 1))
+
+
+
+# --- events -------------------------------------------------------------------
+
+EVENT = re.compile(r'<div class="event[^"]*" data-event="(\w+)" data-week="(\d)">.*?</div></div>', re.DOTALL)
+
+
+def _events(page):
+    return [(m.group(1), int(m.group(2)), m.group(0)) for m in EVENT.finditer(page)]
+
+
+def test_events_render_open_with_children_without_script(data):
+    static = SCRIPT.sub("", _render(data))
+    events = _events(static)
+    assert [(key, week) for key, week, _ in events] == [
+        ("eACF", 0), ("eINV", 1), ("eYE", 2), ("eYE", 3)]
+    assert all('class="event open"' in chunk for _, _, chunk in events)
+    investor_day = next(chunk for key, _, chunk in events if key == "eINV")
+    assert len(_rows(investor_day)) == 8
+
+
+def test_a_supporting_activity_never_renders_outside_an_event(data):
+    page = SCRIPT.sub("", _render(data))
+    inside = sum(len([r for r in _rows(chunk) if 'data-support="1"' in r])
+                 for _, _, chunk in _events(page))
+    everywhere = len([r for r in _rows(page) if 'data-support="1"' in r])
+    assert inside == everywhere == sum(1 for a in data["activities"] if a["support"])
+
+
+def test_continued_appears_from_the_second_week_on(data):
+    events = {(key, week): chunk for key, week, chunk in _events(_render(data))}
+    assert "continued from week 51" in events[("eYE", 3)]
+    assert "continued" not in events[("eYE", 2)]
+    assert "continued" not in events[("eINV", 1)]
+
+
+def test_figures_exclude_supporting_activities(data):
+    page = _render(data)
+    leaders = [a for a in data["activities"] if not a["support"]]
+    focus = [a for a in leaders if a["week"] == 0]
+    assert f'<div class="tile-value" data-tile="count">{len(focus)}</div>' in page
+    internal = sum(1 for a in focus if a["type"] == "Internal")
+    assert f'<span data-tile="internal">{internal}</span>' in page
+    week50 = [a for a in leaders if a["week"] == 1]
+    assert f"{len(week50)} activities · " in page
+    assert "· 1 event" in page
+
+
+def test_the_event_drawer_data_is_in_board_data(data):
+    import html
+    payload = json.loads(html.unescape(BOARD_DATA.search(_render(data)).group(1)))
+    assert sorted(payload["events"]) == ["eACF", "eINV", "eYE"]
+    assert payload["events"]["eINV"]["title"] == "Investor Day 2026"
+    assert "a0" in payload["activities"]
+
+
+def test_an_event_title_with_markup_stays_text(data):
+    hostile = copy.deepcopy(data)
+    hostile["events"]["eINV"]["title"] = "Day <b>&</b>"
+    page = _render(hostile)
+    assert "Day &lt;b&gt;&amp;&lt;/b&gt;" in page and "Day <b>&</b>" not in page
+
+
+def test_the_coverage_line_is_in_the_footer(data):
+    assert ("9 of 31 GEB/GEB-1 activities belong to an event. The rest are shown on their "
+            "own: no pack links them to anything else in this horizon.") in _render(data)
+
+
+def test_validate_catches_a_supporting_activity_without_an_event(data):
+    broken = copy.deepcopy(data)
+    support = next(a for a in broken["activities"] if a["support"])
+    support["event"] = ""
+    assert any(support["key"] in c for c in validate(broken))
+
+
+def test_validate_catches_an_unknown_event(data):
+    broken = copy.deepcopy(data)
+    broken["activities"][0]["event"] = "eNOPE"
+    assert any("eNOPE" in c for c in validate(broken))

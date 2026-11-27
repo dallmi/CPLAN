@@ -134,6 +134,31 @@
   .arrow { width: 7px; height: 7px; border-right: 1.5px solid var(--grey-3); border-top: 1.5px solid var(--grey-3); transform: rotate(45deg); margin-top: 7px; }
   .row:hover .arrow { border-color: var(--black); }
 
+  /* Events: one row per communication moment, its activities underneath */
+  .event { margin: 3px -8px 5px; border-left: 2px solid var(--grey-6); }
+  .event-head { width: 100%; display: grid; grid-template-columns: 190px minmax(0, 1fr) 76px 72px 170px 14px; gap: 14px; align-items: start; padding: 8px 8px 8px 6px; background: var(--surface); }
+  .event-head:hover, .event-head:focus-visible { background: var(--surface-alt); outline: none; }
+  .ev-who { font-size: 13px; color: var(--black); }
+  .ev-who .lvl { display: block; font-size: 11px; color: var(--grey-4); }
+  .ev-title { font-size: 13.5px; font-weight: 600; color: var(--black); }
+  .ev-caret { display: inline-block; width: 0; height: 0; border-left: 6px solid var(--grey-5); border-top: 4px solid transparent; border-bottom: 4px solid transparent; margin-right: 8px; vertical-align: 1px; transition: transform .15s; visibility: hidden; }
+  .js .ev-caret { visibility: visible; }
+  .event.open .ev-caret { transform: rotate(90deg); }
+  .ev-sub { font-size: 12px; color: var(--grey-4); }
+  .ev-children { display: none; padding: 2px 0 6px; }
+  .event.open .ev-children { display: block; }
+  .ev-children .row { margin: 0; padding-left: 22px; grid-template-columns: 168px minmax(0, 1fr) 76px 72px 170px 14px; }
+  .when { display: block; font-size: 11px; color: var(--grey-4); }
+  .when:empty { display: none; }
+  .row.support .who, .row.support .what-title { color: var(--grey-5); }
+  .flag.sup { color: var(--grey-5); border: 1px solid var(--grey-1); background: var(--white); }
+  .dr-link { color: var(--info); }
+  .dr-link:hover { text-decoration: underline; }
+  .dr-list { margin: 6px 0 0; padding: 0; list-style: none; }
+  .dr-list li { padding: 6px 0; border-top: 1px solid var(--surface); font-size: 13px; }
+  .dr-list li .muted { color: var(--grey-4); }
+  .dr-list-title { font-size: 12px; color: var(--grey-4); margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--surface); }
+
   .foot { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
   .foot h3 { font-size: 13px; font-weight: 600; margin: 0 0 4px; }
   .foot p { font-size: 12px; color: var(--grey-5); margin: 0 0 4px; max-width: 70ch; }
@@ -184,6 +209,8 @@
     .sw.focus { background: none; outline: 1px solid var(--grey-1); }
     .wk-top { display: none !important; }
     .wk-body { display: block !important; }
+    .ev-children { display: block !important; }
+    .ev-caret { display: none; }
     .week:not(.focus) { break-inside: avoid-page; }
     .week-head { grid-template-columns: 110px 1fr; padding: 10px 0 6px; }
     .day { grid-template-columns: 70px 1fr; gap: 8px; padding: 4px 0; }
@@ -266,6 +293,7 @@
       <h3>How to read this</h3>
       <p>Every entry is a plan. Nothing here confirms that an activity took place or will take place as entered.</p>
       <p>Short notice: entered less than {{ short_notice_days }} days before its date.</p>
+      <p>An event is a communication pack with at least two activities in this horizon and at least one GEB/GEB-1 activity. Supporting activities are in the same pack but name no GEB/GEB-1 member; they appear only inside their event and are not counted in the figures.</p>
     </div>
   </section>
   <div class="source">Source: communication planning system, export of {{ asof_label }}, generated {{ generated_label }}. Filter: an executive of GEB or GEB-1 level is recorded on the activity; other senior executives are not counted. Reach is the planned audience band, never measured reach.</div>
@@ -293,7 +321,9 @@
 (function () {
   "use strict";
   document.documentElement.classList.add("js");
-  var DETAIL = JSON.parse(document.getElementById("board-data").textContent);
+  var BOARD = JSON.parse(document.getElementById("board-data").textContent);
+  var DETAIL = BOARD.activities;
+  var EVENTS = BOARD.events;
   var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   // Both tables come from the renderer, so they cannot drift from the Python copy.
@@ -590,7 +620,15 @@
           <div class="day-none">Nothing entered</div>
 
 [row]
-          <button class="row" data-key="{{ key }}" data-type="{{ type_attr }}" data-pri="{{ pri }}" data-levels="{{ levels }}" data-week="{{ week }}" data-day="{{ day }}"><span class="who">{{ who }}<span class="lvl">{{ level_label }}</span></span><span class="what"><span class="what-title">{{ title }}{{ flags }}</span><br><span class="what-sub">{{ sub }}</span></span><span class="col-type">{{ type }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span class="arrow"></span></button>
+          <button class="row{{ support_class }}" data-key="{{ key }}" data-type="{{ type_attr }}" data-pri="{{ pri }}" data-levels="{{ levels }}" data-week="{{ week }}" data-day="{{ day }}" data-support="{{ support }}" data-event="{{ event }}"><span class="who"><span class="when">{{ when }}</span>{{ who }}<span class="lvl">{{ level_label }}</span></span><span class="what"><span class="what-title">{{ title }}{{ flags }}</span><br><span class="what-sub">{{ sub }}</span></span><span class="col-type">{{ type }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span class="arrow"></span></button>
+
+[event]
+          <div class="event open" data-event="{{ key }}" data-week="{{ week }}"><button class="event-head" aria-expanded="true"><span class="ev-who">{{ who }}<span class="lvl">{{ levels }}</span></span><span class="what"><span class="ev-title"><span class="ev-caret"></span>{{ title }}</span><br><span class="ev-sub">{{ sub }}</span></span><span class="col-type">{{ mix }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span class="arrow ev-open" title="Event details"></span></button><div class="ev-children">
+{{ rows }}
+          </div></div>
+
+[flag_support]
+<span class="flag sup">Supporting</span>
 
 [flag_short]
 <span class="flag short">Short notice</span>

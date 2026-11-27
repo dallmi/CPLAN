@@ -111,10 +111,12 @@ def validate(data):
     focus = [w for w in weeks if w.get("focus")]
     if len(focus) != 1 or not weeks or not weeks[0].get("focus"):
         complaints.append("exactly one focus week, the first, is expected")
-    keys = [a.get("key") for a in data.get("activities", [])]
+    activities = data.get("activities", [])
+    keys = [a.get("key") for a in activities]
     if len(keys) != len(set(keys)):
         complaints.append("activity keys are not unique")
-    for activity in data.get("activities", []):
+    events = data.get("events", {})
+    for activity in activities:
         index = activity.get("week")
         if not isinstance(index, int) or not 0 <= index < len(weeks):
             complaints.append(f"{activity.get('key')}: week {index!r} is not in the horizon")
@@ -123,6 +125,15 @@ def validate(data):
         if not week["first_day"] <= activity["day"] <= week["last_day"]:
             complaints.append(f"{activity.get('key')}: day {activity['day']} is outside "
                               f"week {week['iso_week']} ({week['first_day']}..{week['last_day']})")
+        event = activity.get("event", "")
+        if event and event not in events:
+            complaints.append(f"{activity.get('key')}: event {event} is not in the events list")
+        if activity.get("support") and not event:
+            complaints.append(f"{activity.get('key')}: a supporting activity without an event")
+    for key, event in events.items():
+        mine = [a for a in activities if a.get("event") == key]
+        if len(mine) < 2 or all(a.get("support") for a in mine):
+            complaints.append(f"{key}: an event needs two activities, one of them GEB/GEB-1")
     return complaints
 
 
@@ -133,7 +144,19 @@ def _levels(activity):
     return " ".join(sorted({p["level"] for p in activity["people"] if p["level"]}))
 
 
-def _row(activity, levels_available):
+def _importance(activity):
+    return (activity["priority"] or 9, activity["type"] != "External",
+            -BAND_RANK.get(activity["band"], 0))
+
+
+def _pri_values(pri, label):
+    return {
+        "pri_class": str(pri) if pri else "0",
+        "pri_text": esc(f"P{pri} {label}" if pri else label or "Not set"),
+    }
+
+
+def _row(activity, levels_available, in_event=False):
     pri = activity["priority"]
     sub = [activity["channel"], activity["lead_team"]]
     if activity["since"]:
@@ -141,6 +164,8 @@ def _row(activity, levels_available):
     if activity["until"]:
         sub.append(f"until {weekday_day_month(_d(activity['until']))}")
     flags = []
+    if activity.get("support"):
+        flags.append(("flag_support", {}))
     if activity["short_notice"]:
         flags.append(("flag_short", {}))
     if activity["completeness"] < 100:
@@ -149,20 +174,27 @@ def _row(activity, levels_available):
             "missing": esc_attr("Missing: " + ", ".join(
                 FIELD_LABELS.get(m, m) for m in activity["missing"])),
         }))
-    level_label = (" · ".join(sorted({p["level"] for p in activity["people"] if p["level"]}))
-                   if levels_available else "GEB/GEB-1")
+    if activity.get("support"):
+        who, level_label = "No GEB/GEB-1 recorded", ""
+    else:
+        who = ", ".join(p["name"] for p in activity["people"]) or "Not named"
+        level_label = (" · ".join(sorted({p["level"] for p in activity["people"] if p["level"]}))
+                       if levels_available else "GEB/GEB-1")
+    day = _d(activity["day"])
     return {
         "key": esc_attr(activity["key"]),
         "type": esc(activity["type"]),
         "type_attr": esc_attr(activity["type"]),
         "pri": str(pri) if pri else "",
-        "pri_class": str(pri) if pri else "0",
-        "pri_text": esc(f"P{pri} {activity['priority_label']}" if pri
-                        else activity["priority_label"] or "Not set"),
+        **_pri_values(pri, activity["priority_label"]),
         "levels": esc_attr(_levels(activity)),
         "week": str(activity["week"]),
         "day": esc_attr(activity["day"]),
-        "who": esc(", ".join(p["name"] for p in activity["people"]) or "Not named"),
+        "support": "1" if activity.get("support") else "0",
+        "event": esc_attr(activity.get("event", "")),
+        "support_class": " support" if activity.get("support") else "",
+        "when": esc(f"{WEEKDAYS[day.weekday()]} {day.day}") if in_event else "",
+        "who": esc(who),
         "level_label": esc(level_label),
         "title": esc(activity["title"]),
         "flags": flags,
@@ -171,24 +203,52 @@ def _row(activity, levels_available):
     }
 
 
-def _top_label(activity):
-    day = _d(activity["day"])
-    person = activity["people"][0]["name"] if activity["people"] else ""
-    suffix = " (P1)" if activity["priority"] == 1 else ""
-    return f"{WEEKDAYS[day.weekday()]} {day.day} · {person} · {activity['title']}{suffix}"
-
-
-def _top(items):
-    return sorted(items, key=lambda a: (a["priority"] or 9, a["type"] != "External",
-                                        -BAND_RANK.get(a["band"], 0)))[:TOP_ITEMS]
+def _event_view(key, event, items, week, weeks, earlier, levels_available):
+    """One event's row for one week: that week's activities only."""
+    leaders = [a for a in items if not a["support"]]
+    supporting = len(items) - len(leaders)
+    people = []
+    for a in leaders:
+        for p in a["people"]:
+            if p["name"] not in people:
+                people.append(p["name"])
+    shown = ", ".join(people[:2]) + (f" +{len(people) - 2}" if len(people) > 2 else "")
+    levels = sorted({p["level"] for a in leaders for p in a["people"] if p["level"]})
+    days = sorted(a["day"] for a in items)
+    first, last = _d(days[0]), _d(days[-1])
+    span = (weekday_day_month(first) if first == last
+            else f"{weekday_day_month(first)} – {weekday_day_month(last)}")
+    sub = [f"Event · {span}",
+           _plural(len(leaders), "GEB activity", "GEB activities")
+           + (f" + {supporting} supporting" if supporting else "")]
+    if event["lead_team"]:
+        sub.append(event["lead_team"])
+    if earlier:
+        sub.append(f"continued from week {weeks[week['index'] - 1]['iso_week']}")
+    types = {a["type"] for a in items}
+    top = min(items, key=_importance)
+    biggest = max(items, key=lambda a: BAND_RANK.get(a["band"], 0))
+    children = sorted(items, key=lambda a: (a["day"], a["support"], _importance(a)))
+    return {
+        "key": esc_attr(key), "week": str(week["index"]),
+        "who": esc(shown or "No GEB/GEB-1 recorded"),
+        "levels": esc(" · ".join(levels) if levels_available else "GEB/GEB-1"),
+        "title": esc(event["title"]),
+        "sub": esc(" · ".join(sub)),
+        "mix": esc("Ext + Int" if len(types) > 1 else next(iter(types))),
+        "band": esc(biggest["band"]),
+        **_pri_values(top["priority"], top["priority_label"]),
+        "rows": [_row(a, levels_available, in_event=True) for a in children],
+    }
 
 
 def _detail(activity):
     keys = ("tracking_id", "title", "description", "day", "start", "end", "since", "until",
             "week", "people", "type", "channel", "priority", "priority_label", "band",
             "target_audience", "lead", "lead_team", "divisions", "region", "country",
-            "campaign", "pack", "lead_time_days", "short_notice", "completeness", "missing")
-    return {k: activity[k] for k in keys}
+            "campaign", "pack", "lead_time_days", "short_notice", "completeness", "missing",
+            "support", "event")
+    return {k: activity.get(k) for k in keys}
 
 
 def build_view(data):
@@ -196,17 +256,23 @@ def build_view(data):
     export = _d(data["export_date"])
     weeks = data["weeks"]
     activities = data["activities"]
+    events = data.get("events", {})
     levels_available = bool(data["levels_available"])
     phrase = focus_phrase(weeks[0], generated)
+    # Every figure counts GEB/GEB-1 activities; supporting ones are context.
+    leaders = [a for a in activities if not a.get("support")]
     by_week = {w["index"]: [a for a in activities if a["week"] == w["index"]] for w in weeks}
+    leaders_by_week = {i: [a for a in items if not a.get("support")]
+                       for i, items in by_week.items()}
 
-    focus = by_week[weeks[0]["index"]]
+    focus = leaders_by_week[weeks[0]["index"]]
     internal = sum(1 for a in focus if a["type"] == "Internal")
     p1 = sum(1 for a in focus if a["priority"] == 1)
     tiles = [
         ("tile_count", {"label": esc("Activities in the rest of this week"
-                                     if weeks[0]["partial"] else f"Activities {phrase}"), "value": str(len(focus)),
-                        "sub": esc(f"{_plural(len(activities), 'activity', 'activities')} "
+                                     if weeks[0]["partial"] else f"Activities {phrase}"),
+                        "value": str(len(focus)),
+                        "sub": esc(f"{_plural(len(leaders), 'activity', 'activities')} "
                                    "across all four weeks")}),
         ("tile_split", {"internal": str(internal), "external": str(len(focus) - internal)}),
         ("tile_p1", {"value": str(p1), "zero": "" if p1 else " zero"}),
@@ -216,7 +282,7 @@ def build_view(data):
 
     per_day = {}
     p1_days = set()
-    for a in activities:
+    for a in leaders:
         per_day[a["day"]] = per_day.get(a["day"], 0) + 1
         if a["priority"] == 1:
             p1_days.add(a["day"])
@@ -242,7 +308,7 @@ def build_view(data):
                           "initial": WEEKDAYS[offset][0], "number": str(day.day)})
         strip.append({
             "focus": " focus" if week["focus"] else "", "iso_week": str(week["iso_week"]),
-            "count": esc(_plural(len(by_week[week["index"]]), "activity", "activities")),
+            "count": esc(_plural(len(leaders_by_week[week["index"]]), "activity", "activities")),
             "phrase": esc(f" · {phrase}") if week["focus"] else "",
             "days": days, "dates": dates,
         })
@@ -250,38 +316,69 @@ def build_view(data):
     week_views = []
     for week in weeks:
         items = by_week[week["index"]]
-        ext = sum(1 for a in items if a["type"] == "External")
-        wp1 = sum(1 for a in items if a["priority"] == 1)
+        mine = leaders_by_week[week["index"]]
+        ext = sum(1 for a in mine if a["type"] == "External")
+        wp1 = sum(1 for a in mine if a["priority"] == 1)
+        # Entries: single activities, and one per event, on the day of the
+        # event's first activity in this week.
+        entries = [{"kind": "row", "day": a["day"], "rank": _importance(a), "activity": a,
+                    "label": _top_label_row(a)}
+                   for a in items if not a.get("event")]
+        week_events = []
+        for a in items:
+            if a.get("event") and a["event"] not in week_events:
+                week_events.append(a["event"])
+        for key in week_events:
+            members = [a for a in items if a["event"] == key]
+            best = min(members, key=_importance)
+            first_day = min(a["day"] for a in members)
+            earlier = any(a["event"] == key and a["week"] < week["index"] for a in activities)
+            entries.append({
+                "kind": "event", "day": first_day, "rank": _importance(best),
+                "view": _event_view(key, events[key], members, week, weeks, earlier,
+                                    levels_available),
+                "label": _top_label_event(first_day, events[key]["title"], best)})
         first, last = _d(week["first_day"]), _d(week["last_day"])
         day_views = []
         for ordinal in range(first.toordinal(), last.toordinal() + 1):
             day = date.fromordinal(ordinal)
-            day_items = [a for a in items if a["day"] == day.isoformat()]
-            if not day_items and not (week["focus"] and day.weekday() < 5):
+            day_entries = sorted((e for e in entries if e["day"] == day.isoformat()),
+                                 key=lambda e: e["rank"])
+            if not day_entries and not (week["focus"] and day.weekday() < 5):
                 continue
             day_views.append({
                 "day": day.isoformat(), "weekday": WEEKDAYS[day.weekday()],
                 "date": day_month(day),
-                "rows": [_row(a, levels_available) for a in day_items],
+                "entries": [("row", _row(e["activity"], levels_available)) if e["kind"] == "row"
+                            else ("event", e["view"]) for e in day_entries],
             })
         # A partial focus week says so in its tag; the dates stay bare.
         dates = f"{weekday_day_month(first)} – {weekday_day_month(last)}"
+        summary = (f"{_plural(len(mine), 'activity', 'activities')} · "
+                   f"{len(mine) - ext} internal · {ext} external"
+                   + (f" · {_plural(len(week_events), 'event', 'events')}" if week_events else ""))
         week_views.append({
             "index": str(week["index"]), "iso_week": str(week["iso_week"]),
             "focus": " focus" if week["focus"] else "",
             "tag": esc(phrase[:1].upper() + phrase[1:]) if week["focus"] else "",
             "dates": esc(dates),
-            "summary": esc(f"{_plural(len(items), 'activity', 'activities')} · "
-                           f"{len(items) - ext} internal · {ext} external")
-            if items else "Nothing entered yet",
+            "summary": esc(summary) if items else "Nothing entered yet",
             "p1_text": esc(f" · {wp1} share price sensitive") if wp1 else "",
-            "top": [esc(_top_label(a)) for a in _top(items)],
+            "top": [esc(e["label"]) for e in sorted(entries, key=lambda e: e["rank"])[:TOP_ITEMS]],
             "days": day_views if items else [],
             "empty": not items,
         })
 
-    gaps = sum(1 for a in activities if a["completeness"] < 100)
+    gaps = sum(1 for a in leaders if a["completeness"] < 100)
     footer = []
+    coverage = data.get("coverage")
+    if coverage:
+        footer.append(f"{coverage['geb_in_events']} of {coverage['geb_total']} GEB/GEB-1 "
+                      "activities belong to an event. The rest are shown on their own: no pack "
+                      "links them to anything else in this horizon.")
+        for title, count in coverage.get("packs_over_cap", []):
+            footer.append(f"Not grouped, too large for one row: {title} "
+                          f"({count} activities in this horizon).")
     if data["hidden_excluded"]:
         # The count is taken on load, across every file, date and activity --
         # before the leadership filter and the horizon. Stating it as a fact
@@ -314,8 +411,9 @@ def build_view(data):
                 f"{'has' if gaps == 1 else 'have'} incomplete planning data (marked "
                 "“Data %”). Details are thinner there, not the activity less important."
                 if gaps else "Every activity in this view has complete planning data."),
-            "detail_json": esc(json.dumps({a["key"]: _detail(a) for a in activities},
-                                          ensure_ascii=False, sort_keys=True)),
+            "detail_json": esc(json.dumps(
+                {"activities": {a["key"]: _detail(a) for a in activities}, "events": events},
+                ensure_ascii=False, sort_keys=True)),
             "meta_json": esc(json.dumps({"band_rank": BAND_RANK, "field_labels": FIELD_LABELS},
                                         ensure_ascii=False, sort_keys=True)),
             "short_notice_days": str(SHORT_NOTICE_DAYS),
@@ -328,11 +426,40 @@ def build_view(data):
     }
 
 
+def _top_label_row(activity):
+    day = _d(activity["day"])
+    person = activity["people"][0]["name"] if activity["people"] else ""
+    suffix = " (P1)" if activity["priority"] == 1 else ""
+    return f"{WEEKDAYS[day.weekday()]} {day.day} · {person} · {activity['title']}{suffix}"
+
+
+def _top_label_event(first_day, title, best):
+    day = _d(first_day)
+    suffix = ", P1" if best["priority"] == 1 else ""
+    return f"{WEEKDAYS[day.weekday()]} {day.day} · {title} (event{suffix})"
+
+
 # ---------------------------------------------------------------------------
 # Rendering: joins rows into their parents, substitutes, nothing else
 # ---------------------------------------------------------------------------
 def _one(rows, name, values):
     return render_rows(rows, name, [values])
+
+
+def _render_row(rows, row):
+    return _one(rows, "row", {
+        **{k: v for k, v in row.items() if k != "flags"},
+        "flags": "".join(_one(rows, name, values) for name, values in row["flags"]),
+    })
+
+
+def _render_entry(rows, kind, values):
+    if kind == "row":
+        return _render_row(rows, values)
+    return _one(rows, "event", {
+        **{k: v for k, v in values.items() if k != "rows"},
+        "rows": "\n".join(_render_row(rows, r) for r in values["rows"]),
+    })
 
 
 def render(view, *, template_path=None):
@@ -353,10 +480,9 @@ def render(view, *, template_path=None):
         else:
             days = "\n".join(_one(rows, "day", {
                 "day": d["day"], "weekday": d["weekday"], "date": d["date"],
-                "rows": "\n".join(_one(rows, "row", {
-                    **{k: v for k, v in r.items() if k != "flags"},
-                    "flags": "".join(_one(rows, name, values) for name, values in r["flags"]),
-                }) for r in d["rows"]) or _one(rows, "day_none", {}),
+                "rows": "\n".join(_render_entry(rows, kind, values)
+                                  for kind, values in d["entries"])
+                or _one(rows, "day_none", {}),
             }) for d in week["days"])
         rendered_weeks.append(_one(rows, "week", {
             "index": week["index"], "iso_week": week["iso_week"], "focus": week["focus"],
