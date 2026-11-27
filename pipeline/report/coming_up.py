@@ -46,7 +46,8 @@ MAX_EVENT_ACTIVITIES = 25
 # year-long digest, one executive's standalone items), not a communication
 # moment. Its activities stay single rows, tagged with the pack. A pack with no
 # known span is still treated as a moment: without dates there is nothing to
-# measure, and the page behaves as it did before the rule (2026-11-27).
+# measure, and the page behaves as it did before the rule (2026-11-27). A pack
+# the list carries with no end date is open-ended and so a series (2026-11-27).
 SERIES_AFTER_DAYS = 56
 
 
@@ -193,6 +194,8 @@ def _pack_details(scope):
         if key:
             start, end = _day(pack.get("start_date")), _day(pack.get("end_date"))
             details[key] = {"span_days": (end - start).days if start and end else None,
+                            # An open-ended pack (no end date) is a series too.
+                            "end_missing": end is None,
                             "title": _text(pack.get("pack_name")),
                             "lead": _text(pack.get("lead")),
                             "lead_team": _text(pack.get("lead_team")),
@@ -237,7 +240,8 @@ def build_data(scope, horizon, generated, export_date):
         return (details.get(pack, {}).get("title") or names.get(pack) or pack)
 
     series = {p for p in members
-              if (details.get(p, {}).get("span_days") or 0) > SERIES_AFTER_DAYS}
+              if p in details and (details[p]["end_missing"]
+                                   or (details[p]["span_days"] or 0) > SERIES_AFTER_DAYS)}
     events = {p for p, n in members.items()
               if leadership[p] and p not in series and 2 <= n <= MAX_EVENT_ACTIVITIES}
     # Two pack ids can sanitise to the same key ("CP/1", "CP 1"); a suffix
@@ -341,8 +345,9 @@ def build_data(scope, horizon, generated, export_date):
                      # Series that touch the leadership plan, with their span:
                      # what the refresh log names, so the 8-week rule can be
                      # checked against real packs.
-                     "series": sorted([title_of(p), details[p]["span_days"]]
-                                      for p in series if leadership.get(p)),
+                     "series": sorted(([title_of(p), details[p]["span_days"]]
+                                       for p in series if leadership.get(p)),
+                                      key=lambda s: (s[0], s[1] is not None, s[1] or 0)),
                      # Events drawn without a measurable span: the "no dates
                      # means moment" rule, made visible in the log.
                      "undated_events": sorted(title_of(p) for p in events

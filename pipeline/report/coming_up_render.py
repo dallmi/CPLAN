@@ -409,7 +409,8 @@ def build_view(data):
                       "activities belong to an event. The rest are shown on their own: they are "
                       "not part of an event in this horizon.")
         for title, days in coverage.get("series", []):
-            footer.append(f"Not grouped, a series running {days} days: {title}.")
+            span = "with no end date" if days is None else f"running {days} days"
+            footer.append(f"Not grouped, a series {span}: {title}.")
         for title, count in coverage.get("packs_over_cap", []):
             footer.append(f"Not grouped, too large for one row: {title} "
                           f"({count} activities in this horizon).")

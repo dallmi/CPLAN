@@ -178,3 +178,15 @@ def test_the_log_names_events_without_a_known_span(csv_dir, tmp_path, capsys):
     out = capsys.readouterr().out
     # No pack list here: the fixture's one event has no dates to measure.
     assert "event without a known pack span: Pack one" in out
+
+
+def test_the_log_names_a_series_without_an_end_date(tmp_path, capsys, monkeypatch):
+    from tests import report_fixtures
+    rows = [dict(r) for r in report_fixtures.PACK_ROWS]
+    for row in rows:
+        row["End date/time"] = ""
+    monkeypatch.setattr(report_fixtures, "PACK_ROWS", rows)
+    write_activity_csvs(tmp_path / "csv")
+    report_fixtures.write_pack_csv(tmp_path / "csv")
+    build(today=FRIDAY, input_dir=tmp_path / "csv", out=tmp_path / OUTPUT_NAME)
+    assert "series, not grouped (pack has no end date): Pack one" in capsys.readouterr().out

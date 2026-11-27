@@ -137,7 +137,8 @@ def build(today=None, input_dir=None, geb_members=None, out=None):
     for title in coverage.get("undated_events", []):
         log(f"  event without a known pack span: {title}")
     for title, days in coverage.get("series", []):
-        log(f"  series, not grouped (pack runs {days} days): {title}")
+        span = "pack has no end date" if days is None else f"pack runs {days} days"
+        log(f"  series, not grouped ({span}): {title}")
     for title, count in coverage["packs_over_cap"]:
         log(f"  pack not grouped ({count} activities in the horizon, "
             f"cap {coming_up.MAX_EVENT_ACTIVITIES}): {title}")

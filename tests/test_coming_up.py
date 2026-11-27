@@ -470,3 +470,22 @@ def test_events_without_a_known_span_are_listed(tmp_path, monkeypatch):
 
 def test_the_series_threshold_is_whole_weeks():
     assert coming_up.SERIES_AFTER_DAYS % 7 == 0
+
+
+def test_a_pack_without_an_end_date_is_a_series(tmp_path, monkeypatch):
+    _short_packs(monkeypatch, start="2025-03-01", end="")
+    scope, horizon = _scope(tmp_path, with_packs=True)
+    data = build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)
+    ada = next(a for a in data["activities"] if a["title"] == "With a GEB/GEB-1 person")
+    assert ada["series"] == "Pack one" and ada["event"] == ""
+    assert ["Pack one", None] in data["coverage"]["series"]
+
+
+def test_two_series_with_one_title_and_one_open_end_do_not_crash(tmp_path, monkeypatch):
+    rows = [dict(r) for r in report_fixtures.PACK_ROWS]
+    twin = dict(rows[0], **{"LTID": "CP-300", "Title": "Pack one", "End date/time": ""})
+    monkeypatch.setattr(report_fixtures, "PACK_ROWS", rows + [twin])
+    _extra_rows(monkeypatch, _pack_row(170, "IC-0170", "Twin", "2025-03-18", "CP-300"))
+    scope, horizon = _scope(tmp_path, with_packs=True)
+    series = build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)["coverage"]["series"]
+    assert ["Pack one", None] in series and ["Pack one", 347] in series
