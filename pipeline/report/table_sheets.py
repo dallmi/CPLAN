@@ -100,6 +100,10 @@ def build_executive_summary(wb, scope, config):
         geb = int((frame["executives_geb"] != "").sum()) if len(frame) else 0
         _write_share_row(ws, row, total_row, "With GEB involvement", geb, sub=True)
         row += 1
+        if "executives_bod" in frame.columns:
+            bod = int((frame["executives_bod"] != "").sum()) if len(frame) else 0
+            _write_share_row(ws, row, total_row, "With BoD involvement", bod, sub=True)
+            row += 1
     large = int(frame["audience_band"].isin(LARGE_AUDIENCE_BANDS).sum()) if len(frame) else 0
     _write_share_row(ws, row, total_row, "Large audience (top two bands)", large,
                      sub=False)

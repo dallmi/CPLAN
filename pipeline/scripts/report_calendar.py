@@ -29,7 +29,7 @@ if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
 from pipeline.report.calendar_sheet import build_calendar          # noqa: E402
-from pipeline.report.config import EXECUTIVES_SPLIT, ReportConfig   # noqa: E402
+from pipeline.report.config import ReportConfig, split_fields      # noqa: E402
 from pipeline.report.data import build_scope                       # noqa: E402
 from pipeline.report import membership                             # noqa: E402
 from pipeline.report import packs as packs_module                  # noqa: E402
@@ -246,7 +246,7 @@ def resolve_scope(args, config, unbounded_by_design=False):
         fields = []
         for field in config.breakdown_fields:
             if field == "executives":
-                fields.extend(EXECUTIVES_SPLIT)
+                fields.extend(split_fields(members))
             else:
                 fields.append(field)
         config = replace(config, breakdown_fields=tuple(fields))

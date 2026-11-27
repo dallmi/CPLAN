@@ -11,6 +11,7 @@ from datetime import date
 
 import pandas as pd
 
+from pipeline.report.membership import BOARD, GEB
 from pipeline.report import derive, regions
 from pipeline.report import packs as packs_module
 from pipeline.report.config import BAND_UNKNOWN
@@ -358,9 +359,18 @@ def build_scope(load, config, membership=None, pack_load=None):
             for bod_geb, bod_geb_email in zip(
                 _column(frame, "bod_geb"), _column(frame, "bod_geb_email"))
         ]
+        # BoD only when the list names a board member: without that column a
+        # run reads exactly as it did before the level column existed.
+        if membership.has_board:
+            frame["executives_bod"] = [
+                PERSON_SEPARATOR.join(
+                    name for name, email in people
+                    if membership.level_of(name, email) == BOARD)
+                for people in pairs
+            ]
         frame["executives_geb"] = [
             PERSON_SEPARATOR.join(
-                name for name, email in people if membership.is_member(name, email))
+                name for name, email in people if membership.level_of(name, email) == GEB)
             for people in pairs
         ]
         frame["executives_geb1"] = [

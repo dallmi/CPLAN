@@ -43,6 +43,18 @@ EXECUTIVES_CHOICES = frozenset({"any", "with", "without"})
 # silently mislabel a header rather than crash.
 EXECUTIVES_SPLIT = ("executives_geb", "executives_geb1")
 
+# The third column, present only when the list names someone as BoD. The source
+# field carries the Board of Directors too; without this column a Chairman
+# would land in GEB-1 by elimination. Named once, read by every consumer.
+EXECUTIVES_BOD = "executives_bod"
+
+
+def split_fields(membership):
+    """The columns a list splits the leadership field into, board first."""
+    if membership is not None and membership.has_board:
+        return (EXECUTIVES_BOD,) + EXECUTIVES_SPLIT
+    return EXECUTIVES_SPLIT
+
 # Reader-facing names for the fields a breakdown or crosstab can group by.
 # `calendar_sheet` uses this for its block titles ("BY <TITLE>") and
 # `ReportConfig.describe()` uses it for the Executive Summary's "Breakdown
@@ -56,6 +68,7 @@ FIELD_TITLES = {
     "executives": "GEB/GEB-1",
     # Present only when a membership list splits the field; the combined
     # title above is what a run without the list still shows.
+    "executives_bod": "BoD",
     "executives_geb": "GEB",
     "executives_geb1": "GEB-1",
 }

@@ -25,7 +25,8 @@ from openpyxl.formatting.rule import DataBarRule
 from openpyxl.utils import get_column_letter
 
 from pipeline.report import regions, style
-from pipeline.report.config import AUDIENCE_BAND_ORDER, EXECUTIVES_SPLIT, FIELD_TITLES
+from pipeline.report.config import (
+    AUDIENCE_BAND_ORDER, EXECUTIVES_BOD, EXECUTIVES_SPLIT, FIELD_TITLES)
 from pipeline.report.derive import priority_rank, split_multi, split_semicolon
 
 SHEET_NAME = "Calendar"
@@ -71,14 +72,14 @@ def _sort_key(field, name):
 # People fields split on the semicolon only: a display name contains a comma
 # ("Last, First"), so the generic splitter would turn one person into two rows.
 PEOPLE_FIELDS = frozenset({
-    "executives", "senior_executives", "executives_geb", "executives_geb1"})
+    "executives", "senior_executives", EXECUTIVES_BOD, "executives_geb", "executives_geb1"})
 
 # The two fields a membership list derives from `executives`, and only those:
 # see the breakdown-fields loop in `build_calendar` for why they skip the
 # generic "Not specified" catch-all that every other breakdown field gets.
 # Sourced from `config.EXECUTIVES_SPLIT` rather than named again here, so this
 # set and `report_calendar.py`'s swap cannot silently drift apart.
-SPLIT_FIELDS = frozenset(EXECUTIVES_SPLIT)
+SPLIT_FIELDS = frozenset(EXECUTIVES_SPLIT + (EXECUTIVES_BOD,))
 
 # Breakdown fields that name exactly one value per activity, and so PARTITION
 # the portfolio -- their rows genuinely sum to the total, the way the audience

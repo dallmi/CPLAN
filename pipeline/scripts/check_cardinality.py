@@ -48,7 +48,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from pipeline.report import agent_pack, membership  # noqa: E402
-from pipeline.report.config import EXECUTIVES_SPLIT  # noqa: E402
+from pipeline.report.config import split_fields  # noqa: E402
 from pipeline.report.calendar_sheet import _split_for  # noqa: E402
 from pipeline.report.data import build_scope  # noqa: E402
 from pipeline.scripts.process_cplan import (  # noqa: E402
@@ -70,7 +70,7 @@ CANDIDATES = (
     "business_division", "business_area", "region_group", "country",
     "channel", "priority", "lead_team", "partner_team", "lead",
     "target_audience", "audience_band", "campaign", "source_type",
-    "executives", "executives_geb", "executives_geb1",
+    "executives", "executives_bod", "executives_geb", "executives_geb1",
 )
 
 
@@ -193,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
         log(f"GEB list: {len(members)} members from {members_path.name}")
         config = replace(config, breakdown_fields=tuple(
             field for name in config.breakdown_fields
-            for field in (EXECUTIVES_SPLIT if name == "executives" else (name,))))
+            for field in (split_fields(members) if name == "executives" else (name,))))
     else:
         log("No GEB member list found, so the leadership field is not split")
 

@@ -708,3 +708,36 @@ def test_missing_fields_agree_with_completeness():
 def test_missing_fields_names_a_blank_description():
     scope = build_scope(_load(_row(activity_description="")), _config())
     assert scope.frame.iloc[0]["missing_fields"] == ("activity_description",)
+
+
+def _levelled_members(**levels):
+    from pipeline.report.membership import Entry, Membership, normalise_name
+    return Membership(entries=tuple(
+        Entry(email="", name=normalise_name(n), level=lvl) for n, lvl in levels.items()))
+
+
+def test_bod_members_get_their_own_column_and_leave_geb1():
+    members = _levelled_members(**{"Chair, Cara": "BoD", "Member, Gil": "GEB"})
+    scope = build_scope(_load(_row(bod_geb="Chair, Cara; Member, Gil; Other, Oli")),
+                        _config(), members)
+    row = scope.frame.iloc[0]
+    assert row["executives_bod"] == "Cara Chair"
+    assert row["executives_geb"] == "Gil Member"
+    assert row["executives_geb1"] == "Oli Other"
+
+
+def test_the_three_split_columns_partition_the_field():
+    members = _levelled_members(**{"Chair, Cara": "BoD", "Member, Gil": "GEB"})
+    scope = build_scope(_load(_row(bod_geb="Chair, Cara; Member, Gil; Other, Oli"),
+                              _row(tracking_id="IC-0002", bod_geb="Other, Oli")),
+                        _config(), members)
+    for _, row in scope.frame.iterrows():
+        parts = [p for c in ("executives_bod", "executives_geb", "executives_geb1")
+                 for p in row[c].split("; ") if p]
+        assert sorted(parts) == sorted(p for p in row["executives"].split("; ") if p)
+
+
+def test_no_bod_column_without_a_bod_entry():
+    members = _levelled_members(**{"Member, Gil": "GEB"})
+    scope = build_scope(_load(_row(bod_geb="Member, Gil")), _config(), members)
+    assert "executives_bod" not in scope.frame.columns

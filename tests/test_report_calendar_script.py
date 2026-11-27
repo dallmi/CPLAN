@@ -425,3 +425,37 @@ def test_the_unmatched_count_is_logged_as_a_warning(tmp_path, capsys):
     assert code == 0
     log = capsys.readouterr().out
     assert "WARNING: 1 of 2 GEB list entries matched nothing in scope" in log
+
+
+def test_a_bod_row_in_the_list_adds_a_bod_block_and_summary_line(tmp_path):
+    write_activity_csvs(tmp_path / "input")
+    members = tmp_path / "geb-members.csv"
+    # The fixture's one GEB/GEB-1 person is "Example, Ada".
+    members.write_text('email,name,level\n,"Example, Ada",BoD\n', encoding="utf-8")
+    out = tmp_path / "report.xlsx"
+    assert report_calendar.main([
+        "--input-dir", str(tmp_path / "input"), "--all",
+        "--geb-members", str(members), "--out", str(out)]) == 0
+    wb = load_workbook(out)
+    labels = [wb["Calendar"].cell(row=r, column=1).value for r in range(1, wb["Calendar"].max_row + 1)]
+    assert labels.index("BY BoD — multiple values possible") < labels.index("BY GEB — multiple values possible")
+    # The share rides in the label as a formula, so the text sits inside it.
+    summary = [c.value for row in wb["Executive Summary"].iter_rows() for c in row
+               if isinstance(c.value, str)]
+    assert any("With BoD involvement" in v for v in summary)
+
+
+def test_a_level_column_without_bod_changes_nothing(tmp_path):
+    write_activity_csvs(tmp_path / "input")
+    plain, levelled = tmp_path / "plain.csv", tmp_path / "levelled.csv"
+    plain.write_text('email,name\n,"Example, Ada"\n', encoding="utf-8")
+    levelled.write_text('email,name,level\n,"Example, Ada",GEB\n', encoding="utf-8")
+    books = []
+    for members in (plain, levelled):
+        out = tmp_path / f"{members.stem}.xlsx"
+        assert report_calendar.main([
+            "--input-dir", str(tmp_path / "input"), "--all",
+            "--geb-members", str(members), "--out", str(out)]) == 0
+        wb = load_workbook(out)
+        books.append([[c.value for c in row] for ws in wb.worksheets for row in ws.iter_rows()])
+    assert books[0] == books[1]

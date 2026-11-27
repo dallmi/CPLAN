@@ -611,3 +611,35 @@ def test_the_all_empty_case_still_renders_both_blocks_at_zero():
     assert "BY GEB-1 — multiple values possible" in labels
     assert _week_total(ws, labels["BY GEB — multiple values possible"]) == 0
     assert _week_total(ws, labels["BY GEB-1 — multiple values possible"]) == 0
+
+
+def test_a_bod_entry_adds_a_bod_block_above_geb():
+    import pandas as pd
+
+    from pipeline.report.data import build_scope
+    from pipeline.report.membership import Entry, Membership, normalise_name
+    from pipeline.scripts.process_cplan import ActivityLoad
+
+    members = Membership(entries=(
+        Entry(email="", name=normalise_name("Chair, Cara"), level="BoD"),
+        Entry(email="", name=normalise_name("Member, One"))))
+    sources = ["Chair, Cara", "Member, One", "Other, Two"]
+    frame = pd.DataFrame({
+        "tracking_id": [f"IC-{i:04d}" for i in range(3)],
+        "activity_name": [f"A{i}" for i in range(3)],
+        "start_date": [pd.Timestamp("2025-03-05")] * 3,
+        "bod_geb": sources, "bod_geb_email": [""] * 3,
+    })
+    config = ReportConfig(date_from=date(2025, 1, 1), date_to=date(2025, 12, 31),
+                          breakdown_fields=("executives_bod", "executives_geb", "executives_geb1"))
+    scope = build_scope(ActivityLoad(frame, {}, {}), config, members)
+    wb = Workbook()
+    wb.remove(wb.active)
+    build_calendar(wb, scope, config)
+    ws = wb["Calendar"]
+    labels = _labels(ws)
+    bod = labels["BY BoD — multiple values possible"]
+    geb = labels["BY GEB — multiple values possible"]
+    assert bod < geb
+    assert "Cara Chair" in _member_names_under(ws, bod)
+    assert "Cara Chair" not in _member_names_under(ws, labels["BY GEB-1 — multiple values possible"])
