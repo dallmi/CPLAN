@@ -346,3 +346,52 @@ def test_the_event_details_control_is_its_own_button(data):
         assert '<button class="ev-open"' in chunk
         head = re.search(r'<button class="event-head".*?</button>', chunk, re.DOTALL).group(0)
         assert "ev-open" not in head
+
+
+# --- board level and executive filter -----------------------------------------
+
+def test_the_bod_chip_appears_only_with_board_data(data):
+    assert 'data-group="lvl" data-value="BoD"' in _render(data)
+    plain = copy.deepcopy(data)
+    plain["levels"] = ["GEB", "GEB-1"]
+    page = _render(plain)
+    assert 'data-value="BoD"' not in page and 'data-group="lvl" data-value="GEB"' in page
+
+
+def test_the_executive_dropdown_lists_every_executive_with_counts(data):
+    page = _render(data)
+    options = re.findall(r'<option value="([^"]*)">([^<]*)</option>', page)
+    assert options[0] == ("", "All executives")
+    assert options[1] == ("Chairman", "Chairman · BoD (1)")
+    assert options[2] == ("Group CEO", "Group CEO · GEB (7)")
+    assert len(options) == 1 + len(data["executives"])
+
+
+def test_rows_carry_their_people(data):
+    import html
+    page = _render(data)
+    row = next(r for r in _rows(page) if "Year-end leadership video" in r)
+    people = json.loads(html.unescape(re.search(r'data-people="([^"]*)"', row).group(1)))
+    assert people == ["Chairman", "Group CEO"]
+
+
+def test_a_name_with_quotes_stays_inert(data):
+    import html
+    odd = 'Quote "Q" <i>x</i> | Bar'
+    hostile = copy.deepcopy(data)
+    hostile["activities"][0]["people"] = [{"name": odd, "level": "GEB"}]
+    hostile["executives"] = [{"name": odd, "level": "GEB", "count": 1}] + hostile["executives"]
+    page = _render(hostile)
+    assert "<i>x</i>" not in page
+    attr = re.search(r'data-key="a0"[^>]*data-people="([^"]*)"', page).group(1)
+    assert json.loads(html.unescape(attr)) == [odd]
+    assert f'<option value="{html.escape(odd, quote=True)}">' in page
+
+
+def test_without_levels_the_dropdown_shows_names_only(data):
+    plain = copy.deepcopy(data)
+    plain["levels_available"], plain["levels"] = False, []
+    for e in plain["executives"]:
+        e["level"] = ""
+    page = _render(plain)
+    assert '<option value="Group CEO">Group CEO (7)</option>' in page

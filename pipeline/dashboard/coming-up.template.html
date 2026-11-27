@@ -75,6 +75,8 @@
   .chip.on { background: var(--grey-6); border-color: var(--grey-6); color: var(--white); }
   .chip .n { color: var(--grey-3); margin-left: 4px; }
   .chip.on .n { color: var(--grey-2); }
+  .exec { font-family: inherit; font-size: 12.5px; padding: 4px 6px; border: 1px solid var(--grey-1); border-radius: 2px; background: var(--white); color: var(--grey-6); max-width: 260px; }
+  .exec:focus { outline: 2px solid var(--black); outline-offset: -1px; }
   .actions { margin-left: auto; display: flex; gap: 6px; }
   .btn { font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--grey-1); border-radius: 2px; color: var(--grey-6); }
   .btn:hover { background: var(--surface); }
@@ -271,6 +273,7 @@
     <div class="group" id="g-type"><span class="group-label">Type</span><button class="chip" data-group="type" data-value="Internal" aria-pressed="false">Internal<span class="n"></span></button><button class="chip" data-group="type" data-value="External" aria-pressed="false">External<span class="n"></span></button></div>
     <div class="group" id="g-pri"><span class="group-label">Priority</span><button class="chip" data-group="pri" data-value="1" aria-pressed="false" title="Share price sensitive">P1<span class="n"></span></button><button class="chip" data-group="pri" data-value="2" aria-pressed="false" title="Business gap critical">P2<span class="n"></span></button><button class="chip" data-group="pri" data-value="3" aria-pressed="false" title="Standard">P3<span class="n"></span></button><button class="chip" data-group="pri" data-value="4" aria-pressed="false" title="Deprioritised">P4<span class="n"></span></button></div>
 {{ level_group }}
+{{ exec_group }}
     <button class="reset" id="reset" hidden>Reset filters</button>
     <div class="actions">
       <button class="btn" id="expand">Expand all weeks</button>
@@ -355,13 +358,20 @@
 
   // `shut` / `evShut`: a week or event the reader folded while a search had
   // opened it. Search reopens it only on the next change of the search text.
-  var state = { q: "", type: {}, pri: {}, lvl: {}, open: {}, autoOpen: {}, shut: {}, ev: {}, evAuto: {}, evShut: {}, printing: false };
+  var state = { person: "", q: "", type: {}, pri: {}, lvl: {}, open: {}, autoOpen: {}, shut: {}, ev: {}, evAuto: {}, evShut: {}, printing: false };
   weeks.forEach(function (w) { state.open[w.dataset.week] = w.classList.contains("focus"); });
 
   function selected(group) { return Object.keys(state[group]).filter(function (v) { return state[group][v]; }); }
-  function filtersActive() { return !!state.q || ["type", "pri", "lvl"].some(function (g) { return selected(g).length > 0; }); }
+  function filtersActive() { return !!state.q || !!state.person || ["type", "pri", "lvl"].some(function (g) { return selected(g).length > 0; }); }
+  var people = {};
+  function peopleOf(row) {
+    var k = row.dataset.key;
+    if (!people[k]) people[k] = JSON.parse(row.dataset.people || "[]");
+    return people[k];
+  }
   function passes(row, except) {
     var k = row.dataset.key;
+    if (state.person && except !== "person" && peopleOf(row).indexOf(state.person) < 0) return false;
     if (state.q && !state.q.toLowerCase().split(/\s+/).filter(Boolean).every(function (t) { return hay[k].indexOf(t) >= 0; })) return false;
     var tests = {
       type: function (v) { return row.dataset.type === v; },
@@ -501,6 +511,7 @@
     $("expand").textContent = allOpen ? "Collapse to the focus week" : "Expand all weeks";
     var parts = [];
     if (state.q) parts.push('search "' + state.q + '"');
+    if (state.person) parts.push("executive " + state.person);
     ["type", "pri", "lvl"].forEach(function (g) { var s = selected(g); if (s.length) parts.push(s.map(function (v) { return g === "pri" ? "P" + v : v; }).join(", ")); });
     $("print-filters").textContent = parts.length ? "Filtered: " + parts.join("; ") + ". Not every activity in the horizon is shown." : "Unfiltered: every GEB/GEB-1 activity in the horizon.";
   }
@@ -642,7 +653,13 @@
   all(".chip").forEach(function (c) { c.onclick = function () { var g = c.dataset.group, v = c.dataset.value; state[g][v] = !state[g][v]; apply(); }; });
   var q = $("q"), timer;
   q.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { state.q = q.value.trim(); state.shut = {}; state.evShut = {}; apply(); }, 120); });
-  $("reset").onclick = function () { state.q = ""; q.value = ""; state.type = {}; state.pri = {}; state.lvl = {}; apply(); };
+  var execSelect = $("exec");
+  if (execSelect) execSelect.addEventListener("change", function () { state.person = execSelect.value; apply(); });
+  $("reset").onclick = function () {
+    state.q = ""; q.value = ""; state.type = {}; state.pri = {}; state.lvl = {};
+    state.person = ""; if (execSelect) execSelect.value = "";
+    apply();
+  };
   $("expand").onclick = function () {
     var allOpen = weeks.every(function (w) { return w.classList.contains("open"); });
     weeks.forEach(function (w) { state.open[w.dataset.week] = allOpen ? w.classList.contains("focus") : true; });
@@ -698,7 +715,16 @@
 <span class="{{ weekend }}">{{ initial }}<br>{{ number }}</span>
 
 [level_group]
-    <div class="group" id="g-lvl"><span class="group-label">Level</span><button class="chip" data-group="lvl" data-value="GEB" aria-pressed="false">GEB<span class="n"></span></button><button class="chip" data-group="lvl" data-value="GEB-1" aria-pressed="false">GEB-1<span class="n"></span></button></div>
+    <div class="group" id="g-lvl"><span class="group-label">Level</span>{{ chips }}</div>
+
+[level_chip]
+<button class="chip" data-group="lvl" data-value="{{ value }}" aria-pressed="false">{{ label }}<span class="n"></span></button>
+
+[exec_group]
+    <div class="group" id="g-exec"><label class="group-label" for="exec">Executive</label><select id="exec" class="exec"><option value="">All executives</option>{{ options }}</select></div>
+
+[exec_option]
+<option value="{{ value }}">{{ label }}</option>
 
 [week]
     <section class="week open{{ focus }}" data-week="{{ index }}">
@@ -728,7 +754,7 @@
           <div class="day-none">Nothing entered</div>
 
 [row]
-          <button class="row{{ support_class }}" data-key="{{ key }}" data-type="{{ type_attr }}" data-pri="{{ pri }}" data-levels="{{ levels }}" data-week="{{ week }}" data-day="{{ day }}" data-support="{{ support }}" data-event="{{ event }}"><span class="who"><span class="when">{{ when }}</span>{{ who }}<span class="lvl">{{ level_label }}</span></span><span class="what"><span class="what-title">{{ title }}{{ flags }}</span><br><span class="what-sub">{{ sub }}</span></span><span class="col-type">{{ type }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span class="arrow"></span></button>
+          <button class="row{{ support_class }}" data-key="{{ key }}" data-type="{{ type_attr }}" data-pri="{{ pri }}" data-levels="{{ levels }}" data-week="{{ week }}" data-day="{{ day }}" data-support="{{ support }}" data-event="{{ event }}" data-people="{{ people }}"><span class="who"><span class="when">{{ when }}</span>{{ who }}<span class="lvl">{{ level_label }}</span></span><span class="what"><span class="what-title">{{ title }}{{ flags }}</span><br><span class="what-sub">{{ sub }}</span></span><span class="col-type">{{ type }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span class="arrow"></span></button>
 
 [event]
           <div class="event open" data-event="{{ key }}" data-week="{{ week }}"><button class="event-head" aria-expanded="true"><span class="ev-who">{{ who }}<span class="lvl">{{ levels }}</span></span><span class="what"><span class="ev-title"><span class="ev-caret"></span>{{ title }}</span><br><span class="ev-sub">{{ sub }}</span></span><span class="col-type">{{ mix }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span></span></button><button class="ev-open" aria-label="Event details" title="Event details"><span class="arrow"></span></button><div class="ev-children">

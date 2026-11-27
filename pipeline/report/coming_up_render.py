@@ -191,6 +191,9 @@ def _row(activity, levels_available, in_event=False):
         "week": str(activity["week"]),
         "day": esc_attr(activity["day"]),
         "support": "1" if activity.get("support") else "0",
+        # JSON, not a joined string: a name may contain any separator.
+        "people": esc_attr(json.dumps([p["name"] for p in activity["people"]],
+                                      ensure_ascii=False)),
         "event": esc_attr(activity.get("event", "")),
         "support_class": " support" if activity.get("support") else "",
         "when": esc(f"{WEEKDAYS[day.weekday()]} {day.day}") if in_event else "",
@@ -438,6 +441,13 @@ def build_view(data):
         "strip": strip,
         "weeks": week_views,
         "levels_available": levels_available,
+        "level_chips": [{"value": esc_attr(level), "label": esc(level)}
+                        for level in ((data.get("levels") or ["GEB", "GEB-1"])
+                                      if levels_available else [])],
+        "exec_options": [{"value": esc_attr(e["name"]),
+                          "label": esc(f"{e['name']} · {e['level']} ({e['count']})" if e["level"]
+                                       else f"{e['name']} ({e['count']})")}
+                         for e in data.get("executives", [])],
         "footer_lines": [esc(line) for line in footer],
     }
 
@@ -489,7 +499,12 @@ def render(view, *, template_path=None):
          "days": render_rows(rows, "strip_day", w["days"]),
          "dates": "".join(_one(rows, "strip_date", d) for d in w["dates"])}
         for w in view["strip"]])
-    scalars["level_group"] = _one(rows, "level_group", {}) if view["levels_available"] else ""
+    scalars["level_group"] = (_one(rows, "level_group", {
+        "chips": "".join(_one(rows, "level_chip", c) for c in view["level_chips"])})
+        if view["level_chips"] else "")
+    scalars["exec_group"] = (_one(rows, "exec_group", {
+        "options": "".join(_one(rows, "exec_option", o) for o in view["exec_options"])})
+        if view["exec_options"] else "")
 
     rendered_weeks = []
     for week in view["weeks"]:

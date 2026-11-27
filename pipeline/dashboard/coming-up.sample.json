@@ -1,5 +1,5 @@
 {
-  "_comment": "Synthetic sample for the coming-up board, converted from docs/mockups/coming-up-events.html v0.3. Executives are named by role and events are invented; no real person, event, figure or identifier. The golden file is rendered from this.",
+  "_comment": "Synthetic sample for the coming-up board, converted from docs/mockups/coming-up-events.html v0.3, with one board member added for the BoD level. Executives are named by role and events are invented; no real person, event, figure or identifier. The golden file is rendered from this.",
   "generated": "2026-11-27T07:00",
   "export_date": "2026-11-27",
   "export_age_days": 0,
@@ -1157,6 +1157,10 @@
       "week": 2,
       "people": [
         {
+          "name": "Chairman",
+          "level": "BoD"
+        },
+        {
           "name": "Group CEO",
           "level": "GEB"
         }
@@ -1536,5 +1540,102 @@
     "geb_total": 31,
     "geb_in_events": 9,
     "packs_over_cap": []
-  }
+  },
+  "levels": [
+    "BoD",
+    "GEB",
+    "GEB-1"
+  ],
+  "executives": [
+    {
+      "name": "Chairman",
+      "level": "BoD",
+      "count": 1
+    },
+    {
+      "name": "Group CEO",
+      "level": "GEB",
+      "count": 7
+    },
+    {
+      "name": "Group CFO",
+      "level": "GEB",
+      "count": 3
+    },
+    {
+      "name": "Group Chief Risk Officer",
+      "level": "GEB",
+      "count": 2
+    },
+    {
+      "name": "Group COO",
+      "level": "GEB",
+      "count": 2
+    },
+    {
+      "name": "Group General Counsel",
+      "level": "GEB",
+      "count": 2
+    },
+    {
+      "name": "President Global Wealth Management",
+      "level": "GEB",
+      "count": 2
+    },
+    {
+      "name": "President Investment Bank",
+      "level": "GEB",
+      "count": 2
+    },
+    {
+      "name": "President Personal & Corporate Banking",
+      "level": "GEB",
+      "count": 2
+    },
+    {
+      "name": "President Asset Management",
+      "level": "GEB",
+      "count": 1
+    },
+    {
+      "name": "Head People & Culture",
+      "level": "GEB-1",
+      "count": 2
+    },
+    {
+      "name": "Head Sustainability & Impact",
+      "level": "GEB-1",
+      "count": 2
+    },
+    {
+      "name": "Country Head Switzerland",
+      "level": "GEB-1",
+      "count": 1
+    },
+    {
+      "name": "Group CTO",
+      "level": "GEB-1",
+      "count": 1
+    },
+    {
+      "name": "Head APAC",
+      "level": "GEB-1",
+      "count": 1
+    },
+    {
+      "name": "Head Global Markets",
+      "level": "GEB-1",
+      "count": 1
+    },
+    {
+      "name": "Head Wealth Management Americas",
+      "level": "GEB-1",
+      "count": 1
+    },
+    {
+      "name": "Head Wealth Management EMEA",
+      "level": "GEB-1",
+      "count": 1
+    }
+  ]
 }

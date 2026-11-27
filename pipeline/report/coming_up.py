@@ -110,12 +110,36 @@ def _text(value):
     return str(value).strip()
 
 
+# Board first wherever levels are listed; "" (no list) last.
+LEVEL_ORDER = ("BoD", "GEB", "GEB-1", "")
+
+
 def _people(activity, levels_available):
     if levels_available:
-        return ([{"name": n, "level": "GEB"} for n in split_people(activity.get("executives_geb"))]
+        return ([{"name": n, "level": "BoD"} for n in split_people(activity.get("executives_bod"))]
+                + [{"name": n, "level": "GEB"} for n in split_people(activity.get("executives_geb"))]
                 + [{"name": n, "level": "GEB-1"}
                    for n in split_people(activity.get("executives_geb1"))])
     return [{"name": n, "level": ""} for n in split_people(activity.get("executives"))]
+
+
+def executive_index(activities):
+    """The executive filter's entries: every person named on a leadership
+    activity, with their level and how many such activities name them.
+
+    Ordered by level (board first), then by count, most first, then by name,
+    so the people a reader most likely means are at the top of the list.
+    """
+    counts, levels = {}, {}
+    for activity in activities:
+        if activity.get("support"):
+            continue
+        for person in activity["people"]:
+            counts[person["name"]] = counts.get(person["name"], 0) + 1
+            levels.setdefault(person["name"], person["level"])
+    return [{"name": name, "level": levels[name], "count": counts[name]}
+            for name in sorted(counts, key=lambda n: (LEVEL_ORDER.index(levels[n]),
+                                                      -counts[n], n.casefold()))]
 
 
 def _priority_label(raw):
@@ -287,6 +311,11 @@ def build_data(scope, horizon, generated, export_date):
                    "last_day": w.last_day.isoformat(),
                    "focus": w.focus, "partial": w.partial} for w in horizon.weeks],
         "levels_available": levels_available,
+        # The levels this run can tell apart: BoD only where the list names a
+        # board member, none at all without a list.
+        "levels": ((["BoD"] if "executives_bod" in scope.frame.columns else []) + ["GEB", "GEB-1"]
+                   if levels_available else []),
+        "executives": executive_index(activities),
         "hidden_excluded": int(scope.hidden_excluded or 0),
         "activities": activities,
         "events": event_objects,
@@ -297,5 +326,5 @@ def build_data(scope, horizon, generated, export_date):
     }
 
 
-__all__ = ["Horizon", "MAX_EVENT_ACTIVITIES", "Week", "build_data", "coming_up_config",
+__all__ = ["Horizon", "LEVEL_ORDER", "MAX_EVENT_ACTIVITIES", "executive_index", "Week", "build_data", "coming_up_config",
            "focus_window", "WEEKS"]

@@ -355,3 +355,48 @@ def test_coverage_counts_what_was_left_out(tmp_path, monkeypatch):
     data = _data(tmp_path)
     assert "Left out" not in _by_title(data)
     assert data["coverage"]["left_out"] >= 1
+
+
+# --- board level and the executive index -------------------------------------
+
+def _listed(**levels):
+    from pipeline.report.membership import Entry, Membership, normalise_name
+    return Membership(entries=tuple(
+        Entry(email="", name=normalise_name(n), level=lvl) for n, lvl in levels.items()))
+
+
+def _data_with(tmp_path, membership):
+    scope, horizon = _scope(tmp_path, membership=membership)
+    return build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)
+
+
+def test_bod_people_carry_the_bod_level(tmp_path):
+    data = _data_with(tmp_path, _listed(**{"Example, Ada": "BoD"}))
+    ada = next(a for a in data["activities"] if a["title"] == "With a GEB/GEB-1 person")
+    assert ada["people"] == [{"name": "Ada Example", "level": "BoD"}]
+    assert data["levels"] == ["BoD", "GEB", "GEB-1"]
+
+
+def test_levels_lists_bod_only_with_board_data(tmp_path):
+    assert _data_with(tmp_path / "a", _listed(**{"Example, Ada": "GEB"}))["levels"] == ["GEB", "GEB-1"]
+    assert _data_with(tmp_path / "b", None)["levels"] == []
+
+
+def test_executives_are_ordered_by_level_then_count(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch,
+                _geb_row(150, "IC-0150", "Geb1 one", "2025-03-18", **{"BOD*GEB": "<p>Zed, Zoe</p>"}),
+                _geb_row(151, "IC-0151", "Geb1 two", "2025-03-19", **{"BOD*GEB": "<p>Zed, Zoe</p>"}),
+                _geb_row(152, "IC-0152", "Geb one", "2025-03-20", **{"BOD*GEB": "<p>Member, Max</p>"}),
+                _geb_row(153, "IC-0153", "Board one", "2025-03-21", **{"BOD*GEB": "<p>Chair, Cara</p>"}))
+    data = _data_with(tmp_path, _listed(**{"Chair, Cara": "BoD", "Member, Max": "GEB"}))
+    names = [(e["name"], e["level"], e["count"]) for e in data["executives"]]
+    assert names[0] == ("Cara Chair", "BoD", 1)
+    assert names[1] == ("Max Member", "GEB", 1)
+    geb1 = [n for n in names if n[1] == "GEB-1"]
+    assert geb1[0] == ("Zoe Zed", "GEB-1", 2)
+    assert [n[2] for n in geb1] == sorted((n[2] for n in geb1), reverse=True)
+
+
+def test_without_a_list_executives_have_no_level(tmp_path):
+    data = _data_with(tmp_path, None)
+    assert data["executives"] and all(e["level"] == "" for e in data["executives"])

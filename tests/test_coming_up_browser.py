@@ -241,3 +241,51 @@ def test_an_oversized_pack_is_described_as_such_in_the_drawer(page, tmp_path):
     text = page.text_content("#dr-body")
     assert "not grouped: 31 activities in this horizon" in text
     assert "no other activity" not in text
+
+
+# --- executive filter -------------------------------------------------------------
+
+def _visible_leaders(page):
+    return page.eval_on_selector_all(
+        ".row", "rs => rs.filter(r => !r.hidden && r.dataset.support === '0')"
+                ".map(r => JSON.parse(r.dataset.people))")
+
+
+def test_choosing_an_executive_filters_rows_events_and_tiles(page):
+    _open(page)
+    page.select_option("#exec", "Group CFO")
+    people = _visible_leaders(page)
+    assert people and all("Group CFO" in p for p in people)
+    assert page.text_content('[data-tile="count"]') == "1"
+    page.click('.week[data-week="1"] .week-head')
+    event = page.locator('.event[data-event="eINV"]')
+    assert event.evaluate("e => !e.hidden")
+    shown = event.locator(".row").evaluate_all("rs => rs.filter(r => !r.hidden).length")
+    assert shown == 1
+    assert "Group CFO" in page.text_content("#print-filters")
+
+
+def test_reset_clears_the_executive(page):
+    _open(page)
+    page.select_option("#exec", "Group CFO")
+    page.click("#reset")
+    assert page.eval_on_selector("#exec", "s => s.value") == ""
+    assert len(_visible_leaders(page)) == 31
+
+
+def test_an_executive_and_a_chip_can_leave_nothing(page):
+    _open(page)
+    page.select_option("#exec", "Group CFO")
+    page.click('.chip[data-group="pri"][data-value="4"]')
+    assert _visible_leaders(page) == []
+    assert page.text_content('[data-tile="count"]') == "0"
+    page.click("#reset")
+    assert page.eval_on_selector("#exec", "s => s.value") == ""
+    assert len(_visible_leaders(page)) == 31
+
+
+def test_the_bod_chip_filters_to_the_board(page):
+    _open(page)
+    page.click('.chip[data-group="lvl"][data-value="BoD"]')
+    people = _visible_leaders(page)
+    assert people == [["Chairman", "Group CEO"]]
