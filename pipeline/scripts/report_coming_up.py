@@ -129,6 +129,11 @@ def build(today=None, input_dir=None, geb_members=None, out=None):
     events = f"{result.geb_in_events} in {result.events} event{'' if result.events == 1 else 's'}"
     log(f"Wrote {path} (week {result.iso_week}, "
         f"{result.focus_count} + {result.later_count} activities, {events}{split})")
+    # The leadership cut happens in build_data now, after resolve_scope has
+    # logged its own count, so the rows it drops are named here.
+    left = coverage.get("left_out", 0)
+    log(f"  {left} {'activity' if left == 1 else 'activities'} without GEB/GEB-1 "
+        "outside any event left out")
     for title, count in coverage["packs_over_cap"]:
         log(f"  pack not grouped ({count} activities in the horizon, "
             f"cap {coming_up.MAX_EVENT_ACTIVITIES}): {title}")

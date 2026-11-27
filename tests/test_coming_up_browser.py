@@ -174,3 +174,70 @@ def test_a_week_figure_never_counts_a_supporting_activity(page):
     _open(page)
     sums = page.eval_on_selector_all(".week", "ws => ws.map(w => w.querySelector('.wk-sum-text').textContent)")
     assert sums[1].startswith("9 activities")
+
+
+
+def _variant(page, tmp_path, change):
+    import json
+
+    from pipeline.report.coming_up_render import build_view, render
+
+    data = json.loads(GOLDEN.with_name("coming-up.sample.json").read_text(encoding="utf-8"))
+    change(data)
+    target = tmp_path / "variant.html"
+    target.write_text(render(build_view(data)), encoding="utf-8")
+    page.goto(target.as_uri())
+    page.messages.clear()
+    return data
+
+
+def test_a_strip_day_with_only_event_children_opens_the_event(page):
+    _open(page)
+    page.click('.sd[data-day="2026-12-10"]')
+    page.wait_for_timeout(200)
+    assert page.evaluate("document.querySelector('.week[data-week=\\'1\\']').classList.contains('open')")
+    assert page.evaluate("document.querySelector('.event[data-event=\\'eINV\\']').classList.contains('open')")
+
+
+def test_an_event_opened_by_search_can_be_folded(page):
+    _open(page)
+    page.fill("#q", "investor")
+    page.wait_for_timeout(300)
+    head = page.locator('.event[data-event="eINV"] .event-head')
+    head.click()
+    assert not page.evaluate("document.querySelector('.event[data-event=\\'eINV\\']').classList.contains('open')")
+    assert head.get_attribute("aria-expanded") == "false"
+
+
+def test_the_event_drawer_opens_from_the_keyboard(page):
+    _open(page)
+    page.click('.week[data-week="1"] .week-head')
+    button = page.locator('.event[data-event="eINV"] .ev-open')
+    button.focus()
+    page.keyboard.press("Enter")
+    assert page.text_content("#dr-title") == "Investor Day 2026"
+    page.keyboard.press("Escape")
+
+
+def test_the_event_drawer_flags_p1_like_the_event_row(page, tmp_path):
+    def only_support_is_p1(data):
+        for a in data["activities"]:
+            if a["event"] == "eACF":
+                a["priority"] = 1 if a["support"] else 3
+                a["type"] = 'External<b>x</b>' if a["support"] else a["type"]
+    _variant(page, tmp_path, only_support_is_p1)
+    page.click('.event[data-event="eACF"] .ev-open')
+    assert page.locator("#dr-flags .flag.p1").count() == 1
+    body = page.inner_html("#dr-body")
+    assert "<b>x</b>" not in body and "&lt;b&gt;x" in body
+
+
+def test_an_oversized_pack_is_described_as_such_in_the_drawer(page, tmp_path):
+    def oversized(data):
+        a = data["activities"][0]
+        a["pack_key"], a["pack"], a["pack_count"] = "BIG", "Big pack", 31
+    _variant(page, tmp_path, oversized)
+    page.click('.row[data-key="a0"]')
+    text = page.text_content("#dr-body")
+    assert "not grouped: 31 activities in this horizon" in text
+    assert "no other activity" not in text

@@ -111,7 +111,8 @@
   .day-label { font-size: 13px; color: var(--grey-6); padding-top: 7px; }
   .day-label b { font-weight: 600; margin-right: 4px; }
   .day-none { font-size: 12.5px; color: var(--grey-3); padding: 7px 0; }
-  .day.flash { animation: flash 1.4s ease-out; }
+  .day-note { font-size: 12.5px; color: var(--grey-5); padding: 7px 0; }
+  .day.flash, .row.flash { animation: flash 1.4s ease-out; }
   @keyframes flash { 0% { background: var(--surface-alt); } 100% { background: transparent; } }
 
   .row { width: 100%; display: grid; grid-template-columns: 190px minmax(0, 1fr) 76px 72px 170px 14px; gap: 14px; align-items: start; padding: 7px 8px; margin: 0 -8px; border-radius: 2px; }
@@ -135,7 +136,10 @@
   .row:hover .arrow { border-color: var(--black); }
 
   /* Events: one row per communication moment, its activities underneath */
-  .event { margin: 3px -8px 5px; border-left: 2px solid var(--grey-6); }
+  .event { position: relative; margin: 3px -8px 5px; border-left: 2px solid var(--grey-6); }
+  .ev-open { position: absolute; top: 6px; right: 2px; padding: 6px 8px; border-radius: 2px; }
+  .ev-open:hover .arrow, .ev-open:focus-visible .arrow { border-color: var(--black); }
+  .ev-open:focus-visible { outline: 2px solid var(--black); outline-offset: -2px; }
   .event-head { width: 100%; display: grid; grid-template-columns: 190px minmax(0, 1fr) 76px 72px 170px 14px; gap: 14px; align-items: start; padding: 8px 8px 8px 6px; background: var(--surface); }
   .event-head:hover, .event-head:focus-visible { background: var(--surface-alt); outline: none; }
   .ev-who { font-size: 13px; color: var(--black); }
@@ -296,7 +300,7 @@
       <p>An event is a communication pack with at least two activities in this horizon and at least one GEB/GEB-1 activity. Supporting activities are in the same pack but name no GEB/GEB-1 member; they appear only inside their event and are not counted in the figures.</p>
     </div>
   </section>
-  <div class="source">Source: communication planning system, export of {{ asof_label }}, generated {{ generated_label }}. Filter: an executive of GEB or GEB-1 level is recorded on the activity; other senior executives are not counted. Reach is the planned audience band, never measured reach.</div>
+  <div class="source">Source: communication planning system, export of {{ asof_label }}, generated {{ generated_label }}. Figures count activities on which an executive of GEB or GEB-1 level is recorded; other senior executives are not counted, and supporting activities of the same pack appear inside their event without being counted. Reach is the planned audience band, never measured reach.</div>
 </div>
 
 <div id="board-data" hidden>{{ detail_json }}</div>
@@ -349,7 +353,9 @@
       .join(" ").toLowerCase();
   });
 
-  var state = { q: "", type: {}, pri: {}, lvl: {}, open: {}, autoOpen: {}, ev: {}, evAuto: {}, printing: false };
+  // `shut` / `evShut`: a week or event the reader folded while a search had
+  // opened it. Search reopens it only on the next change of the search text.
+  var state = { q: "", type: {}, pri: {}, lvl: {}, open: {}, autoOpen: {}, shut: {}, ev: {}, evAuto: {}, evShut: {}, printing: false };
   weeks.forEach(function (w) { state.open[w.dataset.week] = w.classList.contains("focus"); });
 
   function selected(group) { return Object.keys(state[group]).filter(function (v) { return state[group][v]; }); }
@@ -392,7 +398,7 @@
       var shown = all(".row", e).filter(function (r) { return !r.hidden; }).length;
       e.hidden = !shown;
       if (state.q && shown) state.evAuto[id] = true;
-      var open = !!(state.printing || state.ev[id] || state.evAuto[id]);
+      var open = !!(state.printing || state.ev[id] || (state.evAuto[id] && !state.evShut[id]));
       e.classList.toggle("open", open);
       e.querySelector(".event-head").setAttribute("aria-expanded", open ? "true" : "false");
     });
@@ -406,7 +412,7 @@
       var evText = shownEvents ? " · " + plural(shownEvents, "event", "events") : "";
       w.querySelector(".wk-sum-text").textContent = n
         ? plural(n, "activity", "activities") + " · " + (n - ext) + " internal · " + ext + " external" + evText
-        : shownEvents ? "No GEB/GEB-1 activity matches" + evText
+        : shownEvents ? (active ? "No GEB/GEB-1 activity matches" : "No GEB/GEB-1 activity") + evText
         : (active && total ? "No matching activities" : "Nothing entered yet");
       w.querySelector(".wk-sum .p1").textContent = p1 ? " · " + p1 + " share price sensitive" : "";
       var nomatch = w.querySelector(".nomatch");
@@ -447,7 +453,8 @@
         w.querySelector(".wk-top").hidden = !entries.length;
       }
       if (state.q && shownRows.length) state.autoOpen[w.dataset.week] = true;
-      var open = !!(state.printing || state.open[w.dataset.week] || state.autoOpen[w.dataset.week]);
+      var wk = w.dataset.week;
+      var open = !!(state.printing || state.open[wk] || (state.autoOpen[wk] && !state.shut[wk]));
       w.classList.toggle("open", open);
       w.querySelector(".week-head").setAttribute("aria-expanded", open ? "true" : "false");
       w.querySelector(".wk-toggle").textContent = open ? "Hide" : "Show";
@@ -499,10 +506,18 @@
   }
 
   function jumpToDay(day) {
+    // A day's activities may sit inside an event placed on an earlier day:
+    // open that event too, and land on its first activity of the day.
+    var row = rows.filter(function (r) { return r.dataset.day === day && !r.hidden && isLeader(r); })[0];
     var el = $("day-" + day);
-    if (!el) return;
-    var w = el.closest(".week");
-    state.open[w.dataset.week] = true; apply();
+    var target = row && row.closest(".event") ? row : el;
+    if (!target) return;
+    var w = target.closest(".week");
+    state.open[w.dataset.week] = true; state.shut[w.dataset.week] = false;
+    var ev = target.closest(".event");
+    if (ev) { var id = ev.dataset.event + ":" + ev.dataset.week; state.ev[id] = true; state.evShut[id] = false; }
+    apply();
+    el = target;
     el.scrollIntoView({ behavior: "smooth", block: "start" });
     el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
   }
@@ -527,6 +542,7 @@
       ["Executives", a.support ? muted("None recorded. Shown because it belongs to an event with GEB/GEB-1 involvement.")
         : a.people.map(function (p) { return esc(p.name) + (p.level ? " " + muted(p.level) : ""); }).join("<br>") || muted("None recorded")],
       ["Part of", a.event ? '<button class="dr-link" id="dr-event">' + esc(EVENTS[a.event].title) + " &#8250;</button>"
+        : a.pack && a.pack_count > 1 ? esc(a.pack) + " " + muted("(not grouped: " + a.pack_count + " activities in this horizon)")
         : a.pack ? esc(a.pack) + " " + muted("(no other activity of this pack in the horizon)") : muted("Standalone activity")],
       ["Type", esc(a.type) + (a.channel ? " · " + esc(a.channel) : "")],
       ["Priority", a.priority ? "P" + a.priority + " · " + esc(a.priority_label) : esc(a.priority_label) || muted("Not set")],
@@ -565,7 +581,8 @@
     $("dr-title").textContent = ev.title;
     $("dr-when").textContent = (ev.first_day === ev.last_day ? wdm(ev.first_day) : wdm(ev.first_day) + " – " + wdm(ev.last_day)) +
       " · " + plural(acts.length, "activity", "activities") + " in this horizon";
-    $("dr-flags").innerHTML = leaders.some(function (a) { return a.priority === 1; }) ? '<span class="flag p1">Share price sensitive</span>' : "";
+    // The same rule as the event row: the highest priority among all its activities.
+    $("dr-flags").innerHTML = acts.some(function (a) { return a.priority === 1; }) ? '<span class="flag p1">Share price sensitive</span>' : "";
     var people = [];
     leaders.forEach(function (a) { a.people.forEach(function (p) { var t = esc(p.name) + (p.level ? " " + muted(p.level) : ""); if (people.indexOf(t) < 0) people.push(t); }); });
     var types = {}; acts.forEach(function (a) { types[a.type] = 1; });
@@ -574,9 +591,9 @@
     var kv = [
       ["Executives", people.join("<br>") || muted("None recorded")],
       ["Event lead", (ev.lead ? esc(ev.lead) : muted("Not known")) + "<br>" + (ev.lead_team ? esc(ev.lead_team) : muted("Lead team not known"))],
-      ["Types", Object.keys(types).sort().join(" + ")],
+      ["Types", esc(Object.keys(types).sort().join(" + "))],
       ["Highest priority", top.priority ? "P" + top.priority + " · " + esc(top.priority_label) : esc(top.priority_label) || muted("Not set")],
-      ["Largest reach", top && biggest.band ? esc(biggest.band) + " " + muted("planned audience band") : muted("Not known")]
+      ["Largest reach", biggest && biggest.band ? esc(biggest.band) + " " + muted("planned audience band") : muted("Not known")]
     ];
     var list = '<ul class="dr-list">' + ev.activity_keys.map(function (k) {
       var a = DETAIL[k];
@@ -610,21 +627,21 @@
   weeks.forEach(function (w) {
     w.querySelector(".week-head").onclick = function () {
       var i = w.dataset.week, now = w.classList.contains("open");
-      state.open[i] = !now; state.autoOpen[i] = false; apply();
+      state.open[i] = !now; state.shut[i] = now; apply();
     };
   });
   events.forEach(function (e) {
     var id = e.dataset.event + ":" + e.dataset.week;
-    e.querySelector(".event-head").onclick = function (ev) {
-      if (ev.target.classList.contains("ev-open")) { openEvent(e.dataset.event); return; }
+    e.querySelector(".event-head").onclick = function () {
       var now = e.classList.contains("open");
-      state.ev[id] = !now; state.evAuto[id] = false; apply();
+      state.ev[id] = !now; state.evShut[id] = now; apply();
     };
+    e.querySelector(".ev-open").onclick = function () { openEvent(e.dataset.event); };
   });
   all(".sd").forEach(function (b) { b.onclick = function () { jumpToDay(b.dataset.day); }; });
   all(".chip").forEach(function (c) { c.onclick = function () { var g = c.dataset.group, v = c.dataset.value; state[g][v] = !state[g][v]; apply(); }; });
   var q = $("q"), timer;
-  q.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { state.q = q.value.trim(); apply(); }, 120); });
+  q.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { state.q = q.value.trim(); state.shut = {}; state.evShut = {}; apply(); }, 120); });
   $("reset").onclick = function () { state.q = ""; q.value = ""; state.type = {}; state.pri = {}; state.lvl = {}; apply(); };
   $("expand").onclick = function () {
     var allOpen = weeks.every(function (w) { return w.classList.contains("open"); });
@@ -714,9 +731,12 @@
           <button class="row{{ support_class }}" data-key="{{ key }}" data-type="{{ type_attr }}" data-pri="{{ pri }}" data-levels="{{ levels }}" data-week="{{ week }}" data-day="{{ day }}" data-support="{{ support }}" data-event="{{ event }}"><span class="who"><span class="when">{{ when }}</span>{{ who }}<span class="lvl">{{ level_label }}</span></span><span class="what"><span class="what-title">{{ title }}{{ flags }}</span><br><span class="what-sub">{{ sub }}</span></span><span class="col-type">{{ type }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span class="arrow"></span></button>
 
 [event]
-          <div class="event open" data-event="{{ key }}" data-week="{{ week }}"><button class="event-head" aria-expanded="true"><span class="ev-who">{{ who }}<span class="lvl">{{ levels }}</span></span><span class="what"><span class="ev-title"><span class="ev-caret"></span>{{ title }}</span><br><span class="ev-sub">{{ sub }}</span></span><span class="col-type">{{ mix }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span class="arrow ev-open" title="Event details"></span></button><div class="ev-children">
+          <div class="event open" data-event="{{ key }}" data-week="{{ week }}"><button class="event-head" aria-expanded="true"><span class="ev-who">{{ who }}<span class="lvl">{{ levels }}</span></span><span class="what"><span class="ev-title"><span class="ev-caret"></span>{{ title }}</span><br><span class="ev-sub">{{ sub }}</span></span><span class="col-type">{{ mix }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span></span></button><button class="ev-open" aria-label="Event details" title="Event details"><span class="arrow"></span></button><div class="ev-children">
 {{ rows }}
           </div></div>
+
+[day_note]
+          <div class="day-note">{{ text }}</div>
 
 [flag_support]
 <span class="flag sup">Supporting</span>

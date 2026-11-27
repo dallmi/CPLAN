@@ -301,3 +301,57 @@ def test_event_keys_are_safe_in_an_attribute(tmp_path, monkeypatch):
                 _pack_row(123, "IC-0123", "Odd id two", "2025-03-18", 'CP "9/1"'))
     key = _by_title(_data(tmp_path))["Odd id"]["event"]
     assert key and all(c.isalnum() or c in "_-" for c in key)
+
+
+
+def test_two_packs_that_sanitise_alike_stay_two_events(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch,
+                _pack_row(130, "IC-0130", "Slash one", "2025-03-18", "CP/1"),
+                _pack_row(131, "IC-0131", "Slash two", "2025-03-18", "CP/1"),
+                _pack_row(132, "IC-0132", "Space one", "2025-03-19", "CP 1"),
+                _pack_row(133, "IC-0133", "Space two", "2025-03-19", "CP 1"))
+    data = _data(tmp_path)
+    acts = _by_title(data)
+    assert acts["Slash one"]["event"] != acts["Space one"]["event"]
+    assert set(data["events"][acts["Slash one"]["event"]]["activity_keys"]) == {
+        acts["Slash one"]["key"], acts["Slash two"]["key"]}
+
+
+def test_a_pack_name_on_a_later_row_is_not_lost(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch,
+                _pack_row(134, "IC-0134", "Named later one", "2025-03-18", "CP-920",
+                          **{"Communication pack": ""}),
+                _pack_row(135, "IC-0135", "Named later two", "2025-03-19", "CP-920",
+                          **{"Communication pack": "The real name"}))
+    data = _data(tmp_path)
+    assert data["events"][_by_title(data)["Named later one"]["event"]]["title"] == "The real name"
+
+
+def test_a_pack_name_on_an_earlier_row_is_not_lost(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch,
+                _pack_row(140, "IC-0140", "Named first one", "2025-03-18", "CP-923",
+                          **{"Communication pack": "The first name"}),
+                _pack_row(141, "IC-0141", "Named first two", "2025-03-19", "CP-923",
+                          **{"Communication pack": ""}))
+    data = _data(tmp_path)
+    assert data["events"][_by_title(data)["Named first one"]["event"]]["title"] == "The first name"
+
+
+def test_an_activity_of_an_oversized_pack_says_how_big_it_is(tmp_path, monkeypatch):
+    monkeypatch.setattr(coming_up, "MAX_EVENT_ACTIVITIES", 2)
+    _extra_rows(monkeypatch,
+                _pack_row(136, "IC-0136", "Huge one", "2025-03-18", "CP-921"),
+                _pack_row(137, "IC-0137", "Huge two", "2025-03-19", "CP-921"),
+                _pack_row(138, "IC-0138", "Huge three", "2025-03-19", "CP-921"))
+    huge = _by_title(_data(tmp_path))["Huge one"]
+    assert huge["event"] == "" and huge["pack_count"] == 3
+    lonely_scope = _by_title(_data(tmp_path / "x"))
+    assert all(a["pack_count"] >= 1 for a in lonely_scope.values() if a["pack_key"])
+
+
+def test_coverage_counts_what_was_left_out(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch,
+                _pack_row(139, "IC-0139", "Left out", "2025-03-18", "CP-922", geb=False))
+    data = _data(tmp_path)
+    assert "Left out" not in _by_title(data)
+    assert data["coverage"]["left_out"] >= 1

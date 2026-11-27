@@ -289,3 +289,60 @@ def test_validate_catches_an_unknown_event(data):
     broken = copy.deepcopy(data)
     broken["activities"][0]["event"] = "eNOPE"
     assert any("eNOPE" in c for c in validate(broken))
+
+
+
+def _drop(data, keys):
+    out = copy.deepcopy(data)
+    out["activities"] = [a for a in out["activities"] if a["key"] not in keys]
+    for event in out["events"].values():
+        event["activity_keys"] = [k for k in event["activity_keys"] if k not in keys]
+    return out
+
+
+def test_a_day_with_only_event_children_points_to_its_event(data):
+    thursday = "2026-12-03"
+    singles = {a["key"] for a in data["activities"] if a["day"] == thursday and not a["event"]}
+    page = _render(_drop(data, singles))
+    day = re.search(r'<div class="day" id="day-2026-12-03">.*?</div></div>', page, re.DOTALL)
+    assert day, "the day keeps its anchor for the strip"
+    assert "Nothing entered" not in day.group(0)
+    assert "Asia client forum 2026" in day.group(0) and "Wed 2" in day.group(0)
+
+
+def test_every_strip_day_with_activities_has_an_anchor(data):
+    page = _render(data)
+    for day in {a["day"] for a in data["activities"] if not a["support"]}:
+        assert f'id="day-{day}"' in page, day
+
+
+def test_continued_names_the_week_the_event_was_last_shown(data):
+    moved = copy.deepcopy(data)
+    # Move the forum's two week-49 children apart: one stays, one goes to week 51.
+    forum = [a for a in moved["activities"] if a["event"] == "eACF"]
+    late = forum[-1]
+    late["day"] = late["start"] = late["end"] = moved["weeks"][2]["first_day"]
+    late["week"] = 2
+    events = {(k, w): c for k, w, c in _events(_render(moved))}
+    assert "continued from week 49" in events[("eACF", 2)]
+
+
+def test_a_week_with_only_supporting_activities_says_so_plainly(data):
+    keys = {a["key"] for a in data["activities"] if a["week"] == 3 and not a["support"]}
+    page = SCRIPT.sub("", _render(_drop(data, keys)))
+    week = re.search(r'<section class="week[^"]*" data-week="3">.*?</section>', page, re.DOTALL).group(0)
+    assert "No GEB/GEB-1 activity · 1 event" in week
+    assert "0 activities" not in week
+
+
+def test_the_source_line_describes_supporting_activities(data):
+    page = _render(data)
+    assert "supporting activities of the same pack appear inside their event" in page
+    assert "Filter: an executive of GEB or GEB-1 level is recorded on the activity;" not in page
+
+
+def test_the_event_details_control_is_its_own_button(data):
+    for _, _, chunk in _events(SCRIPT.sub("", _render(data))):
+        assert '<button class="ev-open"' in chunk
+        head = re.search(r'<button class="event-head".*?</button>', chunk, re.DOTALL).group(0)
+        assert "ev-open" not in head

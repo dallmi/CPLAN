@@ -189,8 +189,12 @@ def build_data(scope, horizon, generated, export_date):
             continue
         members[pack] = members.get(pack, 0) + 1
         leadership[pack] = leadership.get(pack, False) or has_exec
-        names.setdefault(pack, _text(activity.get(RESOLVED_NAME_COLUMN))
-                         or _text(activity.get("communication_pack")))
+        # The first non-empty name wins: one row with a blank pack name must
+        # not hide the name another row of the same pack carries.
+        name = (_text(activity.get(RESOLVED_NAME_COLUMN))
+                or _text(activity.get("communication_pack")))
+        if name and pack not in names:
+            names[pack] = name
     details = _pack_details(scope)
 
     def title_of(pack):
@@ -198,12 +202,22 @@ def build_data(scope, horizon, generated, export_date):
 
     events = {p for p, n in members.items()
               if leadership[p] and 2 <= n <= MAX_EVENT_ACTIVITIES}
+    # Two pack ids can sanitise to the same key ("CP/1", "CP 1"); a suffix
+    # keeps them apart rather than letting one event swallow the other.
+    keys = {}
+    for pack in sorted(events):
+        key, n = _event_key(pack), 2
+        while key in keys.values():
+            key, n = f"{_event_key(pack)}_{n}", n + 1
+        keys[pack] = key
     over_cap = sorted([title_of(p), n] for p, n in members.items()
                       if leadership[p] and n > MAX_EVENT_ACTIVITIES)
 
     activities = []
+    left_out = 0
     for activity, start, end, day, has_exec, pack in rows:
         if not has_exec and pack not in events:
+            left_out += 1
             continue
         lead_time = activity.get("lead_time_days")
         lead_time = None if lead_time is None or lead_time != lead_time else int(lead_time)
@@ -237,8 +251,11 @@ def build_data(scope, horizon, generated, export_date):
             "completeness": int(activity.get("completeness", 100)),
             "missing": list(activity.get("missing_fields") or ()),
             "pack_key": pack,
+            # How many activities of this pack lie in the horizon: what the
+            # drawer says when the pack is not drawn as an event.
+            "pack_count": members.get(pack, 0),
             "support": not has_exec,
-            "event": _event_key(pack) if pack in events else "",
+            "event": keys.get(pack, ""),
         })
     activities.sort(key=_sort_key)
     for index, activity in enumerate(activities):
@@ -248,7 +265,7 @@ def build_data(scope, horizon, generated, export_date):
     for pack in sorted(events):
         mine = [a for a in activities if a["pack_key"] == pack]
         info = details.get(pack, {})
-        event_objects[_event_key(pack)] = {
+        event_objects[keys[pack]] = {
             "title": title_of(pack),
             "lead": info.get("lead", ""),
             "lead_team": info.get("lead_team", ""),
@@ -275,7 +292,8 @@ def build_data(scope, horizon, generated, export_date):
         "events": event_objects,
         "coverage": {"geb_total": len(leaders),
                      "geb_in_events": sum(1 for a in leaders if a["event"]),
-                     "packs_over_cap": over_cap},
+                     "packs_over_cap": over_cap,
+                     "left_out": left_out},
     }
 
 

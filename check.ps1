@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-11-27.4"
+$manifestVersion = "2026-11-27.5"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-11-27.4"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-27.4"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-27.5"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -914,10 +914,10 @@ $manifest = @(
     # refresh that finds one missing skips the page without failing - so a
     # half-copied update shows up only as a page that stopped changing.
     @{ Path = "pipeline\report\data.py";      Marker = "missing_fields";                    Why = "each activity names which planning fields are blank - the coming-up drawer lists them, and an old copy has no such column, so the page cannot be built" },
-    @{ Path = "pipeline\report\coming_up.py"; Marker = "MAX_EVENT_ACTIVITIES";                  Why = "the coming-up horizon and data object; groups activities into events by their pack - an old copy has no events and the current renderer cannot draw its output" },
-    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "def _event_view";                 Why = "renders the coming-up page with one row per communication moment; an old copy draws every activity on its own" },
-    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "openEvent"; Why = "the frozen coming-up page; folds events, opens the event drawer and keeps supporting activities out of every figure" },
-    @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "pack not grouped";               Why = "exports in, CPLAN_coming-up.html out; the refresh line reports how many leadership activities belong to an event and names oversized packs" },
+    @{ Path = "pipeline\report\coming_up.py"; Marker = "pack_count";                  Why = "the coming-up horizon and data object; events by pack, kept apart when two pack ids sanitise alike - an old copy can merge two events" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "shown_before";                 Why = "renders the coming-up page; every strip day has its line, and continued events name the week they were last shown" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "evShut"; Why = "the frozen coming-up page; strip days open their event, search-opened events fold, the event drawer opens from the keyboard" },
+    @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "outside any event left out";               Why = "exports in, CPLAN_coming-up.html out; the refresh log names the activities the leadership cut leaves out" },
     @{ Path = "pipeline\scripts\report_dashboard.py"; Marker = '"coming-up"';               Why = "the coming-up board is registered, so --check covers it like every other board" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "could not be built";           Why = "the refresh writes the coming-up page as its fourth, never-fatal step and names comingup.cmd when it cannot - an old copy stops after the standalone export" },
     @{ Path = "refresh.ps1";                   Marker = "NoComingUp";                        Why = "refresh.cmd can skip the coming-up page; an old copy rejects the switch" },

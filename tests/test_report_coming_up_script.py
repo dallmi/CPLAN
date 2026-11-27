@@ -1,6 +1,7 @@
 """report_coming_up.py: exports in, the fixed-name page out."""
 
 import os
+import re
 from datetime import date, datetime
 from pathlib import Path
 
@@ -152,3 +153,10 @@ def test_an_oversized_pack_is_named_in_the_log(csv_dir, tmp_path, capsys, monkey
     build(today=FRIDAY, input_dir=csv_dir, out=tmp_path / OUTPUT_NAME)
     out = capsys.readouterr().out
     assert "pack not grouped (" in out and "cap 1): Pack one" in out
+
+
+
+def test_the_log_says_how_many_activities_were_left_out(csv_dir, tmp_path, capsys):
+    build(today=FRIDAY, input_dir=csv_dir, out=tmp_path / OUTPUT_NAME)
+    out = capsys.readouterr().out
+    assert re.search(r"\d+ activit(y|ies) without GEB/GEB-1 outside any event left out", out)

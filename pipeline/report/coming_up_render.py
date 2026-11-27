@@ -203,7 +203,7 @@ def _row(activity, levels_available, in_event=False):
     }
 
 
-def _event_view(key, event, items, week, weeks, earlier, levels_available):
+def _event_view(key, event, items, week, weeks, shown_before, levels_available):
     """One event's row for one week: that week's activities only."""
     leaders = [a for a in items if not a["support"]]
     supporting = len(items) - len(leaders)
@@ -223,8 +223,8 @@ def _event_view(key, event, items, week, weeks, earlier, levels_available):
            + (f" + {supporting} supporting" if supporting else "")]
     if event["lead_team"]:
         sub.append(event["lead_team"])
-    if earlier:
-        sub.append(f"continued from week {weeks[week['index'] - 1]['iso_week']}")
+    if shown_before is not None:
+        sub.append(f"continued from week {weeks[shown_before]['iso_week']}")
     types = {a["type"] for a in items}
     top = min(items, key=_importance)
     biggest = max(items, key=lambda a: BAND_RANK.get(a["band"], 0))
@@ -247,7 +247,7 @@ def _detail(activity):
             "week", "people", "type", "channel", "priority", "priority_label", "band",
             "target_audience", "lead", "lead_team", "divisions", "region", "country",
             "campaign", "pack", "lead_time_days", "short_notice", "completeness", "missing",
-            "support", "event")
+            "support", "event", "pack_count")
     return {k: activity.get(k) for k in keys}
 
 
@@ -332,11 +332,14 @@ def build_view(data):
             members = [a for a in items if a["event"] == key]
             best = min(members, key=_importance)
             first_day = min(a["day"] for a in members)
-            earlier = any(a["event"] == key and a["week"] < week["index"] for a in activities)
+            # The week it was last shown in, not merely the previous week: an
+            # event can skip a week, and "continued from" an empty week misleads.
+            before = [a["week"] for a in activities
+                      if a["event"] == key and a["week"] < week["index"]]
             entries.append({
                 "kind": "event", "day": first_day, "rank": _importance(best),
-                "view": _event_view(key, events[key], members, week, weeks, earlier,
-                                    levels_available),
+                "view": _event_view(key, events[key], members, week, weeks,
+                                    max(before) if before else None, levels_available),
                 "label": _top_label_event(first_day, events[key]["title"], best)})
         first, last = _d(week["first_day"]), _d(week["last_day"])
         day_views = []
@@ -344,19 +347,32 @@ def build_view(data):
             day = date.fromordinal(ordinal)
             day_entries = sorted((e for e in entries if e["day"] == day.isoformat()),
                                  key=lambda e: e["rank"])
-            if not day_entries and not (week["focus"] and day.weekday() < 5):
+            # A day whose activities all sit in an event placed on an earlier
+            # day still gets its line, pointing there: the strip counts that
+            # day and jumps to it, and "Nothing entered" beside a count would
+            # be false.
+            notes = []
+            if not day_entries:
+                for key in week_events:
+                    if any(a["event"] == key and a["day"] == day.isoformat() for a in items):
+                        placed = _d(min(a["day"] for a in items if a["event"] == key))
+                        notes.append(("note", {"text": esc(
+                            f"Part of {events[key]['title']}, shown on "
+                            f"{WEEKDAYS[placed.weekday()]} {placed.day}")}))
+            if not day_entries and not notes and not (week["focus"] and day.weekday() < 5):
                 continue
             day_views.append({
                 "day": day.isoformat(), "weekday": WEEKDAYS[day.weekday()],
                 "date": day_month(day),
                 "entries": [("row", _row(e["activity"], levels_available)) if e["kind"] == "row"
-                            else ("event", e["view"]) for e in day_entries],
+                            else ("event", e["view"]) for e in day_entries] + notes,
             })
         # A partial focus week says so in its tag; the dates stay bare.
         dates = f"{weekday_day_month(first)} – {weekday_day_month(last)}"
-        summary = (f"{_plural(len(mine), 'activity', 'activities')} · "
-                   f"{len(mine) - ext} internal · {ext} external"
-                   + (f" · {_plural(len(week_events), 'event', 'events')}" if week_events else ""))
+        event_text = f" · {_plural(len(week_events), 'event', 'events')}" if week_events else ""
+        summary = ((f"{_plural(len(mine), 'activity', 'activities')} · "
+                    f"{len(mine) - ext} internal · {ext} external" + event_text)
+                   if mine else "No GEB/GEB-1 activity" + event_text)
         week_views.append({
             "index": str(week["index"]), "iso_week": str(week["iso_week"]),
             "focus": " focus" if week["focus"] else "",
@@ -456,6 +472,8 @@ def _render_row(rows, row):
 def _render_entry(rows, kind, values):
     if kind == "row":
         return _render_row(rows, values)
+    if kind == "note":
+        return _one(rows, "day_note", values)
     return _one(rows, "event", {
         **{k: v for k, v in values.items() if k != "rows"},
         "rows": "\n".join(_render_row(rows, r) for r in values["rows"]),
