@@ -195,13 +195,16 @@ exports ──> resolve_scope(config)          report_calendar.py, reused
   a run outside the refresh, pure ASCII and PowerShell 5.1-safe like the
   others. `-NoOpen` and `-Today` pass through.
 - **Output** is one file with a **fixed name**, `CPLAN_coming-up.html`,
-  overwritten on every run. It goes to the OneDrive CPLAN folder through
-  `resolve_output_dir()` in
+  overwritten on every run, in `<OneDrive>/Projekte/CPLAN/Output/coming-up/`.
+  The folder is created only when `Projekte/CPLAN/Input` exists, the rule
+  `resolve_builder_output_dir()` in
   [`build_agent_pack.py`](../../../pipeline/scripts/build_agent_pack.py)
-  (moved to a shared module rather than copied), and to
-  `pipeline/output/reports/` without OneDrive (gitignored). A fixed name means
-  one link that is always current. A dated file per run would leave the reader
-  to work out which copy is newest, and the header already carries the date.
+  already follows. Without it the page goes to `pipeline/output/reports/`
+  (gitignored). *Output*, not *Input*: a page meant to be shared does not
+  belong in the folder the exports land in (changed from the first draft,
+  2026-11-27). A fixed name means one link that is always current. A dated
+  file per run would leave the reader to work out which copy is newest, and
+  the header already carries the date.
 - **`check.ps1`**: the new script, renderer, template and launcher, and the
   changed `daily_refresh.py` and `refresh.ps1`, join or update the manifest
   with markers in the same commit.

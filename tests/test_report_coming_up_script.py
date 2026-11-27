@@ -1,0 +1,102 @@
+"""report_coming_up.py: exports in, the fixed-name page out."""
+
+import os
+from datetime import date, datetime
+from pathlib import Path
+
+import pytest
+
+from pipeline.report import agent_pack
+from pipeline.report.coming_up import focus_window
+from pipeline.report.config import ReportConfig
+from pipeline.scripts import report_coming_up
+from pipeline.scripts.report_coming_up import OUTPUT_NAME, build, export_date_of, main
+from tests.report_fixtures import load_fixture_scope, write_activity_csvs
+
+FRIDAY = date(2025, 3, 14)
+
+
+@pytest.fixture
+def csv_dir(tmp_path):
+    directory = tmp_path / "csv"
+    write_activity_csvs(directory)
+    return directory
+
+
+@pytest.fixture(autouse=True)
+def no_member_list(monkeypatch):
+    # The repository root may hold a real, gitignored member list on a work
+    # machine; these tests must not depend on whether it is there.
+    monkeypatch.setattr("pipeline.report.membership.default_path", lambda directory: None)
+
+
+def test_build_writes_the_fixed_name(csv_dir, tmp_path):
+    out = tmp_path / "out" / OUTPUT_NAME
+    result = build(today=FRIDAY, input_dir=csv_dir, out=out)
+    assert result.path == out and out.exists()
+    assert result.iso_week == 12
+    assert "Coming up" in out.read_text(encoding="utf-8")
+
+
+def test_a_second_run_overwrites_the_same_file(csv_dir, tmp_path):
+    out_dir = tmp_path / "out"
+    build(today=FRIDAY, input_dir=csv_dir, out=out_dir / OUTPUT_NAME)
+    build(today=FRIDAY, input_dir=csv_dir, out=out_dir / OUTPUT_NAME)
+    assert [p.name for p in out_dir.iterdir()] == [OUTPUT_NAME]
+
+
+def test_the_page_agrees_with_the_agent_pack(csv_dir, tmp_path):
+    result = build(today=FRIDAY, input_dir=csv_dir, out=tmp_path / OUTPUT_NAME)
+    horizon = focus_window(FRIDAY)
+    window = ReportConfig(date_from=horizon.start, date_to=horizon.end)
+    wide = agent_pack.pack_config(ReportConfig())
+    scope = load_fixture_scope(tmp_path / "pack", wide)
+    headers, rows = agent_pack.activity_rows(scope)
+    column = {name: i for i, name in enumerate(headers)}
+    expected = 0
+    for row in rows:
+        if row[column["GEB/GEB-1 involved"]] != "Yes" or not row[column["Start"]]:
+            continue
+        start = date.fromisoformat(row[column["Start"]])
+        end = date.fromisoformat(row[column["End"]]) if row[column["End"]] else None
+        expected += window.covers(start, end)
+    assert expected > 0
+    assert result.focus_count + result.later_count == expected
+
+
+def test_export_date_is_the_newest_file(tmp_path):
+    older, newer = tmp_path / "a.csv", tmp_path / "b.csv"
+    older.write_text("x"), newer.write_text("x")
+    os.utime(older, (datetime(2026, 11, 20, 9).timestamp(),) * 2)
+    os.utime(newer, (datetime(2026, 11, 26, 9).timestamp(),) * 2)
+    assert export_date_of({"internal": older, "external": newer}) == date(2026, 11, 26)
+
+
+def test_page_dir_is_created_only_beside_a_real_input_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(report_coming_up, "find_onedrive_root", lambda: tmp_path)
+    assert report_coming_up.resolve_page_dir() == report_coming_up.LOCAL_OUTPUT_DIR
+    assert not (tmp_path / "Projekte" / "CPLAN" / "Output").exists()
+    (tmp_path / "Projekte" / "CPLAN" / "Input").mkdir(parents=True)
+    target = report_coming_up.resolve_page_dir()
+    assert target == tmp_path / "Projekte" / "CPLAN" / "Output" / "coming-up"
+    assert target.is_dir()
+
+
+def test_main_exits_nonzero_without_input(tmp_path):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert main(["--input-dir", str(empty), "--out", str(tmp_path / OUTPUT_NAME)]) == 1
+
+
+def test_main_reads_today_from_the_command_line(csv_dir, tmp_path, capsys):
+    out = tmp_path / OUTPUT_NAME
+    assert main(["--input-dir", str(csv_dir), "--out", str(out), "--today", "2025-03-14"]) == 0
+    assert "week 12" in capsys.readouterr().out
+    assert out.exists()
+
+
+def test_the_launcher_is_plain_ascii():
+    root = Path(__file__).resolve().parents[1]
+    for name in ("comingup.cmd", "comingup.ps1"):
+        text = (root / name).read_bytes()
+        assert all(byte < 128 for byte in text), name

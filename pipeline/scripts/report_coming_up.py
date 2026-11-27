@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""The coming-up page: the CSV exports in, one fixed-name HTML page out.
+
+Reads the same exports as the calendar workbook and the agent pack, through the
+same `resolve_scope`, so the three cannot disagree about which activities
+exist. No database and no server have to be up.
+
+Written to one file, `CPLAN_coming-up.html`, overwritten on every run: one
+link that is always current. It lands in the OneDrive CPLAN Output folder
+beside the agent-builder delivery when the CPLAN Input folder proves OneDrive
+is really syncing, and in `pipeline/output/reports/` otherwise.
+
+The daily refresh calls `build()` as its fourth step and survives any failure
+in it. Run on its own, this script fails loudly instead -- there the page is
+the point.
+
+Usage:
+    python -m pipeline.scripts.report_coming_up
+    python -m pipeline.scripts.report_coming_up --today 2026-12-02
+    python -m pipeline.scripts.report_coming_up --input-dir C:\\tmp\\csv --out page.html
+"""
+
+import argparse
+import sys
+from dataclasses import dataclass
+from datetime import date, datetime
+from pathlib import Path
+
+PIPELINE_DIR = Path(__file__).resolve().parent.parent
+REPO_DIR = PIPELINE_DIR.parent
+if str(REPO_DIR) not in sys.path:
+    sys.path.insert(0, str(REPO_DIR))
+
+from pipeline.report import coming_up_render                           # noqa: E402
+from pipeline.report.coming_up import build_data, coming_up_config, focus_window  # noqa: E402
+from pipeline.scripts.process_cplan import (                            # noqa: E402
+    ONEDRIVE_INPUT_DIR,
+    ONEDRIVE_OUTPUT_DIR,
+    find_input_dir,
+    find_input_files,
+    find_onedrive_root,
+    log,
+)
+from pipeline.scripts.report_calendar import resolve_scope              # noqa: E402
+
+OUTPUT_NAME = "CPLAN_coming-up.html"
+PAGE_DIRNAME = "coming-up"
+LOCAL_OUTPUT_DIR = PIPELINE_DIR / "output" / "reports"
+
+
+@dataclass
+class BuildResult:
+    path: Path
+    iso_week: int
+    focus_count: int
+    later_count: int
+
+
+def export_date_of(files):
+    """The day the newest export file was written, on this machine's clock.
+
+    A page generated today from an export that stopped arriving last week is
+    last week's data; this is the date the header has to show.
+    """
+    newest = max(Path(path).stat().st_mtime for path in files.values())
+    return datetime.fromtimestamp(newest).date()
+
+
+def resolve_page_dir():
+    """OneDrive's CPLAN Output folder when the CPLAN Input folder exists.
+
+    The same rule `build_agent_pack.resolve_builder_output_dir` follows: Input
+    is the evidence that the CPLAN folder really syncs, so a sibling of it is
+    safe to create. Without it nothing is conjured and the local folder is used.
+    """
+    root = find_onedrive_root()
+    if root:
+        if (root / ONEDRIVE_INPUT_DIR).exists():
+            target = root / ONEDRIVE_OUTPUT_DIR / PAGE_DIRNAME
+            target.mkdir(parents=True, exist_ok=True)
+            return target
+        log(f"OneDrive root found ({root}) but {ONEDRIVE_INPUT_DIR} does not exist, "
+            f"so the page is written locally")
+    return LOCAL_OUTPUT_DIR
+
+
+def build(today=None, input_dir=None, geb_members=None, out=None):
+    """Write the page and say what it holds; None when the exports are unusable.
+
+    `resolve_scope` has already logged why when it returns None.
+    """
+    today = today or date.today()
+    horizon = focus_window(today)
+    input_dir = Path(input_dir) if input_dir else find_input_dir()
+    args = argparse.Namespace(input_dir=str(input_dir),
+                              geb_members=str(geb_members) if geb_members else None)
+    scope, _ = resolve_scope(args, coming_up_config(horizon))
+    if scope is None:
+        return None
+    generated = datetime.now()
+    if today != generated.date():
+        generated = datetime.combine(today, generated.time().replace(second=0, microsecond=0))
+    data = build_data(scope, horizon, generated, export_date_of(find_input_files(input_dir)))
+    for complaint in coming_up_render.validate(data):
+        log(f"  data: {complaint}")
+    page = coming_up_render.render(coming_up_render.build_view(data))
+    path = Path(out) if out else resolve_page_dir() / OUTPUT_NAME
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(page, encoding="utf-8")
+    focus = sum(1 for a in data["activities"] if a["week"] == 0)
+    result = BuildResult(path=path, iso_week=horizon.weeks[0].iso_week,
+                         focus_count=focus, later_count=len(data["activities"]) - focus)
+    log(f"Wrote {path} (week {result.iso_week}, "
+        f"{result.focus_count} + {result.later_count} activities)")
+    return result
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(description="Write the coming-up page from the CSV exports.")
+    parser.add_argument("--today", type=date.fromisoformat, default=None,
+                        help="the run date the focus week is computed from (YYYY-MM-DD)")
+    parser.add_argument("--input-dir", type=Path, default=None,
+                        help="folder of CSV exports (default: the OneDrive CPLAN Input folder)")
+    parser.add_argument("--geb-members", type=Path, default=None,
+                        help="member list (.xlsx or .csv) that splits GEB from GEB-1")
+    parser.add_argument("--out", type=Path, default=None,
+                        help=f"where to write the page (default: OneDrive Output\\{PAGE_DIRNAME}\\"
+                             f"{OUTPUT_NAME})")
+    return parser
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    result = build(today=args.today, input_dir=args.input_dir,
+                   geb_members=args.geb_members, out=args.out)
+    return 0 if result else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
