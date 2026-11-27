@@ -1,0 +1,170 @@
+"""The coming-up page's horizon and data object, built from the report scope."""
+
+from datetime import date, datetime
+
+import pytest
+
+from pipeline.report.coming_up import build_data, coming_up_config, focus_window
+from tests import report_fixtures
+from tests.report_fixtures import HIDE_HEADER, load_fixture_scope
+
+GENERATED = datetime(2025, 3, 14, 7, 0)
+FIXTURE_FRIDAY = date(2025, 3, 14)   # horizon 2025-03-17 .. 2025-04-13
+
+
+def _scope(tmp_path, today=FIXTURE_FRIDAY, membership=None):
+    horizon = focus_window(today)
+    scope = load_fixture_scope(tmp_path / "csv", coming_up_config(horizon), membership)
+    return scope, horizon
+
+
+def _data(tmp_path, today=FIXTURE_FRIDAY):
+    scope, horizon = _scope(tmp_path, today)
+    return build_data(scope, horizon, GENERATED, today)
+
+
+def _extra_rows(monkeypatch, *rows):
+    monkeypatch.setattr(report_fixtures, "INTERNAL_ROWS",
+                        report_fixtures.INTERNAL_ROWS + list(rows))
+
+
+def _geb_row(sp_id, tracking_id, name, start, **overrides):
+    overrides.setdefault("BOD*GEB", "<p>Example, Ada</p>")
+    return report_fixtures._row(sp_id, tracking_id, name, start, **overrides)
+
+
+@pytest.mark.parametrize("today, start, focus_end, end, partial", [
+    (date(2026, 11, 27), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27), False),
+    (date(2026, 11, 30), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27), False),
+    (date(2026, 12, 2), date(2026, 12, 2), date(2026, 12, 6), date(2026, 12, 27), True),
+    (date(2026, 12, 5), date(2026, 12, 7), date(2026, 12, 13), date(2027, 1, 3), False),
+])
+def test_focus_window_follows_the_weekday(today, start, focus_end, end, partial):
+    horizon = focus_window(today)
+    assert (horizon.start, horizon.focus_end, horizon.end) == (start, focus_end, end)
+    assert len(horizon.weeks) == 4
+    assert horizon.weeks[0].focus and not any(w.focus for w in horizon.weeks[1:])
+    assert horizon.weeks[0].partial is partial
+    assert horizon.weeks[0].first_day == start
+    assert all(w.last_day.weekday() == 6 for w in horizon.weeks)
+
+
+def test_focus_window_crosses_the_year():
+    horizon = focus_window(date(2026, 12, 25))
+    assert horizon.start == date(2026, 12, 28)
+    assert horizon.weeks[0].iso_week == 53
+    assert horizon.weeks[1].iso_week == 1
+    assert horizon.end == date(2027, 1, 24)
+
+
+def test_the_config_is_leadership_only_with_nothing_else_excluded():
+    horizon = focus_window(FIXTURE_FRIDAY)
+    config = coming_up_config(horizon)
+    assert (config.date_from, config.date_to) == (horizon.start, horizon.end)
+    assert config.executives == "with"
+    assert config.exclude_priorities == () and config.exclude_objectives == ()
+    assert config.audience_bands is None and config.include_archived is True
+
+
+def test_only_geb_activities_are_in_scope(tmp_path):
+    titles = [a["title"] for a in _data(tmp_path)["activities"]]
+    assert "With a GEB/GEB-1 person" in titles
+    assert "With other senior executives" not in titles
+
+
+def test_an_activity_started_earlier_is_placed_on_the_first_day(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _geb_row(90, "IC-0090", "Started last week", "2025-03-10",
+                                      **{"End date": "2025-03-20"}))
+    found = [a for a in _data(tmp_path)["activities"] if a["title"] == "Started last week"]
+    assert len(found) == 1
+    activity = found[0]
+    assert activity["day"] == "2025-03-17"
+    assert activity["since"] == "2025-03-10"
+    assert activity["until"] == "2025-03-20"
+    assert activity["week"] == 0
+
+
+@pytest.mark.parametrize("end", ["", "2025-03-18"])
+def test_missing_or_backwards_end_gives_no_until(tmp_path, monkeypatch, end):
+    _extra_rows(monkeypatch, _geb_row(91, "IC-0091", "Odd end", "2025-03-20",
+                                      **{"End date": end}))
+    activity = next(a for a in _data(tmp_path)["activities"] if a["title"] == "Odd end")
+    assert activity["day"] == "2025-03-20"
+    assert activity["end"] == activity["start"] == "2025-03-20"
+    assert activity["until"] == "" and activity["since"] == ""
+
+
+def test_short_notice_boundary(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _geb_row(97, "IC-0097", "Second GEB row", "2025-03-25"))
+    scope, horizon = _scope(tmp_path)
+    assert len(scope.frame) >= 2
+    frame = scope.frame.copy()
+    frame["lead_time_days"] = [6.0] + [None] * (len(frame) - 1)
+    scope.frame = frame
+    by_days = {a["lead_time_days"]: a["short_notice"]
+               for a in build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)["activities"]}
+    assert by_days[6] is True
+    assert by_days[None] is False
+    frame["lead_time_days"] = 7.0
+    scope.frame = frame
+    assert not any(a["short_notice"] for a in
+                   build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)["activities"])
+
+
+def test_without_a_member_list_no_level_is_guessed(tmp_path):
+    data = _data(tmp_path)
+    assert data["levels_available"] is False
+    people = [p for a in data["activities"] for p in a["people"]]
+    assert people and all(p["level"] == "" for p in people)
+    assert {"name": "Ada Example", "level": ""} in people
+
+
+def test_hidden_rows_are_counted(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _geb_row(92, "IC-0092", "Not for circulation", "2025-03-18",
+                                      **{HIDE_HEADER: "TRUE"}))
+    data = _data(tmp_path)
+    assert data["hidden_excluded"] == 1
+    assert "Not for circulation" not in [a["title"] for a in data["activities"]]
+
+
+def test_an_empty_horizon_is_a_valid_object(tmp_path):
+    data = _data(tmp_path, today=date(2030, 1, 4))
+    assert data["activities"] == []
+    assert len(data["weeks"]) == 4
+    assert data["horizon"] == {"start": "2030-01-07", "focus_end": "2030-01-13",
+                               "end": "2030-02-03"}
+
+
+def test_missing_matches_the_frame(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch, _geb_row(93, "IC-0093", "Thin record", "2025-03-21",
+                                      **{"Activity": "", "Lead Team": ""}))
+    scope, horizon = _scope(tmp_path)
+    by_id = dict(zip(scope.frame["tracking_id"], scope.frame["missing_fields"]))
+    for activity in build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)["activities"]:
+        assert activity["missing"] == list(by_id[activity["tracking_id"]])
+    thin = next(a for a in build_data(scope, horizon, GENERATED, FIXTURE_FRIDAY)["activities"]
+                if a["title"] == "Thin record")
+    assert "activity_description" in thin["missing"] and thin["completeness"] < 100
+
+
+def test_the_object_carries_its_dates_and_week_shape(tmp_path):
+    data = _data(tmp_path)
+    assert data["generated"] == "2025-03-14T07:00"
+    assert data["export_date"] == "2025-03-14" and data["export_age_days"] == 0
+    assert data["weeks"][0] == {"index": 0, "iso_week": 12, "first_day": "2025-03-17",
+                                "last_day": "2025-03-23", "focus": True, "partial": False}
+    activity = next(a for a in data["activities"] if a["title"] == "With a GEB/GEB-1 person")
+    assert activity["type"] == "Internal"
+    assert activity["priority"] == 2 and activity["priority_label"] == "label"
+    assert activity["key"].startswith("a")
+
+
+def test_activities_are_ordered_by_day_then_priority(tmp_path, monkeypatch):
+    _extra_rows(monkeypatch,
+                _geb_row(94, "IC-0094", "Same day, P3", "2025-03-19", Priority="3 - x"),
+                _geb_row(95, "IC-0095", "Same day, P1", "2025-03-19", Priority="1 - x"),
+                _geb_row(96, "IC-0096", "Later day", "2025-03-18", Priority="4 - x"))
+    titles = [a["title"] for a in _data(tmp_path)["activities"]]
+    assert titles.index("Later day") < titles.index("Same day, P1")
+    assert titles.index("Same day, P1") < titles.index("With a GEB/GEB-1 person")
+    assert titles.index("With a GEB/GEB-1 person") < titles.index("Same day, P3")

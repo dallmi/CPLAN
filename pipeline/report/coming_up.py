@@ -1,0 +1,192 @@
+"""The coming-up page: which leadership activities lie ahead, as a plain dict.
+
+The page reads the report's own scope -- `build_scope` with the leadership
+filter and a four-week window -- and never filters the exports a second time.
+A second filter would be a second answer to "which activities are there",
+which is the one question the workbook, the agent pack and this page must
+answer alike. Nothing here writes markup; `coming_up_render` does that from
+the dict this module returns.
+
+The horizon is the working week ahead plus three calendar weeks. Monday to
+Thursday the focus is the rest of the current week, from today; Friday to
+Sunday it is the next calendar week. The page is rebuilt every morning by the
+daily refresh, so the focus has to make sense on any day of the week.
+"""
+
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
+
+from pipeline.report import derive
+from pipeline.report.config import AUDIENCE_BAND_ORDER, SHORT_NOTICE_DAYS, ReportConfig
+from pipeline.report.derive import split_people
+from pipeline.report.packs import RESOLVED_COLUMN
+
+WEEKS = 4
+# Friday is the first day whose focus is the following week (Monday = 0).
+FIRST_NEXT_WEEK_WEEKDAY = 4
+
+
+@dataclass(frozen=True)
+class Week:
+    index: int
+    monday: date
+    first_day: date
+    last_day: date
+    iso_week: int
+    focus: bool
+    partial: bool
+
+
+@dataclass(frozen=True)
+class Horizon:
+    start: date
+    focus_end: date
+    end: date
+    weeks: tuple
+
+
+def focus_window(today):
+    """The working week ahead and the three calendar weeks after it."""
+    if today.weekday() >= FIRST_NEXT_WEEK_WEEKDAY:
+        start = today + timedelta(days=7 - today.weekday())
+    else:
+        start = today
+    first_monday = start - timedelta(days=start.weekday())
+    weeks = []
+    for index in range(WEEKS):
+        monday = first_monday + timedelta(weeks=index)
+        first_day = start if index == 0 else monday
+        weeks.append(Week(
+            index=index, monday=monday, first_day=first_day,
+            last_day=monday + timedelta(days=6),
+            iso_week=monday.isocalendar()[1],
+            focus=index == 0, partial=first_day != monday))
+    return Horizon(start=start, focus_end=weeks[0].last_day,
+                   end=weeks[-1].last_day, weeks=tuple(weeks))
+
+
+def coming_up_config(horizon):
+    """The report config for this page: leadership only, nothing else dropped.
+
+    No priority or objective exclusions: a leadership appearance matters
+    whatever it is tagged with. Archived rows stay in, because archiving is a
+    boundary of the source, not a judgement about the activity.
+    """
+    return replace(ReportConfig(), date_from=horizon.start, date_to=horizon.end,
+                   executives="with", exclude_priorities=(),
+                   exclude_objectives=(), audience_bands=None,
+                   include_archived=True)
+
+
+def _day(value):
+    if value is None or value != value:
+        return None
+    return value.date() if hasattr(value, "date") and not isinstance(value, date) else value
+
+
+def _text(value):
+    if value is None or value != value:
+        return ""
+    return str(value).strip()
+
+
+def _people(activity, levels_available):
+    if levels_available:
+        return ([{"name": n, "level": "GEB"} for n in split_people(activity.get("executives_geb"))]
+                + [{"name": n, "level": "GEB-1"}
+                   for n in split_people(activity.get("executives_geb1"))])
+    return [{"name": n, "level": ""} for n in split_people(activity.get("executives"))]
+
+
+def _priority_label(raw):
+    raw = _text(raw)
+    number = derive.priority_number(raw)
+    if number is None:
+        return raw
+    _, _, rest = raw.partition(" - ")
+    return rest.strip() or raw
+
+
+def _week_of(day, horizon):
+    for week in horizon.weeks:
+        if week.first_day <= day <= week.last_day:
+            return week.index
+    return None
+
+
+def _band_rank(band):
+    return AUDIENCE_BAND_ORDER.index(band) if band in AUDIENCE_BAND_ORDER else -1
+
+
+def _sort_key(activity):
+    priority = activity["priority"]
+    return (activity["day"], priority is None, priority or 0,
+            activity["type"] != "External", -_band_rank(activity["band"]))
+
+
+def build_data(scope, horizon, generated, export_date):
+    """The page's data object: every in-scope activity, placed once."""
+    levels_available = scope.membership is not None
+    activities = []
+    for _, row in scope.frame.iterrows():
+        activity = row.to_dict()
+        start = _day(activity.get("start_day"))
+        end = _day(activity.get("end_day"))
+        if end is None or end < start:
+            end = start
+        day = max(start, horizon.start)
+        if day > horizon.end:
+            continue
+        lead_time = activity.get("lead_time_days")
+        lead_time = None if lead_time is None or lead_time != lead_time else int(lead_time)
+        activities.append({
+            "tracking_id": _text(activity.get("tracking_id")),
+            "title": _text(activity.get("activity_name")),
+            "description": _text(activity.get("activity_description")),
+            "day": day.isoformat(),
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "since": start.isoformat() if start < horizon.start else "",
+            "until": end.isoformat() if end > day else "",
+            "week": _week_of(day, horizon),
+            "people": _people(activity, levels_available),
+            "type": _text(activity.get("source_type")).capitalize(),
+            "channel": _text(activity.get("channel")),
+            "priority": derive.priority_number(activity.get("priority")),
+            "priority_label": _priority_label(activity.get("priority")),
+            "band": _text(activity.get("audience_band")),
+            "target_audience": _text(activity.get("target_audience")),
+            "lead": _text(activity.get("lead")),
+            "lead_team": _text(activity.get("lead_team")),
+            "divisions": _text(activity.get("business_division")),
+            "region": _text(activity.get("region_group")),
+            "country": _text(activity.get("country")),
+            "campaign": _text(activity.get("campaign")),
+            "pack": _text(activity.get("communication_pack"))
+            or _text(activity.get(RESOLVED_COLUMN)),
+            "lead_time_days": lead_time,
+            "short_notice": lead_time is not None and lead_time < SHORT_NOTICE_DAYS,
+            "completeness": int(activity.get("completeness", 100)),
+            "missing": list(activity.get("missing_fields") or ()),
+        })
+    activities.sort(key=_sort_key)
+    for index, activity in enumerate(activities):
+        activity["key"] = f"a{index}"
+    return {
+        "generated": generated.strftime("%Y-%m-%dT%H:%M"),
+        "export_date": export_date.isoformat(),
+        "export_age_days": max(0, (generated.date() - export_date).days),
+        "horizon": {"start": horizon.start.isoformat(),
+                    "focus_end": horizon.focus_end.isoformat(),
+                    "end": horizon.end.isoformat()},
+        "weeks": [{"index": w.index, "iso_week": w.iso_week,
+                   "first_day": w.first_day.isoformat(),
+                   "last_day": w.last_day.isoformat(),
+                   "focus": w.focus, "partial": w.partial} for w in horizon.weeks],
+        "levels_available": levels_available,
+        "hidden_excluded": int(scope.hidden_excluded or 0),
+        "activities": activities,
+    }
+
+
+__all__ = ["Horizon", "Week", "build_data", "coming_up_config", "focus_window", "WEEKS"]
