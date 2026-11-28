@@ -64,7 +64,7 @@ refresh.cmd -NoComingUp  # leave the coming-up page out
 A good run ends with `Daily refresh complete.` and a sync line reading
 `0 conflicts, 0 vanished`.
 
-**The coming-up page** (step 4/4) is the leadership outlook: GEB/GEB-1
+**The coming-up page** (step 4/4, titled *Week Ahead* on the page) is the leadership outlook: GEB/GEB-1
 activities in the working week ahead and the three weeks after it. It is
 written to `<OneDrive>/Projekte/CPLAN/Output/coming-up/CPLAN_coming-up.html`,
 always under that name, so a link to it stays current. Its line in the refresh
@@ -73,7 +73,7 @@ activities, 9 in 3 events)`: how many leadership activities belong to an event,
 one row per communication moment. A line `pack not grouped (…)` names a pack
 too large to draw as one row; a line `series, not grouped (pack runs N days)`
 names a pack running more than 8 weeks, whose activities stay single rows
-tagged with the series. On the page, **Export to Excel** saves what it shows,
+tagged with the series. The page has two tabs over the same filters: **List** (day by day, all four weeks) and **Calendar** (one row per executive, one column per day of the focus week, later weeks in one column). On the page, **Export to Excel** saves what it shows,
 and **One-pager (PDF)** prints next week on one A4 page (choose *Save as PDF*). If it says `Coming-up page skipped`, the refresh still
 succeeded; the line after it is the command to write the page on its own
 (or double-click `comingup.cmd`).

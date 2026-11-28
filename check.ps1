@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-11-27.12"
+$manifestVersion = "2026-11-28.1"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-11-27.12"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-27.12"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-28.1"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -915,8 +915,8 @@ $manifest = @(
     # half-copied update shows up only as a page that stopped changing.
     @{ Path = "pipeline\report\data.py";      Marker = "missing_fields";                    Why = "each activity names which planning fields are blank - the coming-up drawer lists them, and an old copy has no such column, so the page cannot be built" },
     @{ Path = "pipeline\report\coming_up.py"; Marker = "Open-ended: a start and no end";                  Why = "the coming-up data object; packs over 8 weeks or without an end date are series" },
-    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "iso_year";                 Why = "renders the coming-up page and inlines the xlsx writer for the Excel export" },
-    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "turn the next ordinary print"; Why = "the frozen coming-up page; Excel export and the one-pager print mode" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "_calendar_view";           Why = "renders the Week Ahead page: list and calendar views, and inlines the xlsx writer for the Excel export" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function updateCalendar"; Why = "the frozen Week Ahead page; list and calendar tabs, Excel export and the one-pager print mode" },
     @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "pack has no end date";               Why = "exports in, CPLAN_coming-up.html out; the log names series packs, open-ended ones included" },
     @{ Path = "pipeline\scripts\report_dashboard.py"; Marker = '"coming-up"';               Why = "the coming-up board is registered, so --check covers it like every other board" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "could not be built";           Why = "the refresh writes the coming-up page as its fourth, never-fatal step and names comingup.cmd when it cannot - an old copy stops after the standalone export" },

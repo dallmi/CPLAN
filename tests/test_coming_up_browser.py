@@ -475,3 +475,76 @@ def test_an_empty_export_says_so(page, tmp_path):
     page.wait_for_timeout(300)
     _, wb = _download(page, tmp_path, "all")
     assert wb.active.cell(2, 6).value == "No activities match the current filters"
+
+
+# --- the calendar tab --------------------------------------------------------
+
+def _cal(page):
+    _open(page)
+    page.click("#tab-cal")
+
+
+def test_the_calendar_tab_replaces_the_list(page):
+    _open(page)
+    assert page.is_visible("#v-list") and not page.is_visible("#v-cal")
+    page.click("#tab-cal")
+    assert page.is_visible("#v-cal") and not page.is_visible("#v-list")
+    assert page.get_attribute("#tab-cal", "aria-selected") == "true"
+    page.click("#tab-list")
+    assert page.is_visible("#v-list") and not page.is_visible("#v-cal")
+    assert page.messages == []
+
+
+def test_the_calendar_follows_a_chip(page):
+    _cal(page)
+    before = page.locator(".cal-exec:visible").count()
+    page.click('.chip[data-value="External"]')
+    assert page.locator('.pcell.int:visible').count() == 0
+    assert page.locator(".cal-exec:visible").count() < before
+    assert page.locator('#cal thead th[data-day="2026-11-30"] small').inner_text() == "1 activity"
+    page.click("#reset")
+    assert page.locator(".cal-exec:visible").count() == before
+
+
+def test_the_calendar_follows_the_executive_filter(page):
+    _cal(page)
+    page.select_option("#exec", "Group CEO")
+    assert page.locator(".cal-exec:visible").count() == 1
+    assert page.locator(".grp:visible").count() == 1
+
+
+def test_a_filter_with_no_match_says_so_in_the_calendar(page):
+    _cal(page)
+    page.fill("#q", "no such activity anywhere")
+    page.wait_for_timeout(300)
+    assert page.locator(".cal-exec:visible").count() == 0
+    assert page.is_visible("#cal-nomatch")
+
+
+def test_a_calendar_cell_opens_the_drawer_and_steps_through_the_calendar(page):
+    _cal(page)
+    page.locator(".pcell:visible").first.click()
+    assert page.is_visible("#drawer.on")
+    first = page.inner_text("#dr-title")
+    page.click("#dr-next")
+    assert page.inner_text("#dr-title") != first
+    page.keyboard.press("Escape")
+
+
+def test_later_activities_collapse_to_one_and_expand(page):
+    _cal(page)
+    ceo = page.locator('.cal-exec[data-exec="Group CEO"]')
+    assert ceo.locator(".later-item:visible").count() == 1
+    ceo.locator(".later-more").click()
+    assert ceo.locator(".later-item:visible").count() > 1
+    ceo.locator(".later-more").click()
+    assert ceo.locator(".later-item:visible").count() == 1
+
+
+def test_the_one_pager_still_prints_the_list_from_the_calendar(page):
+    _cal(page)
+    page.evaluate("window.print = () => {}")
+    page.click("#onepager")
+    page.emulate_media(media="print")
+    assert page.evaluate("getComputedStyle(document.getElementById('v-list')).display") != "none"
+    assert page.evaluate("getComputedStyle(document.getElementById('v-cal')).display") == "none"

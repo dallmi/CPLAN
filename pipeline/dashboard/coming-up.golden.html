@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Coming up - leadership communications outlook</title>
+<title>Week Ahead - leadership communications outlook</title>
 <style>
   :root {
     --primary: #E60000; --white: #FFFFFF; --black: #000000;
@@ -82,6 +82,50 @@
   .btn:hover { background: var(--surface); }
   .reset { font-size: 12.5px; color: var(--info); padding: 5px 4px; }
   .print-filters { display: none; }
+
+  /* Two views of the same activities: the list by day, and a calendar with one
+     row per executive. Without script both stay on the page, one after the other. */
+  .tabs { display: none; gap: 4px; margin-top: 24px; border-bottom: 1px solid var(--grey-1); }
+  .js .tabs { display: flex; }
+  .tab { padding: 8px 18px 9px; border-top: 3px solid transparent; font-size: 14px; font-weight: 600; color: var(--grey-5); }
+  .tab span { display: block; font-size: 12px; font-weight: 400; color: var(--grey-4); }
+  .tab:hover { background: var(--surface-alt); }
+  .tab[aria-selected="true"] { color: var(--black); border-top-color: var(--black); background: var(--white); }
+  .js #v-cal { display: none; }
+  .js.view-cal #v-cal { display: block; }
+  .js.view-cal #v-list { display: none; }
+  .view-cal #expand { display: none; }
+
+  .cal-q { font-size: 12.5px; color: var(--grey-4); margin: 22px 0 0; }
+  .js .cal-q { margin-top: 14px; }
+  .cal-scroll { overflow-x: auto; margin-top: 8px; }
+  table.cal { border-collapse: collapse; width: 100%; min-width: 1040px; table-layout: fixed; }
+  .cal col.c-ex { width: 200px; } .cal col.c-then { width: 224px; }
+  .cal th, .cal td { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; font-weight: 400; }
+  .cal thead th { font-size: 12.5px; color: var(--grey-6); border-bottom: 1px solid var(--black); padding-bottom: 6px; }
+  .cal thead th b { font-weight: 600; color: var(--black); margin-right: 4px; }
+  .cal thead th small { display: block; font-size: 11px; color: var(--grey-4); }
+  .cal tbody tr.cal-exec { border-top: 1px solid var(--surface); }
+  .cal tr.grp th { font-size: 12px; color: var(--grey-4); padding: 16px 0 4px; }
+  .cal th.ex { font-size: 13.5px; font-weight: 600; padding-top: 9px; color: var(--black); }
+  .cal td.then { font-size: 12.5px; color: var(--grey-5); padding-top: 9px; border-left: 1px solid var(--grey-1); padding-left: 12px; }
+  .cal td.then .later-item { display: block; width: 100%; padding: 2px 0; color: var(--grey-6); }
+  .cal td.then .later-item:hover { text-decoration: underline; }
+  .cal td.then .later-item b { font-weight: 600; margin-right: 4px; }
+  .cal td.then .later-more { color: var(--info); padding: 2px 0; }
+  .cal td.then .then-empty { color: var(--grey-3); }
+  .pcell { display: block; width: 100%; padding: 5px 8px 6px; border: 1px solid var(--grey-1); background: var(--white); margin-bottom: 4px; }
+  .pcell:last-child { margin-bottom: 0; }
+  .pcell.int { background: var(--surface); border-color: var(--surface); }
+  .pcell:hover, .pcell:focus-visible { border-color: var(--black); outline: none; }
+  .pcell .t { display: block; font-size: 13px; line-height: 1.3; color: var(--black); }
+  .pcell.p1 .t { color: var(--primary); }
+  .pcell .s { display: block; font-size: 11.5px; color: var(--grey-5); margin-top: 2px; }
+  .cal-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 11.5px; color: var(--grey-5); margin-top: 14px; align-items: center; }
+  .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .cal-legend .box { width: 22px; height: 12px; border: 1px solid var(--grey-1); background: var(--white); }
+  .cal-legend .box.int { background: var(--surface); border-color: var(--surface); }
+  .cal-legend .red { color: var(--primary); }
 
   .cols-head { display: grid; grid-template-columns: 220px 1fr; gap: 16px; font-size: 11px; color: var(--grey-4); padding: 14px 0 4px; border-bottom: 1px solid var(--black); margin-top: 8px; }
   .cols-head .inner { display: grid; grid-template-columns: 190px minmax(0, 1fr) 76px 72px 170px 14px; gap: 14px; }
@@ -233,6 +277,19 @@
     .foot { break-inside: avoid; }
   }
 
+  @media print {
+    .tabs { display: none !important; }
+    .cal-scroll { overflow: visible; }
+    table.cal { min-width: 0; }
+    .cal col.c-ex { width: 90px; } .cal col.c-then { width: 110px; }
+    .cal th.ex, .cal thead th, .cal td.then { font-size: 9.5px; }
+    .pcell { padding: 2px 4px; break-inside: avoid; }
+    .pcell .t { font-size: 9.5px; } .pcell .s { font-size: 8px; }
+    .cal tr { break-inside: avoid; }
+    .onepager #v-cal { display: none !important; }
+    .onepager #v-list { display: block !important; }
+  }
+
   /* The one-pager: the focus week on one A4 page, events one line each. Set by
      the One-pager button for the length of one print; the reader's own view
      is untouched. */
@@ -282,7 +339,7 @@
       <div class="head-bar"></div>
       <div>
         <div class="eyebrow">Corporate Communications · Leadership outlook</div>
-        <h1>Coming up</h1>
+        <h1>Week Ahead</h1>
         <div class="subtitle">Communication activities involving GEB and GEB-1 members. The week ahead in detail, the three weeks after it at a glance.</div>
       </div>
     </div>
@@ -363,6 +420,11 @@
     <span class="legend"><i></i>Day with a share-price-sensitive activity</span>
   </div>
 
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" id="tab-list" data-view="list" aria-selected="true" aria-controls="v-list">List<span>All four weeks, day by day</span></button>
+    <button class="tab" role="tab" id="tab-cal" data-view="cal" aria-selected="false" aria-controls="v-cal">Calendar<span>Who is on when, next week</span></button>
+  </div>
+
   <div class="controls" id="controls">
     <div class="search">
       <input id="q" type="search" placeholder="Search activity, executive, team, channel..." aria-label="Search" autocomplete="off">
@@ -383,6 +445,7 @@
     <div class="print-filters" id="print-filters">Unfiltered: every GEB/GEB-1 activity in the horizon.</div>
   </div>
 
+  <div id="v-list" role="tabpanel" aria-labelledby="tab-list">
   <div class="cols-head" aria-hidden="true">
     <span>Day</span><span class="inner"><span>GEB / GEB-1 involved</span><span>What</span><span>Type</span><span class="r">Reach</span><span>Priority</span><span></span></span>
   </div>
@@ -500,6 +563,42 @@
       </div>
     </section>
   </main>
+  </div>
+
+  <div id="v-cal" role="tabpanel" aria-labelledby="tab-cal">
+    <p class="cal-q">Who is on when? Each executive with a planned activity next week, and what is entered after it. Click an activity for its detail.</p>
+    <div class="cal-scroll">
+      <table class="cal" id="cal">
+        <colgroup><col class="c-ex"><col><col><col><col><col><col class="c-then"></colgroup>
+        <thead><tr><th scope="col">Executive</th><th scope="col" data-day="2026-11-30"><b>Mon</b>30 Nov<small>2 activities</small></th><th scope="col" data-day="2026-12-01"><b>Tue</b>1 Dec<small>3 activities</small></th><th scope="col" data-day="2026-12-02"><b>Wed</b>2 Dec<small>3 activities</small></th><th scope="col" data-day="2026-12-03"><b>Thu</b>3 Dec<small>3 activities</small></th><th scope="col" data-day="2026-12-04"><b>Fri</b>4 Dec<small>3 activities</small></th><th scope="col">After next week<small>to 27 Dec</small></th></tr></thead>
+        <tbody>
+          <tr class="grp"><th colspan="7" scope="colgroup">Board of Directors</th></tr>
+          <tr class="cal-exec" data-exec="Chairman"><th class="ex" scope="row">Chairman</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"></td><td class="then"><button class="later-item" data-key="a29" data-type="Internal" data-pri="2" data-levels="BoD GEB" data-day="2026-12-15" data-support="0" data-people="[&quot;Chairman&quot;, &quot;Group CEO&quot;]"><b>Tue 15 Dec</b>Year-end leadership video</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+          <tr class="grp"><th colspan="7" scope="colgroup">GEB</th></tr>
+          <tr class="cal-exec" data-exec="Group CEO"><th class="ex" scope="row">Group CEO</th><td data-day="2026-11-30"><button class="pcell int" data-key="a1" data-type="Internal" data-pri="2" data-levels="GEB" data-day="2026-11-30" data-support="0" data-people="[&quot;Group CEO&quot;, &quot;Group COO&quot;]"><span class="t">Year-end town hall: strategy update</span><span class="s">Town hall · with Group COO</span></button></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"><button class="pcell ext p1" data-key="a9" data-type="External" data-pri="1" data-levels="GEB" data-day="2026-12-03" data-support="0" data-people="[&quot;Group CEO&quot;]"><span class="t">TV interview, business news channel</span><span class="s">TV interview<span class="flag short">Short notice</span></span></button></td><td data-day="2026-12-04"></td><td class="then"><button class="later-item" data-key="a18" data-type="Internal" data-pri="2" data-levels="GEB" data-day="2026-12-09" data-support="0" data-people="[&quot;Group CEO&quot;]"><b>Wed 9 Dec</b>Pre-brief for managing directors</button><button class="later-item" data-key="a21" data-type="External" data-pri="1" data-levels="GEB" data-day="2026-12-10" data-support="0" data-people="[&quot;Group CEO&quot;]"><b>Thu 10 Dec</b>Keynote</button><button class="later-item" data-key="a25" data-type="Internal" data-pri="2" data-levels="GEB" data-day="2026-12-11" data-support="0" data-people="[&quot;Group CEO&quot;]"><b>Fri 11 Dec</b>Follow-up to all staff</button><button class="later-item" data-key="a29" data-type="Internal" data-pri="2" data-levels="BoD GEB" data-day="2026-12-15" data-support="0" data-people="[&quot;Chairman&quot;, &quot;Group CEO&quot;]"><b>Tue 15 Dec</b>Year-end leadership video</button><button class="later-item" data-key="a34" data-type="Internal" data-pri="3" data-levels="GEB" data-day="2026-12-21" data-support="0" data-people="[&quot;Group CEO&quot;]"><b>Mon 21 Dec</b>Holiday message to all staff</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="Group COO"><th class="ex" scope="row">Group COO</th><td data-day="2026-11-30"><button class="pcell int" data-key="a1" data-type="Internal" data-pri="2" data-levels="GEB" data-day="2026-11-30" data-support="0" data-people="[&quot;Group CEO&quot;, &quot;Group COO&quot;]"><span class="t">Year-end town hall: strategy update</span><span class="s">Town hall · with Group CEO</span></button></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"><button class="pcell int" data-key="a8" data-type="Internal" data-pri="2" data-levels="GEB" data-day="2026-12-02" data-support="0" data-people="[&quot;Group COO&quot;]"><span class="t">Operations transformation: leader cascade</span><span class="s">Manager cascade toolkit<span class="flag short">Short notice</span></span></button></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"></td><td class="then"><button class="later-more" hidden></button><span class="then-empty">Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="Group CFO"><th class="ex" scope="row">Group CFO</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"><button class="pcell ext p1" data-key="a2" data-type="External" data-pri="1" data-levels="GEB" data-day="2026-12-01" data-support="0" data-people="[&quot;Group CFO&quot;]"><span class="t">Investor conference fireside chat</span><span class="s">Investor conference</span></button></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"></td><td class="then"><button class="later-item" data-key="a22" data-type="External" data-pri="1" data-levels="GEB" data-day="2026-12-10" data-support="0" data-people="[&quot;Group CFO&quot;]"><b>Thu 10 Dec</b>Financial targets</button><button class="later-item" data-key="a30" data-type="Internal" data-pri="1" data-levels="GEB" data-day="2026-12-16" data-support="0" data-people="[&quot;Group CFO&quot;]"><b>Wed 16 Dec</b>Quiet period guidance to spokespeople</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="Group Chief Risk Officer"><th class="ex" scope="row">Group Chief Risk Officer</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"><button class="pcell int" data-key="a11" data-type="Internal" data-pri="3" data-levels="GEB" data-day="2026-12-03" data-support="0" data-people="[&quot;Group Chief Risk Officer&quot;]"><span class="t">Risk culture video message</span><span class="s">Leadership video message</span></button></td><td data-day="2026-12-04"></td><td class="then"><button class="later-item" data-key="a28" data-type="External" data-pri="2" data-levels="GEB" data-day="2026-12-14" data-support="0" data-people="[&quot;Group Chief Risk Officer&quot;]"><b>Mon 14 Dec</b>Regulator roundtable remarks</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="Group General Counsel"><th class="ex" scope="row">Group General Counsel</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"><button class="pcell int" data-key="a13" data-type="Internal" data-pri="2" data-levels="GEB" data-day="2026-12-04" data-support="0" data-people="[&quot;Group General Counsel&quot;]"><span class="t">Regulatory update for managing directors</span><span class="s">Webinar<span class="flag short">Short notice</span></span></button></td><td class="then"><button class="later-item" data-key="a37" data-type="Internal" data-pri="4" data-levels="GEB" data-day="2026-12-23" data-support="0" data-people="[&quot;Group General Counsel&quot;]"><b>Wed 23 Dec</b>Year-end message to Legal</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="President Global Wealth Management"><th class="ex" scope="row">President Global Wealth Management</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"><button class="pcell ext" data-key="a14" data-type="External" data-pri="3" data-levels="GEB" data-day="2026-12-04" data-support="0" data-people="[&quot;President Global Wealth Management&quot;]"><span class="t">Wealth insights podcast</span><span class="s">Podcast episode</span></button></td><td class="then"><button class="later-item" data-key="a23" data-type="External" data-pri="1" data-levels="GEB" data-day="2026-12-10" data-support="0" data-people="[&quot;President Global Wealth Management&quot;, &quot;President Investment Bank&quot;]"><b>Thu 10 Dec</b>Division strategy sessions</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="President Investment Bank"><th class="ex" scope="row">President Investment Bank</th><td data-day="2026-11-30"><button class="pcell ext p1" data-key="a0" data-type="External" data-pri="1" data-levels="GEB" data-day="2026-11-30" data-support="0" data-people="[&quot;President Investment Bank&quot;]"><span class="t">Global Markets outlook media briefing</span><span class="s">Media briefing</span></button></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"></td><td class="then"><button class="later-item" data-key="a23" data-type="External" data-pri="1" data-levels="GEB" data-day="2026-12-10" data-support="0" data-people="[&quot;President Global Wealth Management&quot;, &quot;President Investment Bank&quot;]"><b>Thu 10 Dec</b>Division strategy sessions</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="President Personal &amp; Corporate Banking"><th class="ex" scope="row">President Personal &amp; Corporate Banking</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"><button class="pcell ext" data-key="a5" data-type="External" data-pri="2" data-levels="GEB" data-day="2026-12-02" data-support="0" data-people="[&quot;President Personal &amp; Corporate Banking&quot;]"><span class="t">SME banking initiative launch</span><span class="s">Press release</span></button></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"></td><td class="then"><button class="later-item" data-key="a36" data-type="External" data-pri="2" data-levels="GEB" data-day="2026-12-22" data-support="0" data-people="[&quot;President Personal &amp; Corporate Banking&quot;]"><b>Tue 22 Dec</b>Year-end interview, Swiss daily</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="President Asset Management"><th class="ex" scope="row">President Asset Management</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"></td><td class="then"><button class="later-item" data-key="a17" data-type="External" data-pri="2" data-levels="GEB" data-day="2026-12-08" data-support="0" data-people="[&quot;President Asset Management&quot;]"><b>Tue 8 Dec</b>Asset Management press roundtable</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+          <tr class="grp"><th colspan="7" scope="colgroup">GEB-1</th></tr>
+          <tr class="cal-exec" data-exec="Head People &amp; Culture"><th class="ex" scope="row">Head People &amp; Culture</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"><button class="pcell int" data-key="a4" data-type="Internal" data-pri="3" data-levels="GEB-1" data-day="2026-12-01" data-support="0" data-people="[&quot;Head People &amp; Culture&quot;]"><span class="t">Year-end performance cycle message</span><span class="s">Intranet news article</span></button></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"></td><td class="then"><button class="later-item" data-key="a31" data-type="Internal" data-pri="3" data-levels="GEB-1" data-day="2026-12-17" data-support="0" data-people="[&quot;Head People &amp; Culture&quot;]"><b>Thu 17 Dec</b>Holiday message to staff</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="Head Sustainability &amp; Impact"><th class="ex" scope="row">Head Sustainability &amp; Impact</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"><button class="pcell ext" data-key="a12" data-type="External" data-pri="4" data-levels="GEB-1" data-day="2026-12-03" data-support="0" data-people="[&quot;Head Sustainability &amp; Impact&quot;]"><span class="t">Sustainability report preview</span><span class="s">LinkedIn post</span></button></td><td data-day="2026-12-04"></td><td class="then"><button class="later-item" data-key="a32" data-type="External" data-pri="3" data-levels="GEB-1" data-day="2026-12-18" data-support="0" data-people="[&quot;Head Sustainability &amp; Impact&quot;]"><b>Fri 18 Dec</b>Net-zero progress article</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="Group CTO"><th class="ex" scope="row">Group CTO</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"><button class="pcell int" data-key="a15" data-type="Internal" data-pri="3" data-levels="GEB-1" data-day="2026-12-04" data-support="0" data-people="[&quot;Group CTO&quot;]"><span class="t">AI at work: employee Q&amp;A</span><span class="s">Webinar</span></button></td><td class="then"><button class="later-more" hidden></button><span class="then-empty">Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="Head APAC"><th class="ex" scope="row">Head APAC</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"><button class="pcell ext" data-key="a7" data-type="External" data-pri="2" data-levels="GEB-1" data-day="2026-12-02" data-support="0" data-people="[&quot;Head APAC&quot;]"><span class="t">Asia client forum keynote</span><span class="s">Event · part of event</span></button></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"></td><td class="then"><button class="later-more" hidden></button><span class="then-empty">Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="Head Wealth Management EMEA"><th class="ex" scope="row">Head Wealth Management EMEA</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"><button class="pcell ext" data-key="a3" data-type="External" data-pri="3" data-levels="GEB-1" data-day="2026-12-01" data-support="0" data-people="[&quot;Head Wealth Management EMEA&quot;]"><span class="t">Client letter: market outlook</span><span class="s">Client letter</span></button></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"></td><td class="then"><button class="later-more" hidden></button><span class="then-empty">Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="Country Head Switzerland"><th class="ex" scope="row">Country Head Switzerland</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"></td><td class="then"><button class="later-item" data-key="a27" data-type="External" data-pri="3" data-levels="GEB-1" data-day="2026-12-11" data-support="0" data-people="[&quot;Country Head Switzerland&quot;]"><b>Fri 11 Dec</b>SME panel, Swiss business forum</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="Head Global Markets"><th class="ex" scope="row">Head Global Markets</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"></td><td class="then"><button class="later-item" data-key="a16" data-type="External" data-pri="3" data-levels="GEB-1" data-day="2026-12-07" data-support="0" data-people="[&quot;Head Global Markets&quot;]"><b>Mon 7 Dec</b>Client webinar: rates outlook</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+          <tr class="cal-exec" data-exec="Head Wealth Management Americas"><th class="ex" scope="row">Head Wealth Management Americas</th><td data-day="2026-11-30"></td><td data-day="2026-12-01"></td><td data-day="2026-12-02"></td><td data-day="2026-12-03"></td><td data-day="2026-12-04"></td><td class="then"><button class="later-item" data-key="a19" data-type="Internal" data-pri="3" data-levels="GEB-1" data-day="2026-12-09" data-support="0" data-people="[&quot;Head Wealth Management Americas&quot;]"><b>Wed 9 Dec</b>Americas advisor town hall</button><button class="later-more" hidden></button><span class="then-empty" hidden>Nothing entered yet</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cal-nomatch day-none" id="cal-nomatch" hidden>No executive has an activity that matches the filters.</div>
+    <p class="cal-legend"><span><i class="box"></i>External</span><span><i class="box int"></i>Internal</span><span class="red">Red title: share price sensitive</span><span>An activity naming two executives appears in both rows and is counted once.</span></p>
+  </div>
 
   <section class="foot">
     <div>
@@ -856,6 +955,8 @@ ${cols}<sheetData>${header}${body}</sheetData>
   var rows = all(".row");
   var weeks = all(".week");
   var events = all(".event");
+  var pcells = all(".pcell, .later-item");
+  var calRows = all(".cal-exec");
   var hay = {};
   Object.keys(DETAIL).forEach(function (k) {
     var a = DETAIL[k];
@@ -1014,6 +1115,7 @@ ${cols}<sheetData>${header}${body}</sheetData>
       c.classList.toggle("on", !!state[g][v]);
       c.setAttribute("aria-pressed", state[g][v] ? "true" : "false");
     });
+    updateCalendar(active);
     $("reset").hidden = !active;
     var allOpen = weeks.every(function (w) { return w.classList.contains("open"); });
     $("expand").textContent = allOpen ? "Collapse to the focus week" : "Expand all weeks";
@@ -1024,7 +1126,61 @@ ${cols}<sheetData>${header}${body}</sheetData>
     $("print-filters").textContent = parts.length ? "Filtered: " + parts.join("; ") + ". Not every activity in the horizon is shown." : "Unfiltered: every GEB/GEB-1 activity in the horizon.";
   }
 
+  // The calendar follows the same filters as the list: a cell is hidden when
+  // its activity is, an executive row when nothing of theirs is left, and the
+  // day counts and the "after next week" column are recomputed from what shows.
+  var laterOpen = {};
+  function updateCalendar(active) {
+    var perDay = {};
+    // With one executive chosen, a shared activity stays out of the other rows.
+    pcells.forEach(function (c) { c.hidden = !passes(c) || !!(state.person && c.closest("tr").dataset.exec !== state.person); });
+    all("td[data-day] .pcell").forEach(function (c) {
+      if (!c.hidden) { perDay[c.dataset.day] = perDay[c.dataset.day] || {}; perDay[c.dataset.day][c.dataset.key] = true; }
+    });
+    all("#cal th[data-day]").forEach(function (h) {
+      h.querySelector("small").textContent = plural(Object.keys(perDay[h.dataset.day] || {}).length, "activity", "activities");
+    });
+    var shownRows = 0;
+    calRows.forEach(function (tr) {
+      var shown = all(".pcell, .later-item", tr).filter(function (c) { return !c.hidden; });
+      tr.hidden = !shown.length && active;
+      if (!tr.hidden) shownRows++;
+      var later = all(".later-item", tr), then = tr.querySelector(".then");
+      var open = !!laterOpen[tr.dataset.exec];
+      var seen = later.filter(function (c) { return !c.hidden; });
+      // Collapsed, only the first later activity shows; the rest are one click away.
+      seen.forEach(function (c, i) { c.style.display = (open || i === 0) ? "" : "none"; });
+      var more = then.querySelector(".later-more");
+      more.hidden = seen.length < 2;
+      more.textContent = open ? "Show fewer" : "+" + (seen.length - 1) + " more";
+      var none = then.querySelector(".then-empty");
+      none.hidden = seen.length > 0;
+      none.textContent = later.length ? "No match for the filters" : "Nothing entered yet";
+    });
+    all("#cal tr.grp").forEach(function (g) {
+      var el = g.nextElementSibling, any = false;
+      while (el && !el.classList.contains("grp")) { if (!el.hidden) any = true; el = el.nextElementSibling; }
+      g.hidden = !any;
+    });
+    $("cal-nomatch").hidden = shownRows > 0;
+  }
+  $("cal").addEventListener("click", function (e) {
+    var more = e.target.closest(".later-more");
+    if (!more) return;
+    var id = more.closest("tr").dataset.exec;
+    laterOpen[id] = !laterOpen[id];
+    apply();
+  });
+
+  function setView(v) {
+    document.documentElement.classList.toggle("view-cal", v === "cal");
+    all(".tab").forEach(function (t) { t.setAttribute("aria-selected", t.dataset.view === v ? "true" : "false"); });
+  }
+  all(".tab").forEach(function (t) { t.onclick = function () { setView(t.dataset.view); apply(); }; });
+
   function jumpToDay(day) {
+    // A strip day jumps to the list: the calendar has no place to land on.
+    setView("list");
     // A day's activities may sit inside an event placed on an earlier day:
     // open that event too, and land on its first activity of the day.
     var row = rows.filter(function (r) { return r.dataset.day === day && !r.hidden && isLeader(r); })[0];
@@ -1042,7 +1198,13 @@ ${cols}<sheetData>${header}${body}</sheetData>
   }
 
   var current = null, lastFocus = null;
-  function visibleKeys() { return rows.filter(function (r) { return !r.hidden; }).map(function (r) { return r.dataset.key; }); }
+  function visibleKeys() {
+    // Previous / Next walk what the open view shows, in its own order.
+    var cal = document.documentElement.classList.contains("view-cal");
+    var els = (cal ? pcells : rows).filter(function (r) { return !r.hidden && !(cal && r.style.display === "none"); });
+    var seen = {};
+    return els.map(function (r) { return r.dataset.key; }).filter(function (k) { return seen[k] ? false : (seen[k] = true); });
+  }
   function openDrawer(k) {
     var a = DETAIL[k]; if (!a) return;
     if (current === null) lastFocus = document.activeElement;
@@ -1144,7 +1306,7 @@ ${cols}<sheetData>${header}${body}</sheetData>
   }
   function step(d) { var list = visibleKeys(), pos = list.indexOf(current); if (pos >= 0 && list[pos + d]) openDrawer(list[pos + d]); }
 
-  rows.forEach(function (r) { r.onclick = function () { openDrawer(r.dataset.key); }; });
+  rows.concat(pcells).forEach(function (r) { r.onclick = function () { openDrawer(r.dataset.key); }; });
   weeks.forEach(function (w) {
     w.querySelector(".week-head").onclick = function () {
       var i = w.dataset.week, now = w.classList.contains("open");

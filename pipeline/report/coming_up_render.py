@@ -271,6 +271,90 @@ def _detail(activity):
     return {k: activity.get(k) for k in keys}
 
 
+LEVEL_NAMES = {"BoD": "Board of Directors", "GEB": "GEB", "GEB-1": "GEB-1", "": "Executives"}
+LEVEL_ORDER = ("BoD", "GEB", "GEB-1", "")
+
+
+def _calendar_view(data, leaders, weeks, phrase):
+    """The calendar: one row per executive, one column per day of the focus week.
+
+    The same activities as the list, drawn by person. An activity naming two
+    executives sits in both rows and is counted once in a day's figure. The
+    weeks after the focus week are one column: the question there is "is there
+    more", not "on which day".
+    """
+    focus = weeks[0]
+    first, last = _d(focus["first_day"]), _d(focus["last_day"])
+    focus_leaders = [a for a in leaders if a["week"] == focus["index"]]
+    busy = {a["day"] for a in focus_leaders}
+    days = [date.fromordinal(o) for o in range(first.toordinal(), last.toordinal() + 1)
+            if date.fromordinal(o).weekday() < 5 or date.fromordinal(o).isoformat() in busy]
+    levels, names = {}, []
+    for a in leaders:
+        for p in a["people"]:
+            if p["name"] not in levels:
+                levels[p["name"]] = p["level"]
+                names.append(p["name"])
+
+    def mine(name, items):
+        return [a for a in items if any(p["name"] == name for p in a["people"])]
+
+    def attrs(a):
+        return {"key": esc_attr(a["key"]), "type_attr": esc_attr(a["type"]),
+                "pri": str(a["priority"]) if a["priority"] else "",
+                "levels": esc_attr(_levels(a)), "day": esc_attr(a["day"]),
+                "people": esc_attr(json.dumps([p["name"] for p in a["people"]],
+                                              ensure_ascii=False))}
+
+    def item(a, name):
+        others = [p["name"] for p in a["people"] if p["name"] != name]
+        sub = [a["channel"]]
+        if others:
+            sub.append("with " + ", ".join(others))
+        if a.get("event"):
+            sub.append("part of event")
+        return {**attrs(a),
+                "kind": "int" if a["type"] == "Internal" else "ext",
+                "p1": " p1" if a["priority"] == 1 else "",
+                "title": esc(a["title"]),
+                "sub": esc(" · ".join(part for part in sub if part)),
+                "short": a["short_notice"]}
+
+    order = {}
+    for name in names:
+        wk = mine(name, focus_leaders)
+        later = sorted(mine(name, [a for a in leaders if a["week"] > focus["index"]]),
+                       key=lambda a: (a["day"], _importance(a)))
+        order[name] = (wk, later)
+    names.sort(key=lambda n: (LEVEL_ORDER.index(levels[n]) if levels[n] in LEVEL_ORDER
+                              else len(LEVEL_ORDER), -len(order[n][0]), -len(order[n][1]), n))
+
+    groups = []
+    for name in names:
+        label = LEVEL_NAMES.get(levels[name], levels[name])
+        if not groups or groups[-1]["label"] != esc(label):
+            groups.append({"label": esc(label), "execs": []})
+        wk, later = order[name]
+        groups[-1]["execs"].append({
+            "exec": esc_attr(name), "name": esc(name),
+            "cells": [{"day": d.isoformat(),
+                       "items": [item(a, name) for a in sorted(
+                           (a for a in wk if a["day"] == d.isoformat()), key=_importance)]}
+                      for d in days],
+            "later": [{**attrs(a), "when": esc(weekday_day_month(_d(a["day"]))),
+                       "title": esc(a["title"])} for a in later],
+        })
+    heads = []
+    for d in days:
+        n = sum(1 for a in focus_leaders if a["day"] == d.isoformat())
+        heads.append({"day": d.isoformat(), "weekday": WEEKDAYS[d.weekday()], "date": day_month(d),
+                      "count": esc(_plural(n, "activity", "activities"))})
+    return {"heads": heads, "groups": groups,
+            "until": esc(day_month(_d(data["horizon"]["end"]))),
+            "question": esc(f"Who is on when? Each executive with a planned activity {phrase}, "
+                            "and what is entered after it. Click an activity for its detail.")}
+
+
 def build_view(data):
     generated = datetime.fromisoformat(data["generated"])
     export = _d(data["export_date"])
@@ -444,8 +528,12 @@ def build_view(data):
                       "every entry shows GEB/GEB-1.")
     age = int(data.get("export_age_days") or 0)
 
+    calendar = _calendar_view(data, leaders, weeks, phrase)
     return {
+        "calendar": calendar,
         "scalars": {
+            "cal_question": calendar["question"],
+            "cal_until": calendar["until"],
             "horizon_label": esc(f"{day_month(_d(data['horizon']['start']))} – "
                                  f"{day_month(_d(data['horizon']['end']))} "
                                  f"{_d(data['horizon']['end']).year}"),
@@ -531,9 +619,37 @@ def _render_entry(rows, kind, values):
     })
 
 
+def _render_calendar(rows, calendar):
+    columns = len(calendar["heads"]) + 2
+    out = []
+    for group in calendar["groups"]:
+        out.append(_one(rows, "cal_group", {"span": str(columns), "label": group["label"]}))
+        for ex in group["execs"]:
+            cells = "".join(_one(rows, "cal_cell", {
+                "day": cell["day"],
+                "items": "".join(_render_cal_item(rows, i) for i in cell["items"])})
+                for cell in ex["cells"])
+            out.append(_one(rows, "cal_exec", {
+                "exec": ex["exec"], "name": ex["name"], "cells": cells,
+                "later": "".join(_one(rows, "cal_later", later) for later in ex["later"]),
+                "empty_hidden": " hidden" if ex["later"] else ""}))
+    return {
+        "cal_cols": "".join(_one(rows, "cal_col", {}) for _ in calendar["heads"]),
+        "cal_heads": "".join(_one(rows, "cal_head", h) for h in calendar["heads"]),
+        "cal_rows": "\n".join(out),
+    }
+
+
+def _render_cal_item(rows, item):
+    flags = _one(rows, "flag_short", {}) if item["short"] else ""
+    return _one(rows, "cal_item", {**{k: v for k, v in item.items() if k != "short"},
+                                   "flags": flags})
+
+
 def render(view, *, template_path=None):
     page, rows = load_template(template_path)
     scalars = dict(view["scalars"])
+    scalars.update(_render_calendar(rows, view["calendar"]))
     scalars["tiles"] = "\n".join(_one(rows, name, values) for name, values in view["tiles"])
     scalars["strip"] = render_rows(rows, "strip_week", [
         {**{k: v for k, v in w.items() if k not in ("days", "dates")},

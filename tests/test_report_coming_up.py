@@ -492,3 +492,76 @@ def test_an_event_row_names_every_executive(data):
         assert f'<span class="person">{name}<span class="lvl">GEB</span></span>' in head
     who = re.search(r'<span class="ev-who">.*?</span></span></span>|<span class="ev-who">.*?</span>(?=<span class="what">)', head, re.DOTALL).group(0)
     assert not re.search(r"\+\d", who), "no executive is folded into a +n"
+
+
+# --- the calendar view: one row per executive ---------------------------------
+
+def _cal_rows(page):
+    return re.findall(r'<tr class="cal-exec".*?</tr>', page, re.DOTALL)
+
+
+def test_the_page_is_called_week_ahead(data):
+    page = _render(data)
+    assert "<h1>Week Ahead</h1>" in page
+    assert "<title>Week Ahead -" in page
+
+
+def test_the_calendar_has_a_row_for_every_executive_with_an_activity(data):
+    names = {p["name"] for a in data["activities"] if not a["support"] for p in a["people"]}
+    rows = _cal_rows(_render(data))
+    assert len(rows) == len(names)
+    for name in names:
+        assert coming_up_render.esc(name) in "".join(rows)
+
+
+def test_a_focus_week_activity_sits_in_the_row_and_day_of_each_executive(data):
+    page = _render(data)
+    focus = [a for a in data["activities"] if not a["support"] and a["week"] == 0]
+    for a in focus:
+        for person in a["people"]:
+            row = next(r for r in _cal_rows(page) if f'data-exec="{coming_up_render.esc_attr(person["name"])}"' in r)
+            cell = re.search(rf'<td data-day="{a["day"]}">(.*?)</td>', row, re.DOTALL).group(1)
+            assert f'data-key="{a["key"]}"' in cell
+
+
+def test_later_weeks_are_one_column_in_date_order(data):
+    page = _render(data)
+    for row in _cal_rows(page):
+        later = re.findall(r'<button class="later-item" data-key="(\w+)"', row)
+        days = [next(a for a in data["activities"] if a["key"] == k)["day"] for k in later]
+        assert days == sorted(days)
+        assert all(next(a for a in data["activities"] if a["key"] == k)["week"] > 0 for k in later)
+
+
+def test_supporting_activities_have_no_calendar_row(data):
+    page = _render(data)
+    support = [a for a in data["activities"] if a["support"]]
+    assert support
+    for a in support:
+        assert f'class="pcell' not in "".join(re.findall(rf'<button[^>]*data-key="{a["key"]}"[^>]*>', page)
+                                              ) or all('class="row' in b for b in re.findall(rf'<button[^>]*data-key="{a["key"]}"[^>]*>', page))
+        assert not any(f'data-key="{a["key"]}"' in r for r in _cal_rows(page))
+
+
+def test_the_calendar_groups_executives_by_level(data):
+    page = _render(data)
+    groups = re.findall(r'<tr class="grp"><th[^>]*>(.*?)</th>', page)
+    assert groups == ["Board of Directors", "GEB", "GEB-1"]
+
+
+def test_an_activity_with_two_executives_is_in_both_rows_and_counted_once(data):
+    page = _render(data)
+    two = next(a for a in data["activities"] if not a["support"] and a["week"] == 0 and len(a["people"]) == 2)
+    holders = [r for r in _cal_rows(page) if f'data-key="{two["key"]}"' in r]
+    assert len(holders) == 2
+    head = re.search(rf'<th scope="col" data-day="{two["day"]}">.*?<small>(\d+) ', page).group(1)
+    same_day = [a for a in data["activities"] if not a["support"] and a["day"] == two["day"] and a["week"] == 0]
+    assert int(head) == len(same_day)
+
+
+def test_markup_in_an_executive_name_stays_text_in_the_calendar(data):
+    hostile = copy.deepcopy(data)
+    hostile["activities"][0]["people"][0]["name"] = 'A "B" <i>x</i>'
+    page = _render(hostile)
+    assert "<i>x</i>" not in page
+    assert "A &quot;B&quot; &lt;i&gt;x&lt;/i&gt;" in page or "A &quot;B&quot; &lt;i&gt;x&lt;/i&gt;" in "".join(_cal_rows(page))
