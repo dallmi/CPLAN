@@ -869,13 +869,17 @@
   };
 
   // --- Excel export: exactly the rows the page shows, in its order ----------
+  // Long text columns wrap instead of running into their neighbour, which cut
+  // names off at the column edge. The widths are set so all sixteen columns
+  // fit one A4 landscape page width at about 70%, still legible on paper.
   var XLSX_COLUMNS = [
-    {header: "Date", width: 12}, {header: "Day", width: 6}, {header: "Week", width: 7},
-    {header: "Executives", width: 30}, {header: "Level", width: 9}, {header: "Activity", width: 46},
-    {header: "Type", width: 10}, {header: "Channel", width: 22}, {header: "Priority", width: 24},
-    {header: "Reach", width: 10}, {header: "Lead team", width: 30}, {header: "Lead", width: 18},
-    {header: "Event / series", width: 30}, {header: "Short notice", width: 11},
-    {header: "Data %", width: 8}, {header: "Tracking ID", width: 26}];
+    {header: "Date", width: 11}, {header: "Day", width: 5}, {header: "Week", width: 6},
+    {header: "Executives", width: 22, wrap: true}, {header: "Level", width: 7},
+    {header: "Activity", width: 32, wrap: true}, {header: "Type", width: 9},
+    {header: "Channel", width: 16, wrap: true}, {header: "Priority", width: 15, wrap: true},
+    {header: "Reach", width: 9}, {header: "Lead team", width: 20, wrap: true},
+    {header: "Lead", width: 15, wrap: true}, {header: "Event / series", width: 22, wrap: true},
+    {header: "Short notice", width: 8}, {header: "Data %", width: 7}, {header: "Tracking ID", width: 20}];
   function priorityText(a) { return a.priority ? "P" + a.priority + " " + a.priority_label : a.priority_label || ""; }
   function levelText(list) {
     var seen = {}; list.forEach(function (a) { a.people.forEach(function (p) { if (p.level) seen[p.level] = 1; }); });
@@ -908,6 +912,27 @@
         (shown.length < everyone.length ? " · filtered: " + shown.length + " of " + everyone.length + " shown" : ""),
       "", "", ""];
   }
+  // A forwarded file has to say on its own what it is: which weeks, which
+  // filter (the same sentence the printed page carries) and how fresh the
+  // data was.
+  function weekSpan(chosen) {
+    var first = chosen[0].dataset.iso, last = chosen[chosen.length - 1].dataset.iso;
+    return first === last ? "Week " + first : "Weeks " + first + "–" + last;
+  }
+  function metaValue(label) {
+    var hit = all(".meta div").filter(function (d) { return d.querySelector("span").textContent === label; })[0];
+    return hit ? hit.querySelector("b").textContent : "";
+  }
+  function xlsxTitle(chosen, out) {
+    var dates = function (w) { return w.querySelector(".wk-dates").textContent.split(" – "); };
+    // Counted as the page counts: supporting activities ride along, uncounted.
+    var activities = out.filter(function (r) { return !r.bold && r.cells[0] !== "" && String(r.cells[12]).indexOf("Supporting") !== 0; }).length;
+    var events = out.filter(function (r) { return r.bold; }).length;
+    return ["Week Ahead · " + weekSpan(chosen) + " · " + dates(chosen[0])[0] + " – " + dates(chosen[chosen.length - 1])[1],
+      $("print-filters").textContent,
+      "Data as of " + metaValue("Data as of") + " · generated " + metaValue("Generated") + " · " +
+        plural(activities, "activity", "activities") + (events ? ", " + plural(events, "event", "events") : "")];
+  }
   function exportXlsx() {
     var focusOnly = $("xlsx-period").value === "focus";
     var chosen = focusOnly ? weeks.filter(function (w) { return w.classList.contains("focus"); }) : weeks;
@@ -935,7 +960,9 @@
     var label = function (w) { return w.dataset.isoyear + "-W" + ("0" + w.dataset.iso).slice(-2); };
     var name = "CPLAN_coming-up_" + label(chosen[0]) +
       (chosen.length > 1 ? "_to_" + label(chosen[chosen.length - 1]) : "") + ".xlsx";
-    var blob = window.CplanXlsx.build({sheetName: "Coming up", columns: XLSX_COLUMNS, rows: out});
+    var blob = window.CplanXlsx.build({sheetName: "Coming up", columns: XLSX_COLUMNS, rows: out,
+      title: xlsxTitle(chosen, out),
+      print: {landscape: true, fitToWidth: true, footer: "CPLAN · Week Ahead · " + weekSpan(chosen)}});
     var link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = name;

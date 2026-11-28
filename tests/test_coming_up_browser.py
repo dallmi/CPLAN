@@ -343,6 +343,11 @@ def _download(page, tmp_path, period):
     return download.suggested_filename, load_workbook(target)
 
 
+# Three title lines and a spacer sit above the header.
+HEAD = 5
+FIRST = HEAD + 1
+
+
 def _expected_rows(page, week_selector):
     return page.evaluate(
         "sel => { const ws = [...document.querySelectorAll(sel)];"
@@ -357,12 +362,12 @@ def test_the_excel_export_of_next_week(page, tmp_path):
     assert name == "CPLAN_coming-up_2026-W49.xlsx"
     ws = wb.active
     assert ws.title == "Coming up"
-    header = [c.value for c in ws[1]]
+    header = [c.value for c in ws[HEAD]]
     assert header[:6] == ["Date", "Day", "Week", "Executives", "Level", "Activity"]
     assert "Event / series" in header and "Tracking ID" in header
-    assert ws.max_row - 1 == _expected_rows(page, '.week[data-week="0"]')
-    assert isinstance(ws["A2"].value, dt.datetime) and ws["A2"].value.hour == 0
-    forum = next(r for r in range(2, ws.max_row + 1) if ws.cell(r, 6).value == "Asia client forum 2026")
+    assert ws.max_row - HEAD == _expected_rows(page, '.week[data-week="0"]')
+    assert isinstance(ws.cell(FIRST, 1).value, dt.datetime) and ws.cell(FIRST, 1).value.hour == 0
+    forum = next(r for r in range(FIRST, ws.max_row + 1) if ws.cell(r, 6).value == "Asia client forum 2026")
     assert ws.cell(forum, 6).font.b
     assert ws.row_dimensions[forum + 1].outline_level == 1
     assert ws.cell(forum + 2, 13).value.startswith("Supporting")
@@ -372,12 +377,15 @@ def test_the_excel_export_of_all_weeks_follows_the_filters(page, tmp_path):
     _open(page)
     name, wb = _download(page, tmp_path, "all")
     assert name == "CPLAN_coming-up_2026-W49_to_2026-W52.xlsx"
-    full = wb.active.max_row - 1
+    full = wb.active.max_row - HEAD
     assert full == _expected_rows(page, ".week")
+    assert wb.active["A2"].value.startswith("Unfiltered")
     page.select_option("#exec", "Group CFO")
     _, narrowed = _download(page, tmp_path / "cfo", "all")
-    executives = [narrowed.active.cell(r, 4).value for r in range(2, narrowed.active.max_row + 1)]
+    executives = [narrowed.active.cell(r, 4).value for r in range(FIRST, narrowed.active.max_row + 1)]
     assert 0 < len(executives) < full
+    assert narrowed.active["A2"].value == page.text_content("#print-filters")
+    assert "executive Group CFO" in narrowed.active["A2"].value
     assert all("Group CFO" in e for e in executives if e)
 
 
@@ -463,7 +471,7 @@ def test_a_filtered_event_parent_row_keeps_its_executives(page, tmp_path):
     page.wait_for_timeout(300)
     _, wb = _download(page, tmp_path, "focus")
     ws = wb.active
-    parent = next(r for r in range(2, ws.max_row + 1) if ws.cell(r, 6).value == "Asia client forum 2026")
+    parent = next(r for r in range(FIRST, ws.max_row + 1) if ws.cell(r, 6).value == "Asia client forum 2026")
     assert ws.cell(parent, 4).value == "Head APAC"
     assert "filtered: 1 of 3 shown" in ws.cell(parent, 13).value
     assert ws.cell(parent, 1).value.day == 2
@@ -474,7 +482,44 @@ def test_an_empty_export_says_so(page, tmp_path):
     page.fill("#q", "no such activity anywhere")
     page.wait_for_timeout(300)
     _, wb = _download(page, tmp_path, "all")
-    assert wb.active.cell(2, 6).value == "No activities match the current filters"
+    assert wb.active.cell(FIRST, 6).value == "No activities match the current filters"
+
+
+def test_the_excel_export_says_what_it_holds(page, tmp_path):
+    _open(page)
+    _, wb = _download(page, tmp_path, "focus")
+    ws = wb.active
+    assert ws["A1"].value == "Week Ahead · Week 49 · Mon 30 Nov – Sun 6 Dec"
+    assert ws["A1"].font.b and ws["A1"].font.sz == 14
+    assert ws["A2"].value == "Unfiltered: every GEB/GEB-1 activity in the horizon."
+    # The page's own tile: 14 activities next week, supporting ones not counted.
+    assert ws["A3"].value == ("Data as of Fri 27 Nov 2026 · generated Fri 27 Nov 2026, 07:00"
+                              " · 14 activities, 1 event")
+    assert ws.freeze_panes == f"B{FIRST}"
+    assert ws.auto_filter.ref.startswith(f"A{HEAD}:")
+
+
+def test_the_excel_export_prints_on_one_page_width(page, tmp_path):
+    _open(page)
+    _, wb = _download(page, tmp_path, "all")
+    ws = wb.active
+    assert ws.page_setup.orientation == "landscape"
+    assert ws.page_setup.paperSize == 9
+    assert ws.sheet_properties.pageSetUpPr.fitToPage
+    assert ws.page_setup.fitToWidth == 1 and ws.page_setup.fitToHeight == 0
+    assert ws.print_title_rows == f"${HEAD}:${HEAD}"
+    assert "Weeks 49–52" in ws.oddFooter.left.text
+    assert "&P" in ws.oddFooter.right.text
+
+
+def test_long_text_wraps_instead_of_being_cut_off(page, tmp_path):
+    _open(page)
+    _, wb = _download(page, tmp_path, "focus")
+    ws = wb.active
+    header = [c.value for c in ws[HEAD]]
+    for name in ("Executives", "Activity", "Lead team", "Event / series"):
+        assert ws.cell(FIRST, header.index(name) + 1).alignment.wrap_text, name
+    assert not ws.cell(FIRST, header.index("Tracking ID") + 1).alignment.wrap_text
 
 
 # --- the calendar tab --------------------------------------------------------

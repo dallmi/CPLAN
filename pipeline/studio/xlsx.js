@@ -176,30 +176,49 @@
 <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
 </Relationships>`;
 
-  // Five cell styles, in this order: 0 plain, 1 header (bold on a fill),
-  // 2 date/time, 3 bold (the pack summary rows), 4 date only (opt-in per cell
-  // with {date, dateOnly: true}; the coming-up export's day column).
+  // Nine cell styles, in this order: 0 plain, 1 header (bold on a fill,
+  // wrapping so a narrow column's header can take two lines), 2 date/time,
+  // 3 bold (the pack summary rows), 4 date only (opt-in per cell with
+  // {date, dateOnly: true}; the coming-up export's day column), 5 title (the
+  // first line of options.title), 6 note (its further lines, grey), 7 plain
+  // wrapping and 8 bold wrapping (body cells of a column with wrap: true).
+  //
+  // Body cells are top-aligned: once one cell in a row wraps onto a second
+  // line, a bottom-aligned neighbour would sit a line lower than the text it
+  // belongs to. The base style carries the alignment as well: a cell written
+  // without s= falls back to it in LibreOffice, not to cellXfs 0, and sat at
+  // the bottom of the row while its styled neighbours sat at the top.
   const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd"/></numFmts>
-<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
+<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5A5D5C"/><name val="Calibri"/></font></fonts>
 <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFECEBE4"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
-<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="5">
-<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
-<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
-<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
-<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" applyAlignment="1"><alignment vertical="top"/></xf></cellStyleXfs>
+<cellXfs count="9">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="bottom" wrapText="1"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
 
-  function workbookXml(sheetName) {
+  // printTitleRow: the header row Excel repeats at the top of every printed
+  // page. A sheet name inside a reference is quoted, its own quotes doubled.
+  function workbookXml(sheetName, printTitleRow) {
+    const names = printTitleRow
+      ? `<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">${
+          esc(`'${sheetName.replace(/'/g, "''")}'!$${printTitleRow}:$${printTitleRow}`)}</definedName></definedNames>`
+      : '';
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheets><sheet name="${esc(sheetName)}" sheetId="1" r:id="rId1"/></sheets>
+<sheets><sheet name="${esc(sheetName)}" sheetId="1" r:id="rId1"/></sheets>${names}
 </workbook>`;
   }
 
@@ -213,32 +232,65 @@
     return `<c r="${ref}"${style ? ` s="${style}"` : ''} t="inlineStr"><is><t xml:space="preserve">${esc(value)}</t></is></c>`;
   }
 
+  // Margins in inches, narrow: the sheets are wide, and every millimetre at
+  // the sides is type size once the page is scaled to one page width. In the
+  // footer "&" starts a code (&P page, &N pages, &8 font size), so a literal
+  // ampersand in the text is doubled.
+  function pageXml(print) {
+    const footer = print.footer
+      ? `<headerFooter><oddFooter>${esc(`&L&8${String(print.footer).replace(/&/g, '&&')}&R&8Page &P of &N`)}</oddFooter></headerFooter>`
+      : '';
+    return '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.5" header="0.2" footer="0.25"/>'
+      + `<pageSetup paperSize="9" orientation="${print.landscape ? 'landscape' : 'portrait'}"${
+          print.fitToWidth ? ' fitToWidth="1" fitToHeight="0"' : ''}/>`
+      + footer + '\n';
+  }
+
   /**
-   * columns: [{header, width}]
+   * columns: [{header, width, wrap?: boolean}]
    * rows:    [{cells: [...], level?: 0|1, bold?: boolean, collapsedChildren?: boolean}]
    *          A cell may be a primitive, or {date: <Date|string>} for a real
    *          date cell.
+   * title:   optional lines above the header -- the first large and bold, the
+   *          rest as grey notes -- then a thin spacer row. They say what the
+   *          file is and what it was filtered on, which nothing else in a
+   *          forwarded workbook does. The header, its frozen pane and the
+   *          filter row move down beneath them.
+   * print:   optional {landscape, fitToWidth, footer}: A4, every column on one
+   *          page width, the header repeated on each page, and a footer with
+   *          the given text on the left and "Page n of m" on the right.
    */
   function build(options) {
     const sheetName = (options.sheetName || 'Sheet1').slice(0, 31);
     const columns = options.columns || [];
     const rows = options.rows || [];
     const grouped = rows.some(row => (row.level || 0) > 0);
+    const title = options.title || [];
+    const print = options.print || null;
+    // Title lines, then one spacer row, then the header.
+    const headerRow = title.length ? title.length + 2 : 1;
 
     const cols = columns.length
       ? `<cols>${columns.map((c, i) =>
           `<col min="${i + 1}" max="${i + 1}" width="${c.width || 18}" customWidth="1"/>`).join('')}</cols>`
       : '';
 
-    const header = `<row r="1" s="1" customFormat="1">${
-      columns.map((c, i) => cellXml(`${columnName(i)}1`, c.header, 1)).join('')}</row>`;
+    const titleXml = title.length
+      ? title.map((line, i) => `<row r="${i + 1}"${i === 0 ? ' ht="21" customHeight="1"' : ''}>${
+          cellXml(`A${i + 1}`, line, i === 0 ? 5 : 6)}</row>`).join('')
+        + `<row r="${title.length + 1}" ht="6" customHeight="1"/>`
+      : '';
+
+    const header = `<row r="${headerRow}" s="1" customFormat="1">${
+      columns.map((c, i) => cellXml(`${columnName(i)}${headerRow}`, c.header, 1)).join('')}</row>`;
 
     const body = rows.map((row, index) => {
-      const r = index + 2;
+      const r = headerRow + 1 + index;
       const level = row.level || 0;
-      const style = row.bold ? 3 : 0;
       const cells = (row.cells || []).map((value, i) => {
         const ref = `${columnName(i)}${r}`;
+        const wrap = columns[i] && columns[i].wrap;
+        const style = row.bold ? (wrap ? 8 : 3) : (wrap ? 7 : 0);
         if (value && typeof value === 'object' && 'date' in value) {
           if (value.dateOnly) {
             const day = daySerial(value.date);
@@ -259,8 +311,10 @@
     // summaryBelow="0" puts the parent row ABOVE its children, which is how a
     // pack and its activities read. Excel's default is the other way round and
     // would attach every pack's control to the row beneath its last activity.
-    const sheetPr = grouped
-      ? '<sheetPr><outlinePr summaryBelow="0" summaryRight="0"/></sheetPr>'
+    const fitToPage = print && print.fitToWidth;
+    const sheetPr = grouped || fitToPage
+      ? `<sheetPr>${grouped ? '<outlinePr summaryBelow="0" summaryRight="0"/>' : ''}${
+          fitToPage ? '<pageSetUpPr fitToPage="1"/>' : ''}</sheetPr>`
       : '';
     const outlineState = grouped && options.collapsed
       ? ' outlineLevelRow="1"'
@@ -272,16 +326,16 @@
     // line of values belonging to nothing.
     const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-${sheetPr}<sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
+${sheetPr}<sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="${headerRow}" topLeftCell="B${headerRow + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
 <sheetFormatPr defaultRowHeight="15"${outlineState}/>
-${cols}<sheetData>${header}${body}</sheetData>
-<autoFilter ref="A1:${columnName(Math.max(0, columns.length - 1))}${rows.length + 1}"/>
-</worksheet>`;
+${cols}<sheetData>${titleXml}${header}${body}</sheetData>
+<autoFilter ref="A${headerRow}:${columnName(Math.max(0, columns.length - 1))}${headerRow + rows.length}"/>
+${print ? pageXml(print) : ''}</worksheet>`;
 
     return zip([
       {name: '[Content_Types].xml', data: encoder.encode(CONTENT_TYPES)},
       {name: '_rels/.rels', data: encoder.encode(ROOT_RELS)},
-      {name: 'xl/workbook.xml', data: encoder.encode(workbookXml(sheetName))},
+      {name: 'xl/workbook.xml', data: encoder.encode(workbookXml(sheetName, print ? headerRow : 0))},
       {name: 'xl/_rels/workbook.xml.rels', data: encoder.encode(WORKBOOK_RELS)},
       {name: 'xl/styles.xml', data: encoder.encode(STYLES)},
       {name: 'xl/worksheets/sheet1.xml', data: encoder.encode(sheet)}

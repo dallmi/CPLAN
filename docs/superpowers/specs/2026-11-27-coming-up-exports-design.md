@@ -36,6 +36,19 @@
 
 - **One sheet,** named `Coming up`. A header row in the writer's style (bold on
   Pastel I), frozen.
+- **A title block above the header** (added 2026-11-28, so a forwarded file
+  says on its own what it holds):
+  - line 1, bold 14 pt: `Week Ahead · Week 49 · Mon 30 Nov – Sun 6 Dec`;
+  - line 2: the same filter sentence the printed page carries;
+  - line 3: data as of, generated, and the count of activities and events,
+    counted as the page counts (supporting activities not counted).
+  - The header follows on row 5; pane and filter row move with it.
+- **Print setup** (added 2026-11-28): A4 landscape, all columns on one page
+  width (about 70%), the header row repeated on every page, footer
+  `CPLAN · Week Ahead · Weeks 49–52` left and `Page n of m` right.
+- **Wrapping columns** (added 2026-11-28): Executives, Activity, Channel,
+  Priority, Lead team, Lead and Event / series wrap instead of being cut off
+  at the column edge. Body cells are top-aligned.
 - **Columns:** Date · Day · Week · Executives · Level · Activity · Type ·
   Channel · Priority · Reach · Lead team · Lead · Event / series · Short
   notice · Data % · Tracking ID.
