@@ -106,9 +106,16 @@ capability for everyone, triggered by what a question asks, not by who asks it.
 - Written by `agentpack` from the same data object the page is rendered from
   (`pipeline/report/coming_up.py`). Events, series and supporting activities
   are already resolved, so the agent never applies the event rules itself.
-- **Frame:** every activity the page holds, unfiltered, over the page's
-  four-week horizon **plus two further weeks** (builder's call: the extra weeks
-  absorb a pack that is a few days old, see "Which week is next week").
+- **Frame:** exactly the page's data, every activity it holds over its
+  four-week horizon, unfiltered.
+  - Changed 2026-11-30 while planning. The two extra weeks first proposed
+    are dropped.
+  - Events are decided by how many of a pack's activities fall inside the
+    horizon, so a six-week frame would group some packs differently from the
+    page and break parity.
+  - With the pack now built daily, a pack is at most a weekend old. Friday's
+    focus week is also Saturday's, Sunday's and Monday's, so the horizon still
+    matches the question's.
 - **One row per activity,** with what the workbook's sixteen columns need plus
   what the script needs to group and order them: the event key and title, the
   supporting flag, the series label, the week index and whether it is the focus
