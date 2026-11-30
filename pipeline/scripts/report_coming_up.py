@@ -90,10 +90,13 @@ def resolve_page_dir():
     return LOCAL_OUTPUT_DIR
 
 
-def build(today=None, input_dir=None, geb_members=None, out=None):
-    """Write the page and say what it holds; None when the exports are unusable.
+def page_data(today=None, input_dir=None, geb_members=None):
+    """The page's data object for `today`; None when the exports are unusable.
 
-    `resolve_scope` has already logged why when it returns None.
+    Shared by the page and the agent pack, which ships the same data as the
+    Week Ahead CSV -- one loader, so the two cannot disagree about which
+    activities lie ahead. `resolve_scope` has already logged why when it
+    returns None.
     """
     today = today or date.today()
     horizon = focus_window(today)
@@ -112,6 +115,15 @@ def build(today=None, input_dir=None, geb_members=None, out=None):
     data = build_data(scope, horizon, generated, export_date_of(read))
     for complaint in coming_up_render.validate(data):
         log(f"  data: {complaint}")
+    return data
+
+
+def build(today=None, input_dir=None, geb_members=None, out=None):
+    """Write the page and say what it holds; None when the exports are unusable."""
+    data = page_data(today=today, input_dir=input_dir, geb_members=geb_members)
+    if data is None:
+        return None
+    horizon = focus_window(today or date.today())
     page = coming_up_render.render(coming_up_render.build_view(data))
     path = Path(out) if out else resolve_page_dir() / OUTPUT_NAME
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -123,7 +135,7 @@ def build(today=None, input_dir=None, geb_members=None, out=None):
     result = BuildResult(path=path, iso_week=horizon.weeks[0].iso_week,
                          focus_count=focus, later_count=len(leaders) - focus,
                          events=len(data["events"]), geb_in_events=coverage["geb_in_events"])
-    split = "" if scope.membership is not None else ", without the GEB/GEB-1 split (no member list)"
+    split = "" if data["levels_available"] else ", without the GEB/GEB-1 split (no member list)"
     # Coverage is the figure the event design waits for: how much of the
     # leadership plan a pack reaches at all. It is printed every morning.
     events = f"{result.geb_in_events} in {result.events} event{'' if result.events == 1 else 's'}"

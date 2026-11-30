@@ -190,3 +190,15 @@ def test_the_log_names_a_series_without_an_end_date(tmp_path, capsys, monkeypatc
     report_fixtures.write_pack_csv(tmp_path / "csv")
     build(today=FRIDAY, input_dir=tmp_path / "csv", out=tmp_path / OUTPUT_NAME)
     assert "series, not grouped (pack has no end date): Pack one" in capsys.readouterr().out
+
+
+def test_page_data_is_what_the_page_is_built_from(csv_dir):
+    data = report_coming_up.page_data(today=FRIDAY, input_dir=csv_dir)
+    assert data["horizon"]["start"] == "2025-03-17"
+    assert data["generated"].startswith("2025-03-14T")
+    assert data["activities"], "the fixture exports hold leadership activities"
+    assert not data["levels_available"]
+
+
+def test_page_data_is_none_without_usable_exports(tmp_path):
+    assert report_coming_up.page_data(today=FRIDAY, input_dir=tmp_path) is None
