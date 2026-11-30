@@ -49,7 +49,7 @@ def test_the_upload_folder_carries_the_pack_file_in_reading_order(tmp_path):
 
     names = sorted(p.name for p in upload_dir.iterdir())
     assert agent_pack.PACKS_CSV_NAME in names
-    assert names.index("08-periods.csv") < names.index("10-reading-guide.txt")
+    assert names.index("08-periods.csv") < names.index(agent_builder.READING_GUIDE_NAME)
     assert len(names) <= agent_builder.KNOWLEDGE_SOURCE_LIMIT
 
 
@@ -60,7 +60,7 @@ def test_a_run_without_the_pack_export_still_delivers(tmp_path):
     _, upload_dir, _ = _builder(tmp_path)
     names = [p.name for p in upload_dir.iterdir()]
     assert agent_pack.PACKS_CSV_NAME not in names
-    assert "10-reading-guide.txt" in names
+    assert agent_builder.READING_GUIDE_NAME in names
 
 
 def test_a_rebuild_removes_the_previous_numbering_from_the_upload_folder(tmp_path):
@@ -636,7 +636,7 @@ def test_every_board_file_answers_on_its_own(tmp_path):
 
 
 def test_the_upload_folder_holds_exactly_what_is_uploaded(tmp_path):
-    """Thirteen files without a pack export, and the folder is the instruction.
+    """Fifteen files without a pack export, and the folder is the instruction.
 
     An operator uploading a folder uploads the folder. Anything in it that
     should not be knowledge becomes knowledge, and the two candidates are both
@@ -656,7 +656,9 @@ def test_the_upload_folder_holds_exactly_what_is_uploaded(tmp_path):
                               agent_builder.CHART_STANDARDS_NAME)
                            + tuple(agent_builder.BOARD_FILE_NAMES.values())
                            + tuple(agent_builder.CONTRACT_FILE_NAMES.values())
-                           + (agent_builder.BUNDLE_FILE_NAME,))
+                           + (agent_builder.WEEK_AHEAD_CONTRACT_NAME,
+                              agent_builder.WEEK_AHEAD_TOOL_NAME,
+                              agent_builder.BUNDLE_FILE_NAME))
     assert agent_pack.CHECKLIST_NAME not in names, (
         "an agent that can read the answer key passes without computing anything")
     assert agent_pack.README_NAME not in names, (
@@ -1067,7 +1069,7 @@ def test_the_second_delivery_carries_the_week_roster_too(tmp_path):
     # And it sorts with the data files, ahead of the rule documents -- the
     # numbering the prompt names, and the reason they shifted up by one.
     names = sorted(p.name for p in upload_dir.iterdir())
-    assert names.index(agent_pack.ROSTER_CSV_NAME) < names.index("10-reading-guide.txt")
+    assert names.index(agent_pack.ROSTER_CSV_NAME) < names.index(agent_builder.READING_GUIDE_NAME)
 
 
 def test_the_second_delivery_survives_a_pack_that_has_no_roster(tmp_path):
@@ -1102,3 +1104,121 @@ def test_the_contract_names_the_drawing_file_the_delivery_writes():
         if "board-draw" in text:
             assert agent_builder.BUNDLE_FILE_NAME in text, (
                 f"{key} names the renderer by a name the delivery does not write")
+
+
+# ---------------------------------------------------------------------------
+# Week Ahead: data, contract and tool
+# ---------------------------------------------------------------------------
+def _builder_with_week_ahead(tmp_path, with_packs=True):
+    """`_builder`, on a run that also wrote the Week Ahead CSV into the pack."""
+    import json
+    from pathlib import Path
+    from pipeline.report import week_ahead_data
+    config = ReportConfig(date_from=date(2025, 1, 1), date_to=date(2025, 12, 31))
+    scope = load_fixture_scope(tmp_path / "csv", config, with_packs=with_packs)
+    pack_dir = agent_pack.write_pack(scope, config, tmp_path / "pack-out")
+    sample = json.loads((Path(__file__).resolve().parents[1] / "pipeline" / "dashboard"
+                         / "coming-up.sample.json").read_text(encoding="utf-8"))
+    week_ahead_data.write_csv(sample, pack_dir / agent_pack.WEEK_AHEAD_CSV_NAME)
+    out_dir = tmp_path / "builder-out"
+    upload_dir = agent_builder.write_builder_pack(pack_dir, out_dir, scope, config)
+    return pack_dir, upload_dir, out_dir
+
+
+def test_the_upload_holds_the_week_ahead_files(tmp_path):
+    _, upload_dir, _ = _builder_with_week_ahead(tmp_path)
+    names = {p.name for p in upload_dir.iterdir()}
+    assert {"10-week-ahead.csv", agent_builder.WEEK_AHEAD_CONTRACT_NAME,
+            agent_builder.WEEK_AHEAD_TOOL_NAME} <= names
+    assert agent_builder.WEEK_AHEAD_CONTRACT_NAME == "16-week-ahead.txt"
+    assert agent_builder.WEEK_AHEAD_TOOL_NAME == "17-week-ahead-tool.txt"
+
+
+def test_a_pack_without_week_ahead_data_still_delivers(tmp_path):
+    _, upload_dir, _ = _builder(tmp_path)
+    names = {p.name for p in upload_dir.iterdir()}
+    assert "10-week-ahead.csv" not in names
+    assert agent_builder.WEEK_AHEAD_TOOL_NAME in names
+
+
+def test_the_upload_stays_within_twenty_files(tmp_path):
+    _, upload_dir, _ = _builder_with_week_ahead(tmp_path, with_packs=True)
+    assert len(list(upload_dir.iterdir())) <= agent_builder.KNOWLEDGE_SOURCE_LIMIT
+
+
+def test_the_board_bundle_is_still_last(tmp_path):
+    _, upload_dir, _ = _builder_with_week_ahead(tmp_path)
+    names = sorted(p.name for p in upload_dir.iterdir())
+    assert names[-1] == agent_builder.BUNDLE_FILE_NAME == "18-board-draw.txt"
+    assert names.index("10-week-ahead.csv") < names.index(agent_builder.READING_GUIDE_NAME)
+
+
+def test_every_file_the_prompt_names_is_delivered(tmp_path):
+    _, upload_dir, _ = _builder_with_week_ahead(tmp_path)
+    held = {p.name for p in upload_dir.iterdir()}
+    for name, text in (("prompt", agent_builder.INSTRUCTIONS_TEXT),
+                       ("week ahead contract", agent_builder.WEEK_AHEAD_CONTRACT_TEXT),
+                       ("board contract", (upload_dir / agent_builder.CONTRACT_FILE_NAMES[
+                           dashboard_contract.CONTRACT_NAME]).read_text(encoding="utf-8"))):
+        named = set(re.findall(r"\b\d\d-[a-z][a-z-]*\.(?:txt|csv)", text))
+        # The prompt describes both states of an optional file; it may name one
+        # this run had no reason to write, and nothing else.
+        missing = named - held - set(agent_builder.OPTIONAL_DATA_FILES)
+        assert not missing, f"the {name} names {sorted(missing)}"
+
+
+def test_the_prompt_routes_week_ahead_and_keeps_its_margin():
+    text = agent_builder.INSTRUCTIONS_TEXT
+    assert agent_builder.WEEK_AHEAD_CONTRACT_NAME in text
+    assert "workbook()" in text
+    assert "Week Ahead" in text
+    assert agent_builder.INSTRUCTIONS_LIMIT - len(text) >= 200
+
+
+def test_the_contract_runs_as_written(tmp_path, monkeypatch):
+    _, upload_dir, _ = _builder_with_week_ahead(tmp_path)
+    blocks = re.findall(r"```python\n(.*?)```", agent_builder.WEEK_AHEAD_CONTRACT_TEXT, re.S)
+    assert blocks, "the contract carries the code that runs the tool"
+    monkeypatch.chdir(upload_dir)
+    import contextlib
+    import io
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        exec(compile(blocks[0], "contract", "exec"), {})
+    assert "**Week Ahead" in out.getvalue()
+
+
+def test_the_contract_says_what_the_tool_is_for_and_not_for():
+    text = agent_builder.WEEK_AHEAD_CONTRACT_TEXT
+    assert agent_pack.ROSTER_CSV_NAME in text          # other weeks go to the roster
+    assert "workbook(" in text and "table(" in text
+    assert "never write the table yourself" in text.lower()
+    assert agent_builder.WEEK_AHEAD_TOOL_NAME in text
+
+
+def _week_ahead_run(tmp_path, monkeypatch, data):
+    def _scope(args, config, **kwargs):
+        return load_fixture_scope(tmp_path / "csv", config), config
+
+    monkeypatch.setattr(build, "find_onedrive_root", lambda: None)
+    monkeypatch.setattr(build, "BUILDER_LOCAL_OUTPUT_DIR", tmp_path / "builder")
+    monkeypatch.setattr(build, "resolve_scope", _scope)
+    monkeypatch.setattr(build.report_coming_up, "page_data", lambda **kwargs: data)
+    assert build.main(["--out", str(tmp_path / "pack"), "--year", "2025"]) == 0
+    return tmp_path / "builder" / agent_builder.UPLOAD_DIRNAME
+
+
+def test_the_run_ships_the_week_ahead_data(tmp_path, monkeypatch, capsys):
+    import json
+    from pathlib import Path
+    sample = json.loads((Path(__file__).resolve().parents[1] / "pipeline" / "dashboard"
+                         / "coming-up.sample.json").read_text(encoding="utf-8"))
+    upload = _week_ahead_run(tmp_path, monkeypatch, sample)
+    assert (upload / agent_pack.WEEK_AHEAD_CSV_NAME).exists()
+    assert "Week Ahead data" in capsys.readouterr().out
+
+
+def test_a_run_without_week_ahead_data_still_succeeds(tmp_path, monkeypatch, capsys):
+    upload = _week_ahead_run(tmp_path, monkeypatch, None)
+    assert not (upload / agent_pack.WEEK_AHEAD_CSV_NAME).exists()
+    assert "no Week Ahead data" in capsys.readouterr().out

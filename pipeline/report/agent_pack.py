@@ -114,6 +114,11 @@ BREAKDOWN_NAME = "06-breakdowns.csv"
 PACKS_CSV_NAME = "07-packs.csv"
 PERIODS_CSV_NAME = "08-periods.csv"
 ROSTER_CSV_NAME = "09-week-roster.csv"
+# The Week Ahead page's own data, for the agent's Week Ahead tool. Written by
+# `build_agent_pack` beside the files above (it needs the page's scope, not
+# the pack's), and only delivered by `agent_builder`; the skill archive does
+# not carry it.
+WEEK_AHEAD_CSV_NAME = "10-week-ahead.csv"
 
 # No `Category` column: the form is documented to have one, the export does
 # not carry it, and a header over permanently empty cells asserts a

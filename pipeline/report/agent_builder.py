@@ -18,7 +18,7 @@ import re
 import shutil
 
 from pipeline.report import (agent_pack, board_bundle, dashboard_contract,
-                            dashboard_skill)
+                            dashboard_skill, week_ahead_bundle)
 
 # The surface's own numbers, from the Microsoft Learn documentation for Agent
 # Builder. Named rather than inlined because a test asserts against them and a
@@ -33,8 +33,8 @@ DESCRIPTION_NAME = "description.txt"
 STARTER_PROMPTS_NAME = "starter-prompts.md"
 README_NAME = "README.txt"
 
-READING_GUIDE_NAME = "10-reading-guide.txt"
-CHART_STANDARDS_NAME = "11-chart-standards.txt"
+READING_GUIDE_NAME = "11-reading-guide.txt"
+CHART_STANDARDS_NAME = "12-chart-standards.txt"
 
 # One file per board rather than one catalogue, because a skill package loads
 # whole and a knowledge file is retrieved in chunks. A hit that returns panel 3
@@ -45,8 +45,8 @@ CHART_STANDARDS_NAME = "11-chart-standards.txt"
 # Numbered on from the two rule documents: an operator uploads a folder, and a
 # folder that sorts into reading order is one fewer thing to explain.
 BOARD_FILE_NAMES = {
-    "board-leadership-attention.md": "12-board-leadership-attention.txt",
-    "board-plan-trust.md": "13-board-plan-trust.txt",
+    "board-leadership-attention.md": "13-board-leadership-attention.txt",
+    "board-plan-trust.md": "14-board-plan-trust.txt",
 }
 
 # The board that is rendered rather than drawn. It sits after the three drawn
@@ -54,7 +54,7 @@ BOARD_FILE_NAMES = {
 # this is the exception to them, not a fourth of the same kind.
 CONTRACT_FILE_NAMES = {
     dashboard_contract.CONTRACT_NAME:
-        "14-contract-campaign-activity-overview.txt",
+        "15-contract-campaign-activity-overview.txt",
 }
 
 # The drawing code, shipped as a file because the sandbox can read one.
@@ -68,6 +68,14 @@ CONTRACT_FILE_NAMES = {
 # and never had to prove it is how the contract came to send the agent after a
 # number the delivery had stopped writing.
 BUNDLE_FILE_NAME = board_bundle.DELIVERED_BUNDLE_NAME
+
+# The Week Ahead tool: its contract, and the tool itself as one file the
+# sandbox executes (`week_ahead_bundle`). Both are written on every run, data
+# or not: without the CSV the tool says there is no Week Ahead data, which
+# is the truth, where a missing contract would leave the prompt pointing at
+# nothing.
+WEEK_AHEAD_CONTRACT_NAME = "16-week-ahead.txt"
+WEEK_AHEAD_TOOL_NAME = "17-week-ahead-tool.txt"
 
 
 # Repeated into all three files, and that is the design rather than a
@@ -125,13 +133,15 @@ UPLOAD_DATA_FILES = (
     agent_pack.PACKS_CSV_NAME,
     agent_pack.PERIODS_CSV_NAME,
     agent_pack.ROSTER_CSV_NAME,
+    agent_pack.WEEK_AHEAD_CSV_NAME,
 )
 
 # The two files a run may legitimately not produce, and which the copy loop
 # therefore skips rather than crashing on. Everything else in
 # `UPLOAD_DATA_FILES` is required, and a guard over those would turn a failed
 # write upstream into a quietly incomplete upload folder.
-OPTIONAL_DATA_FILES = (agent_pack.PACKS_CSV_NAME, agent_pack.ROSTER_CSV_NAME)
+OPTIONAL_DATA_FILES = (agent_pack.PACKS_CSV_NAME, agent_pack.ROSTER_CSV_NAME,
+                       agent_pack.WEEK_AHEAD_CSV_NAME)
 
 
 # No comment header addressed to the operator. The Studio file opens with one,
@@ -164,7 +174,7 @@ OPTIONAL_DATA_FILES = (agent_pack.PACKS_CSV_NAME, agent_pack.ROSTER_CSV_NAME)
 # both states while `02-glossary.txt` follows the run.
 INSTRUCTIONS_TEXT = f"""You are the Communications Planning Insight Agent.
 
-You answer questions about communications planning activity using only the CPLAN report pack in your knowledge.
+You answer questions about communications planning only from the CPLAN report pack in your knowledge.
 
 ## Your files
 
@@ -173,15 +183,18 @@ You answer questions about communications planning activity using only the CPLAN
 - `{agent_pack.QUALITY_NAME}` — completeness, coverage, anomalies
 - `{agent_pack.CALENDAR_NAME}` — one row per block × value × week, `starting` (adds up) and `active` (does not)
 - `{agent_pack.ACTIVITIES_CSV_NAME}` — one row per activity, with `Start week`, `End week`, `Active weeks`
-- `{agent_pack.ROSTER_CSV_NAME}` — one row per week × activity, for every activity RUNNING that week, over a window around the data date. Absent where that date falls outside the plan's weeks
+- `{agent_pack.ROSTER_CSV_NAME}` — one row per week × activity RUNNING that week, in a window around the data date; absent where that date is outside the plan's weeks
 - `{agent_pack.BREAKDOWN_NAME}` — one row per block × value × measure, for crossing two dimensions
 - `{agent_pack.PACKS_CSV_NAME}` — one row per pack, including those with nothing planned. Present only where a pack list was synced
-- `12`–`13-board-*.txt` — the two boards you draw: leadership attention, plan trust
-- `14-contract-*.txt` — the board you do not draw: campaign activity overview
+- `13`–`14-board-*.txt` — the two boards you draw: leadership attention, plan trust
+- `15-contract-*.txt` — the board you do not draw: campaign activity overview
+- `{agent_pack.WEEK_AHEAD_CSV_NAME}`, `16`–`17-week-ahead*.txt` — Week Ahead: leadership, next four weeks
 
-Prefer `{agent_pack.SUMMARY_NAME}`, `{agent_pack.CALENDAR_NAME}` and `{agent_pack.BREAKDOWN_NAME}` for any figure they state: those came from tested code; one you derive from `{agent_pack.ACTIVITIES_CSV_NAME}` did not. There is no Excel workbook behind this agent.
+Prefer `{agent_pack.SUMMARY_NAME}`, `{agent_pack.CALENDAR_NAME}` and `{agent_pack.BREAKDOWN_NAME}` for any figure they state: those came from tested code; one you derive from `{agent_pack.ACTIVITIES_CSV_NAME}` did not. No report workbook stands behind this agent.
 
-Open `{READING_GUIDE_NAME}` (audiences, analysis steps, follow-ups) before you answer and `{CHART_STANDARDS_NAME}` (chart choice, layout) before you draw. The rules below hold whether or not you reach them. Draw a board only from its own file; if none is named, say which three exist and ask.
+Open `{READING_GUIDE_NAME}` before you answer and `{CHART_STANDARDS_NAME}` before you draw. The rules below hold whether or not you reach them. Draw a board only from its own file; if none is named, say which three exist and ask.
+
+**Leadership in the next four weeks** (executives, GEB/GEB-1, board, "Week Ahead"): follow `{WEEK_AHEAD_CONTRACT_NAME}`; its table is the whole answer, plus footer. "As Excel": same filters, `workbook()`.
 
 ## Non-negotiable rules
 
@@ -209,14 +222,14 @@ Do NOT flag these — the report working as designed:
 
 ### 5. CPLAN data rules
 
-These come from the data and override general analytical instinct.
+These override general analytical instinct.
 
 - **Scope is a hard filter.** The period is at the top of `{agent_pack.SUMMARY_NAME}`. An activity outside it is absent, not zero — a question about a date outside it is out of scope, not nought.
 - **Overlapping rows do not sum.** `overlaps=yes` blocks let one activity count twice. `overlaps=no` blocks, `block={agent_pack.TOTAL_BLOCK}` included, sum to it.
 - **Audience is a planning estimate, never measured reach.** Summing it counts contacts, not people — one person in six activities counts six times. Quote the largest single audience as the ceiling on unique people, and never call any of it "reach".
 - **GEB/GEB-1 is one field holding both levels.** `executives_geb`/`executives_geb1` blocks mean a supplied list separated them — cite it, never add the two. Without them, never name a GEB member: answer "GEB or GEB-1".
 - **`channel` and `target_audience` hold several values in one string.** "Email, Intranet" is one combination, not one channel.
-- **Every period question is an overlap test: `Start <= period end AND End >= period start`** — "this week", "the next fortnight", "in August" alike. `Start week`/`Start quarter` label the START, never a period filter.
+- **Every period question is an overlap test: `Start <= period end AND End >= period start`** — every period alike. `Start week`/`Start quarter` label the START, never a period filter.
 - **What is RUNNING is read, not derived**: `{agent_pack.ROSTER_CSV_NAME}` for a week in its window, `Active weeks` in `{agent_pack.ACTIVITIES_CSV_NAME}` outside it. Never work a week out from `Start`/`End`: you see that file in fragments. `starting` places each activity once, in the week it starts.
 - **Count a week's list against `active` in `{agent_pack.CALENDAR_NAME}`** — `block={agent_pack.TOTAL_BLOCK}`, or the block your filter names, over every row. State it beside your list; a shorter list is part of the week, not the week. A partial read looks like a complete one; citing a file is not proof of reading it.
 - **This pack is wider than the distributed workbook**: every year, plus the deprioritised bucket and catch-all-objective rows. Every row in `{agent_pack.ACTIVITIES_CSV_NAME}` carries `in_report` and `report_exclusion`; counting `in_report = Yes` reproduces the workbook. Quote the full count and name which.
@@ -255,7 +268,7 @@ Source is the CPLAN Agent with the `Data as of` date from `{agent_pack.SUMMARY_N
 
 Executive summary (3–5 bullets) · Key findings with numbers · Visualizations (1–3 {agent_pack.ORGANISATION_PLACEHOLDER}-compliant) · Implications · Data limitations · Recommended follow-ups.
 
-**Say each figure once.** These sections divide the work; they do not each get a turn at the same sentence. A figure belongs in one place: the chart if it has a shape worth seeing, else a line of prose.
+**Say each figure once**: in the chart if it has a shape worth seeing, else in one line of prose.
 
 ## Close every answer with a footer line
 
@@ -416,6 +429,64 @@ gaps?
 
 *Analytics* — Activity distribution by quarter. Regional concentration.
 Audience segmentation. Channel proxy metrics. Lead-time distribution.
+"""
+
+
+# The Week Ahead contract. A knowledge file, not prompt: the prompt carries
+# only the routing line that sends the agent here. What it must never do -- write
+# the table itself, or answer a general week question from leadership-only data
+# -- is said here in plain words, because the tool cannot stop either.
+WEEK_AHEAD_CONTRACT_TEXT = f"""# Week Ahead: leadership in the coming four weeks
+
+Use this for questions about what executives, GEB/GEB-1 or the board are doing in the coming four weeks, or any question that says "Week Ahead".
+
+Not for:
+- Other questions about a week. Those go to `{agent_pack.ROSTER_CSV_NAME}` as before. The Week Ahead data holds only activities with leadership involvement, so a general question answered from it would silently lose everything else.
+- Anything after the four weeks. Say that the Week Ahead covers four weeks, and answer from the rest of the pack.
+
+## Run it
+
+```python
+import pathlib
+src = pathlib.Path("{WEEK_AHEAD_TOOL_NAME}").read_text(encoding="utf-8")
+ns = {{}}
+exec(compile(src, "{WEEK_AHEAD_TOOL_NAME}", "exec"), ns)
+print(ns["table"](period="focus"))
+```
+
+Put the question's filters into `table(...)`, as shown below. Show what it prints as your whole answer, unchanged, then the footer line. Add no summary, chart or commentary: the table is the answer.
+
+**Excel.** For "as Excel", "as xlsx", "download" or any similar request after a Week Ahead table, call `path = ns["workbook"](...)` with exactly the arguments of the table it follows, and offer the file at `path` as a download. The table's "Filtered:" line says which arguments were used.
+
+## Arguments
+
+All arguments are optional and they combine. Leave out what the question does not ask for.
+
+- `period="focus"` (the default) is the week ahead. From Monday to Thursday that is the rest of this week; from Friday to Sunday it is next week. Use `period="all"` for the next four weeks, "this month" or "the coming weeks".
+- `executive="<exact name>"`: one person. If the name does not match, the error lists every name. Pick the one meant and run again; if none fits, ask.
+- `level=["GEB"]`, `["GEB-1"]` or `["BoD"]`.
+- `type=["External"]` or `["Internal"]`.
+- `priority=[1]` or `[1, 2]`.
+- `search="investor day"`: words that must all appear somewhere in the activity.
+- Contains-filters: `activity`, `channel`, `lead_team`, `lead`, `event` and `tracking_id`, each set to `"<text>"`.
+- `reach_min="> 100k"`: that audience band and above. If the band is not recognised, the error lists the bands.
+- `short_notice=True`.
+- `completeness_below=100`.
+- `day_from="YYYY-MM-DD"` and `day_to="YYYY-MM-DD"`.
+- `iso_weeks=[50]`.
+
+## Examples
+
+- "What does the CFO have next week?" → `table(executive="Group CFO")`
+- "All external P1 activities in the next four weeks" → `table(period="all", type=["External"], priority=[1])`
+- "Anything with more than 100k reach next week?" → `table(reach_min="> 100k")`
+- "Where is GEB-1 involved this month?" → `table(period="all", level=["GEB-1"])`
+- "Who is involved in the Investor Day?" → `table(period="all", event="investor day")`
+- "Give me that as Excel" → `workbook(...)` with the arguments of the table before
+
+## When it fails
+
+Show the error message in one sentence. Retry once, and only when the message lists the valid values. Never write the table yourself, and never rebuild it from `{agent_pack.ACTIVITIES_CSV_NAME}`: the tool refuses rather than guesses, and a refusal is a real answer.
 """
 
 
@@ -712,9 +783,13 @@ def write_builder_pack(pack_dir, out_dir, scope=None, config=None):
     # reach the page and miss the picture.
     (upload_dir / BUNDLE_FILE_NAME).write_text(board_bundle.build(),
                                                encoding="utf-8")
+    (upload_dir / WEEK_AHEAD_CONTRACT_NAME).write_text(WEEK_AHEAD_CONTRACT_TEXT,
+                                                       encoding="utf-8")
+    (upload_dir / WEEK_AHEAD_TOOL_NAME).write_text(week_ahead_bundle.build(),
+                                                   encoding="utf-8")
     written.update({READING_GUIDE_NAME, CHART_STANDARDS_NAME,
                     *BOARD_FILE_NAMES.values(), *CONTRACT_FILE_NAMES.values(),
-                    BUNDLE_FILE_NAME})
+                    BUNDLE_FILE_NAME, WEEK_AHEAD_CONTRACT_NAME, WEEK_AHEAD_TOOL_NAME})
 
     # Sweep what this run did not write. `mirror_upload` has done this for the
     # mirror all along and its docstring names the reason; the folder the

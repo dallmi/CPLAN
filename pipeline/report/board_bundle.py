@@ -36,7 +36,7 @@ BUNDLE_NAME = "board-draw.txt"
 #
 # The number moves whenever a data file joins the upload folder. Everything
 # ahead of the rule documents is data, so this is always last.
-DELIVERED_BUNDLE_NAME = "15-board-draw.txt"
+DELIVERED_BUNDLE_NAME = "18-board-draw.txt"
 
 # `esc` is the one thing `build_view` takes from the template engine, and it is
 # six lines. Importing the engine into the bundle would drag the whole HTML

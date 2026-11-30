@@ -30,6 +30,8 @@ if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
 from pipeline.report import agent_builder, agent_pack              # noqa: E402
+from pipeline.report import week_ahead_data                        # noqa: E402
+from pipeline.scripts import report_coming_up                      # noqa: E402
 from pipeline.scripts.process_cplan import (                       # noqa: E402
     ONEDRIVE_INPUT_DIR,
     ONEDRIVE_OUTPUT_DIR,
@@ -212,6 +214,30 @@ def build_pack_parser():
     return parser
 
 
+def write_week_ahead(pack_dir, args):
+    """The Week Ahead page's data, beside the pack, for the agent's Week Ahead tool.
+
+    Built from the page's own scope -- four weeks from today, leadership only --
+    through the page's own loader, so the agent's table and workbook hold the
+    page's rows. Never fatal: without it the agent says it has no Week Ahead
+    data, and every other answer is unchanged.
+    """
+    try:
+        data = report_coming_up.page_data(input_dir=getattr(args, "input_dir", None),
+                                          geb_members=getattr(args, "geb_members", None))
+    except Exception as exc:  # noqa: BLE001 - one optional file must not stop the pack
+        log(f"no Week Ahead data: {type(exc).__name__}: {exc}")
+        return None
+    if data is None:
+        log("no Week Ahead data: the coming-up page could not be built from these exports")
+        return None
+    path = pack_dir / agent_pack.WEEK_AHEAD_CSV_NAME
+    rows = week_ahead_data.write_csv(data, path)
+    log(f"Week Ahead data: {rows} rows for weeks "
+        f"{data['weeks'][0]['iso_week']}-{data['weeks'][-1]['iso_week']} -> {path.name}")
+    return path
+
+
 def main(argv=None):
     parser = build_pack_parser()
     args = parser.parse_args(argv)
@@ -240,6 +266,7 @@ def main(argv=None):
     out_dir = Path(args.out) if args.out else resolve_output_dir()
     pack_dir = agent_pack.write_pack(scope, config, out_dir,
                                      report_config=report_config)
+    write_week_ahead(pack_dir, args)
 
     # Listed under the folder each file is actually in, not as one flat list:
     # which of the artefacts may be uploaded is the only decision this command
