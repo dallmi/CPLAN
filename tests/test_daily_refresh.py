@@ -38,6 +38,12 @@ def _stub_sync(monkeypatch, calls):
 
     monkeypatch.setattr(daily_refresh, "run_coming_up_step", fake_run_coming_up_step)
 
+    def fake_run_agent_pack_step():
+        calls.append("agent_pack")
+        return True
+
+    monkeypatch.setattr(daily_refresh, "run_agent_pack_step", fake_run_agent_pack_step)
+
 
 # --- argument parsing --------------------------------------------------------
 
@@ -181,7 +187,7 @@ def test_main_runs_pipeline_then_sync_in_order(monkeypatch):
 
     call_names = [c if isinstance(c, str) else c[0] for c in calls]
     assert call_names == ["pipeline", "resolve_database_url", "sync_parquet", "standalone",
-                          "coming_up"]
+                          "coming_up", "agent_pack"]
 
 
 def test_main_skip_pipeline_only_runs_sync(monkeypatch):
@@ -196,7 +202,8 @@ def test_main_skip_pipeline_only_runs_sync(monkeypatch):
     daily_refresh.main(["--skip-pipeline"])
 
     call_names = [c if isinstance(c, str) else c[0] for c in calls]
-    assert call_names == ["resolve_database_url", "sync_parquet", "standalone", "coming_up"]
+    assert call_names == ["resolve_database_url", "sync_parquet", "standalone", "coming_up",
+                          "agent_pack"]
 
 
 def test_main_stops_before_sync_and_exits_nonzero_when_pipeline_step_fails(monkeypatch):
@@ -245,7 +252,8 @@ def test_skip_standalone_leaves_the_export_out(monkeypatch):
     daily_refresh.main(["--skip-standalone"])
 
     call_names = [c if isinstance(c, str) else c[0] for c in calls]
-    assert call_names == ["pipeline", "resolve_database_url", "sync_parquet", "coming_up"]
+    assert call_names == ["pipeline", "resolve_database_url", "sync_parquet", "coming_up",
+                          "agent_pack"]
 
 
 def test_a_failing_export_does_not_make_a_successful_refresh_look_failed(monkeypatch, capsys, tmp_path):
@@ -286,7 +294,8 @@ def test_skip_coming_up_leaves_the_page_out(monkeypatch):
     daily_refresh.main(["--skip-coming-up"])
 
     call_names = [c if isinstance(c, str) else c[0] for c in calls]
-    assert call_names == ["pipeline", "resolve_database_url", "sync_parquet", "standalone"]
+    assert call_names == ["pipeline", "resolve_database_url", "sync_parquet", "standalone",
+                          "agent_pack"]
 
 
 def test_a_failing_page_does_not_make_a_successful_refresh_look_failed(monkeypatch, capsys):
@@ -328,4 +337,49 @@ def test_a_written_page_is_reported_with_its_week(monkeypatch, capsys, tmp_path)
                         raising=True)
 
     assert daily_refresh.run_coming_up_step() is True
-    assert "Step 4/4" in capsys.readouterr().out
+    assert "Step 4/5" in capsys.readouterr().out
+
+
+# --- step 5: the agent pack ----------------------------------------------------
+
+def test_skip_agent_pack_leaves_the_pack_out(monkeypatch):
+    calls = []
+    _stub_sync(monkeypatch, calls)
+    monkeypatch.setattr(daily_refresh, "run_pipeline_step", lambda: calls.append("pipeline") or True)
+
+    daily_refresh.main(["--skip-agent-pack"])
+
+    call_names = [c if isinstance(c, str) else c[0] for c in calls]
+    assert call_names == ["pipeline", "resolve_database_url", "sync_parquet", "standalone",
+                          "coming_up"]
+
+
+def test_the_agent_pack_runs_fifth_and_says_so(monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr("pipeline.scripts.build_agent_pack.main",
+                        lambda argv=None: seen.append(argv) or 0, raising=True)
+
+    assert daily_refresh.run_agent_pack_step() is True
+    assert seen == [[]]
+    assert "Step 5/5" in capsys.readouterr().out
+
+
+def test_a_failing_agent_pack_does_not_stop_the_refresh(monkeypatch, capsys):
+    def explode(argv=None):
+        raise PermissionError("knowledge folder is locked")
+
+    monkeypatch.setattr("pipeline.scripts.build_agent_pack.main", explode, raising=True)
+
+    assert daily_refresh.run_agent_pack_step() is False
+    output = capsys.readouterr().out
+    assert "Agent pack skipped" in output
+    assert "knowledge folder is locked" in output
+    assert "agentpack.cmd" in output
+
+
+def test_a_nonzero_agent_pack_counts_as_skipped(monkeypatch, capsys):
+    monkeypatch.setattr("pipeline.scripts.build_agent_pack.main", lambda argv=None: 3,
+                        raising=True)
+
+    assert daily_refresh.run_agent_pack_step() is False
+    assert "Agent pack skipped" in capsys.readouterr().out

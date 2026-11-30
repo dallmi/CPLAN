@@ -337,13 +337,29 @@ be rebuilt and the other forgotten, and two packs built on two days are two
 vintages of one figure with nothing on either folder saying so.
 
 The surface holds 8,000 characters of Instructions and **no skill packages at
-all**, so the two skills have nowhere to go: `10-reading-guide.txt` and
-`11-chart-standards.txt` ship as knowledge files instead, and `upload/` holds
-those two, the board files `12`–`14-*.txt`, the drawing code, and the data
-files — **thirteen** sources where neither optional data file was written,
-**fifteen** with both `07-packs.csv` and `09-week-roster.csv`, against a limit
-of twenty. Every count is real: both those files are optional, and the folder
-is uploaded whole whichever were produced.
+all**, so the two skills have nowhere to go: `11-reading-guide.txt` and
+`12-chart-standards.txt` ship as knowledge files instead, and `upload/` holds
+those two, the board files `13`–`15-*.txt`, the Week Ahead contract and tool
+(`16-week-ahead.txt`, `17-week-ahead-tool.txt`), the drawing code
+(`18-board-draw.txt`, always last), and the data files — **fifteen** sources
+where no optional data file was written, **eighteen** with `07-packs.csv`,
+`09-week-roster.csv` and `10-week-ahead.csv`, against a limit of twenty. Every
+count is real: those three files are optional, and the folder is uploaded
+whole whichever were produced. Re-upload the whole folder after this change:
+the files moved up one number, and the run removes the old numbers from the
+upload folder and the mirror.
+
+**Week Ahead in the agent.** A question about what executives, GEB/GEB-1 or
+the board are doing in the coming four weeks is answered with the Week Ahead
+page's own rows: `10-week-ahead.csv` is the page's data in its export order,
+and `17-week-ahead-tool.txt` is a stdlib-only tool (bundled from
+`pipeline/report/week_frame.py`, `xlsx_writer.py` and `week_ahead_tool.py`)
+that the agent executes. It filters on the page's controls and on every
+workbook column, prints a six-column table for the chat, and on "as Excel"
+writes the page's workbook for the same filter. The browser test holds that
+workbook to the page's download byte for byte. Before relying on it, run the
+checks in [`docs/week-ahead-agent-live-check.md`](docs/week-ahead-agent-live-check.md).
+Design: [`docs/superpowers/specs/2026-11-30-week-ahead-in-the-agent-design.md`](docs/superpowers/specs/2026-11-30-week-ahead-in-the-agent-design.md).
 `00-README.txt` stays out for the reason the skill archive leaves it out, and
 `checklist.md` stays out because an agent that can read the answer key passes
 without computing anything.
@@ -413,11 +429,19 @@ PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --skip-standalon
 
 # Leave the coming-up page out
 PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --skip-coming-up
+
+# Leave the agent pack out
+PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --skip-agent-pack
 ```
 
 The fourth step writes the coming-up page (below). Like the standalone export
 it never fails the refresh: it reads the CSV exports, not the database, so the
 refresh has done its job before it starts.
+
+The fifth step rebuilds the agent pack (`agentpack.cmd` without arguments:
+the period in `CONFIG`, the Week Ahead data, the mirror into the agent's
+folder), so the agent's "next week" is as fresh as the page's. It never fails
+the refresh either; `refresh.cmd -NoAgentPack` skips it.
 
 ### Coming-up page
 
@@ -669,6 +693,6 @@ Expected files:
 | `pipeline/output/reports/*.xlsx` | Calendar reports — this folder holds nothing else |
 | `pipeline/output/cplan_dashboard_standalone.html` | Standalone dashboard — Parquet + meta.json embedded as base64, runs from `file://` by double-click (CDN libs still require internet) |
 | `pipeline/output/cplan_studio_standalone.html` | Standalone planning studio — read-only, database-fed, fully offline (no CDN at all) |
-| `<OneDrive>/Projekte/CPLAN/Output/agent-builder/upload/` | Agent Builder knowledge — eleven files, twelve where a pack export was synced; uploaded whole |
+| `<OneDrive>/Projekte/CPLAN/Output/agent-builder/upload/` | Agent Builder knowledge — fifteen to eighteen files, depending on which optional data files were written; uploaded whole |
 | `<OneDrive>/Projekte/CPLAN/Output/agent-builder/instructions.md` | Agent Builder Instructions — pasted, after one find-and-replace |
 | `<synced library>/CPLAN/agent/` | the same knowledge files, mirrored into the folder the agent is fed from — created by hand once, kept current by every run |

@@ -12,16 +12,20 @@ One command for the daily refresh:
      the database is current.
   4. `report_coming_up.build()` writes the leadership coming-up page from the
      same CSV exports step 1 read. Non-fatal, for the same reason as step 3.
+  5. `build_agent_pack.main()` rebuilds the agent pack, Week Ahead data
+     included, and mirrors it into the agent's folder -- so the agent's "next
+     week" is as fresh as the page's. Non-fatal, for the same reason.
 
 Activities created directly in the studio (no `legacy_sp_id`) are never touched by the
 sync and keep running alongside the mirrored SharePoint rows — parallel operation until
 the corp system migrates onto CPLAN.
 
 Usage:
-    python -m pipeline.scripts.daily_refresh                    # all four steps
+    python -m pipeline.scripts.daily_refresh                    # all five steps
     python -m pipeline.scripts.daily_refresh --skip-pipeline    # sync + export only
     python -m pipeline.scripts.daily_refresh --skip-standalone  # no standalone export
     python -m pipeline.scripts.daily_refresh --skip-coming-up   # no coming-up page
+    python -m pipeline.scripts.daily_refresh --skip-agent-pack  # no agent pack
 """
 
 from __future__ import annotations
@@ -92,7 +96,7 @@ def run_pipeline_step(pipeline_main: Callable[[], None] | None = None) -> bool:
             print("Or run with --skip-pipeline to sync the existing parquet snapshot only.")
             return False
 
-    _banner("Step 1/4 - Snapshot pipeline (process_cplan)")
+    _banner("Step 1/5 - Snapshot pipeline (process_cplan)")
     original_argv = sys.argv
     sys.argv = original_argv[:1]
     try:
@@ -108,7 +112,7 @@ def run_pipeline_step(pipeline_main: Callable[[], None] | None = None) -> bool:
 
 
 def run_sync_step(settings_path: Path, parquet_path: Path) -> SyncReport:
-    _banner("Step 2/4 - Database sync (sync_snapshot)")
+    _banner("Step 2/5 - Database sync (sync_snapshot)")
     database_url = resolve_database_url(settings_path)
     report = sync_parquet(database_url, parquet_path)
     print(format_report(report))
@@ -125,7 +129,7 @@ def run_standalone_step(settings_path: Path) -> bool:
     The inverse asymmetry is deliberate: run on its own, the build fails loudly
     (see `build_studio_standalone.main`), because there the file *is* the point.
     """
-    _banner("Step 3/4 - Standalone studio export (build_studio_standalone)")
+    _banner("Step 3/5 - Standalone studio export (build_studio_standalone)")
     try:
         from pipeline.scripts.build_studio_standalone import DEFAULT_OUT, build
 
@@ -151,7 +155,7 @@ def run_coming_up_step() -> bool:
     rerun it, and the refresh still exits zero. Run on its own,
     `report_coming_up` fails loudly instead, because there the page is the point.
     """
-    _banner("Step 4/4 - Coming-up page (report_coming_up)")
+    _banner("Step 4/5 - Coming-up page (report_coming_up)")
     try:
         from pipeline.scripts import report_coming_up
 
@@ -167,6 +171,32 @@ def run_coming_up_step() -> bool:
         print("Coming-up page skipped: it could not be built (see above).")
         print("Rerun with comingup.cmd, or")
         print("  python -m pipeline.scripts.report_coming_up")
+        return False
+    return True
+
+
+def run_agent_pack_step() -> bool:
+    """Rebuild the agent pack and mirror it into the agent's folder. Never fatal.
+
+    Like step 4 it reads the exports, not the database. A pack that cannot be
+    built -- a locked knowledge folder, a mirror folder that is not there -- is
+    named with the command to rerun it, and the refresh still exits zero: the
+    agent keeps yesterday's pack, which says its own date.
+    """
+    _banner("Step 5/5 - Agent pack (build_agent_pack)")
+    try:
+        from pipeline.scripts import build_agent_pack
+
+        code = build_agent_pack.main([])
+    except Exception as exc:  # noqa: BLE001 - deliberately broad; see docstring
+        print(f"Agent pack skipped: {type(exc).__name__}: {exc}")
+        print("The database and the page are up to date regardless; rerun with agentpack.cmd, or")
+        print("  python -m pipeline.scripts.build_agent_pack")
+        return False
+    if code:
+        print(f"Agent pack skipped: it exited with code {code} (see above).")
+        print("Rerun with agentpack.cmd, or")
+        print("  python -m pipeline.scripts.build_agent_pack")
         return False
     return True
 
@@ -190,6 +220,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Skip writing the leadership coming-up page.",
     )
+    parser.add_argument(
+        "--skip-agent-pack",
+        action="store_true",
+        help="Skip rebuilding the agent pack (and its Week Ahead data).",
+    )
     return parser
 
 
@@ -206,6 +241,8 @@ def main(argv: list[str] | None = None) -> None:
         run_standalone_step(args.settings)
     if not args.skip_coming_up:
         run_coming_up_step()
+    if not args.skip_agent_pack:
+        run_agent_pack_step()
     print()
     print("Daily refresh complete.")
 

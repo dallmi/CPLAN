@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-11-28.2"
+$manifestVersion = "2026-11-30.1"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-11-28.2"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-28.2"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-30.1"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -642,7 +642,7 @@ $manifest = @(
     # timeouts for one year-over-year comparison, because it had to sum fifty
     # week rows per value per year out of the calendar.
     @{ Path = "pipeline\report\agent_pack.py";  Marker = "PERIODS_CSV_NAME"; Why = "the year, quarter and year-to-date rollups - an older copy makes the agent sum the week grain for every period comparison, which times out, and its year-to-date cut is whatever the model guesses" },
-    @{ Path = "pipeline\report\agent_builder.py"; Marker = "10-reading-guide.txt"; Why = "the rule documents moved up behind the new data file - an older copy uploads a folder whose numbering collides at 09 and whose prompt names files by the wrong number" },
+    @{ Path = "pipeline\report\agent_builder.py"; Marker = "11-reading-guide.txt"; Why = "the rule documents moved up behind the new data file - an older copy uploads a folder whose numbering collides at 09 and whose prompt names files by the wrong number" },
     @{ Path = "pipeline\report\agent_pack.py";  Marker = "PERIOD_BLOCKS"; Why = "which blocks are worth comparing over time - an older copy multiplies every country and every named person by every year and quarter, and the period file dwarfs the pack it belongs to" },
     @{ Path = "pipeline\report\agent_pack.py";  Marker = "the planner audience's own recurring question"; Why = "channel is broken down at last - an older copy answers which channels are overused from nowhere, because the field appeared in no block of any file" },
     # Which dimensions the aggregate files carry has been decided by estimate
@@ -710,7 +710,7 @@ $manifest = @(
     # not write.
     @{ Path = "pipeline\report\agent_pack.py"; Marker = "Somebody asks now"; Why = "quarter grain carries the three shares a quarterly board reads, not the count alone - an older copy writes a pack whose quarter rows cannot fill the contract, and the agent either answers with a year figure or with nothing" },
     @{ Path = "pipeline\report\dashboard_skill.py"; Marker = "Still three boards"; Why = "the overview is routed to its contract and its drawn panel list is gone - an older copy offers both, so one board name has a drawn answer and a rendered one and nothing chooses between them" },
-    @{ Path = "pipeline\report\agent_builder.py"; Marker = "14-contract-campaign-activity-overview.txt"; Why = "the upload numbering follows the overview becoming a contract - an older copy delivers a drawn board file under a number the prompt no longer names, beside the contract that replaced it" },
+    @{ Path = "pipeline\report\agent_builder.py"; Marker = "15-contract-campaign-activity-overview.txt"; Why = "the upload numbering follows the overview becoming a contract - an older copy delivers a drawn board file under a number the prompt no longer names, beside the contract that replaced it" },
 
     # The manifest covered what the pack run imports and nothing else, which
     # left the whole render path outside it. That was survivable while the
@@ -799,7 +799,7 @@ $manifest = @(
     # two contracts answer to one board and retrieval picks.
     @{ Path = "pipeline\report\dashboard_contract.py"; Marker = "contract-campaign-activity-overview.md"; Why = "one board, one name, and it is the one on the page - an older copy names the contract after the role, so the catalogue routes to a file the archive does not contain" },
     @{ Path = "pipeline\report\dashboard_skill.py"; Marker = "Campaign activity overview |"; Why = "the routing table names the board as the page titles it - an older copy sends a reader who asked for the name they were given to no row at all" },
-    @{ Path = "pipeline\report\agent_builder.py"; Marker = "14-contract-campaign-activity-overview.txt"; Why = "the upload is named after the board - an older copy writes the previous filename, and uploading it beside the one already in the agent leaves two contracts under one board name" },
+    @{ Path = "pipeline\report\agent_builder.py"; Marker = "15-contract-campaign-activity-overview.txt"; Why = "the upload is named after the board - an older copy writes the previous filename, and uploading it beside the one already in the agent leaves two contracts under one board name" },
 
     # The suite proves every board citation resolves; seed data can never say
     # whether it resolves to a figure worth a chart, because the seed has no
@@ -882,7 +882,7 @@ $manifest = @(
     @{ Path = "pipeline\report\agent_pack.py"; Marker = "def anchor_lines";              Why = "the summary resolves the data date to an ISO week with its Monday and Sunday, and names the roster window - an older copy leaves 'this week' to calendar arithmetic the agent does in its head" },
     @{ Path = "pipeline\report\agent_pack.py"; Marker = "Running on the data date";      Why = "the summary states how many activities are live on the data date - the three horizon buckets beside it all cut on the start date, and 'Planned to date' is the tile a reader takes for 'what is on'" },
     @{ Path = "pipeline\report\agent_builder.py"; Marker = "OPTIONAL_DATA_FILES";        Why = "the second delivery copies the roster and tolerates its absence - an older copy either crashes on a pack without one or ships an upload folder missing the file its own prompt names" },
-    @{ Path = "pipeline\report\agent_builder.py"; Marker = "12-board-leadership-attention.txt"; Why = "the rule documents and the drawing code moved up behind 09-week-roster.csv - an older copy uploads a folder whose numbering collides at 09 and whose prompt names files by the wrong number" },
+    @{ Path = "pipeline\report\agent_builder.py"; Marker = "13-board-leadership-attention.txt"; Why = "the rule documents and the drawing code moved up behind 09-week-roster.csv - an older copy uploads a folder whose numbering collides at 09 and whose prompt names files by the wrong number" },
     @{ Path = "pipeline\report\board_bundle.py"; Marker = "DELIVERED_BUNDLE_NAME";       Why = "the delivered renderer is numbered in one place, which the contract and the upload both read - an older copy leaves the two naming it separately, and the contract sent the agent after a number the delivery had stopped writing" },
     @{ Path = "pipeline\report\dashboard_contract.py"; Marker = "board_bundle.DELIVERED_BUNDLE_NAME"; Why = "the contract names the renderer by the delivery's own constant - an older copy hardcodes a number that the next data file makes wrong, and a contract naming a missing file reads to the agent as a broken instruction" },
     @{ Path = "pipeline\mcp\queries.py";     Marker = "active_from";                     Why = "the overlap window is one named pair of arguments - an older copy can only express it as start_before AND end_after in that crossed pairing, which is the shape that kept being got wrong" },
@@ -924,6 +924,26 @@ $manifest = @(
     @{ Path = "comingup.ps1";                  Marker = "PYTHONIOENCODING";                  Why = "launcher for writing the coming-up page on its own; reads Python's output as UTF-8 - an old copy dies on the box-drawing input table on a default Windows Python" },
     @{ Path = "pipeline\studio\xlsx.js";       Marker = "pageSetUpPr";                       Why = "the xlsx writer the studio and the coming-up Excel export share; an old copy has no title lines, no print setup and no wrapping columns" },
     @{ Path = "comingup.cmd";                  Marker = "comingup.ps1";                      Why = "the double-click entry for the coming-up launcher - without it the .ps1 only opens in an editor on a locked-down machine" },
+    # Week Ahead in the agent: the page's data ships as 10-week-ahead.csv, and a
+    # stdlib-only tool (bundled from the three modules below) answers with the
+    # page's rows as a chat table or the page's workbook. The daily refresh
+    # rebuilds the pack as its fifth step. A half-copied update leaves the agent
+    # pointing at a tool or a file the delivery does not write.
+    @{ Path = "pipeline\report\week_frame.py";   Marker = "def focus_window";                 Why = "the week rule, in a stdlib-only module the agent's sandbox can run - a NEW file; without it coming_up.py fails to import and the page is not built" },
+    @{ Path = "pipeline\report\coming_up.py";    Marker = "from pipeline.report.week_frame import"; Why = "the week rule moved into week_frame.py - an old copy still defines its own, which the agent's tool cannot share" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "from pipeline.report.week_frame import"; Why = "dates and the stale-export threshold come from week_frame.py - an old copy keeps its own copies" },
+    @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "def page_data";              Why = "the page's data loader, shared with the agent pack - an old copy has none and build_agent_pack.py fails to import" },
+    @{ Path = "pipeline\report\xlsx_writer.py";  Marker = "Python twin";                      Why = "the workbook writer the agent's tool uses, byte for byte the browser's - a NEW file" },
+    @{ Path = "pipeline\studio\xlsx.js";         Marker = "Python twin";                      Why = "names its Python twin and the test that holds them together" },
+    @{ Path = "pipeline\report\week_ahead_data.py"; Marker = "def write_csv";                 Why = "writes 10-week-ahead.csv in the page's export order - a NEW file; without it build_agent_pack.py fails to import" },
+    @{ Path = "pipeline\report\week_ahead_tool.py"; Marker = "def workbook";                  Why = "the agent's Week Ahead tool: filters, chat table, the page's workbook - a NEW file" },
+    @{ Path = "pipeline\report\week_ahead_bundle.py"; Marker = "SimpleNamespace";             Why = "bundles the tool into 17-week-ahead-tool.txt for the sandbox - a NEW file; without it agent_builder.py fails to import" },
+    @{ Path = "pipeline\report\agent_pack.py";   Marker = "WEEK_AHEAD_CSV_NAME";              Why = "names 10-week-ahead.csv - an old copy has no such name and agent_builder.py fails to import" },
+    @{ Path = "pipeline\report\agent_builder.py"; Marker = "WEEK_AHEAD_CONTRACT_TEXT";        Why = "delivers 10-week-ahead.csv, 16-week-ahead.txt and 17-week-ahead-tool.txt and routes leadership questions to them - an old copy uploads the old numbering and a prompt that knows no Week Ahead" },
+    @{ Path = "pipeline\report\board_bundle.py"; Marker = '"18-board-draw.txt"';             Why = "the board bundle stays last behind the Week Ahead files - an old copy names 15-board-draw.txt, which the delivery no longer writes" },
+    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "def write_week_ahead";        Why = "the run writes the Week Ahead data beside the pack - an old copy delivers the tool with no data behind it" },
+    @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "run_agent_pack_step";            Why = "the refresh rebuilds the agent pack as its fifth, never-fatal step - an old copy leaves the agent's next week as old as the last manual run" },
+    @{ Path = "refresh.ps1";                     Marker = "NoAgentPack";                      Why = "refresh.cmd can skip the agent pack; an old copy rejects the switch" },
     # The board level: the member list may mark people as BoD, and every
     # consumer of the GEB/GEB-1 split shows them as BoD instead of GEB-1. A
     # half-copied update files the Chairman under GEB-1 again, silently.
