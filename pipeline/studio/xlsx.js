@@ -12,6 +12,10 @@
   // page's golden file: regenerate it with
   //   python pipeline/scripts/report_dashboard.py --board coming-up --update-golden
   //
+  // Has a Python twin, pipeline/report/xlsx_writer.py, which the agent's Week
+  // Ahead tool writes the same workbook with. tests/test_xlsx_writer.py holds
+  // the two to the same bytes: change one, change the other.
+  //
   // Why not CSV: the studio's exports are read in Excel, and CSV loses
   // everything Excel is being used for -- column widths, a frozen header, real
   // dates that sort, and above all outline groups. The pack export is a parent
