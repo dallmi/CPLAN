@@ -21,11 +21,18 @@ agent the morning after a refresh, and compare:
 If the files are there but dated yesterday or older, the mirror does not reach
 the sandbox by itself. Uploading the folder by hand stays part of the routine.
 
+Also check the listing for files under the old numbers (`10-reading-guide.txt`,
+`11-chart-standards.txt`, `12-`/`13-board-*`, `14-contract-*`,
+`15-board-draw.txt`). Any you find were uploaded by hand before the
+renumbering. Remove them from the agent's knowledge.
+
 ## 2. Three leadership questions
 
 Each must come back as the tool's table and nothing else, then the footer line:
 
-- "What does the CFO have next week?"
+- "What does <an executive, by name> have next week?"
+- "What does the CFO have next week?" Expected: a question back, asking which
+  executive is meant. The data holds names, not roles.
 - "All external P1 activities in the next four weeks"
 - "Where is GEB-1 involved this month?"
 

@@ -1222,3 +1222,29 @@ def test_a_run_without_week_ahead_data_still_succeeds(tmp_path, monkeypatch, cap
     upload = _week_ahead_run(tmp_path, monkeypatch, None)
     assert not (upload / agent_pack.WEEK_AHEAD_CSV_NAME).exists()
     assert "no Week Ahead data" in capsys.readouterr().out
+
+
+def test_a_failed_week_ahead_step_does_not_ship_yesterdays_data(tmp_path, monkeypatch, capsys):
+    # The pack folder persists between runs: a step that fails must leave no
+    # Week Ahead file behind, or the agent answers "next week" from old rows.
+    import json
+    from pathlib import Path
+    sample = json.loads((Path(__file__).resolve().parents[1] / "pipeline" / "dashboard"
+                         / "coming-up.sample.json").read_text(encoding="utf-8"))
+    upload = _week_ahead_run(tmp_path, monkeypatch, sample)
+    assert (upload / agent_pack.WEEK_AHEAD_CSV_NAME).exists()
+    upload = _week_ahead_run(tmp_path, monkeypatch, None)
+    assert not (upload / agent_pack.WEEK_AHEAD_CSV_NAME).exists()
+    assert not (tmp_path / "pack" / agent_pack.PACK_DIRNAME / agent_pack.WEEK_AHEAD_CSV_NAME).exists()
+
+
+def test_the_operator_is_told_to_clear_the_old_knowledge_first():
+    text = agent_builder.README_TEXT
+    assert "Remove every numbered file" in text
+    assert "20" in text or "twenty" in text
+
+
+def test_the_contract_never_maps_a_role_to_a_person():
+    text = agent_builder.WEEK_AHEAD_CONTRACT_TEXT
+    assert "never map a role" in text.lower()
+    assert 'executive="Group CFO"' not in text

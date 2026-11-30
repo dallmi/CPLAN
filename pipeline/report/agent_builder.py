@@ -136,7 +136,7 @@ UPLOAD_DATA_FILES = (
     agent_pack.WEEK_AHEAD_CSV_NAME,
 )
 
-# The two files a run may legitimately not produce, and which the copy loop
+# The files a run may legitimately not produce, and which the copy loop
 # therefore skips rather than crashing on. Everything else in
 # `UPLOAD_DATA_FILES` is required, and a guard over those would turn a failed
 # write upstream into a quietly incomplete upload folder.
@@ -463,7 +463,7 @@ Put the question's filters into `table(...)`, as shown below. Show what it print
 All arguments are optional and they combine. Leave out what the question does not ask for.
 
 - `period="focus"` (the default) is the week ahead. From Monday to Thursday that is the rest of this week; from Friday to Sunday it is next week. Use `period="all"` for the next four weeks, "this month" or "the coming weeks".
-- `executive="<exact name>"`: one person. If the name does not match, the error lists every name. Pick the one meant and run again; if none fits, ask.
+- `executive="<exact name>"`: one person, by the name the data holds. If the name does not match, the error lists every name; pick the one meant and run again. **Never map a role to a person** from your own knowledge ("the CFO", "our head of IR"): the data holds names, not roles. If the question names a role, ask which executive is meant.
 - `level=["GEB"]`, `["GEB-1"]` or `["BoD"]`.
 - `type=["External"]` or `["Internal"]`.
 - `priority=[1]` or `[1, 2]`.
@@ -477,7 +477,7 @@ All arguments are optional and they combine. Leave out what the question does no
 
 ## Examples
 
-- "What does the CFO have next week?" → `table(executive="Group CFO")`
+- "What does <name> have next week?" → `table(executive="<name>")`
 - "All external P1 activities in the next four weeks" → `table(period="all", type=["External"], priority=[1])`
 - "Anything with more than 100k reach next week?" → `table(reach_min="> 100k")`
 - "Where is GEB-1 involved this month?" → `table(period="all", level=["GEB-1"])`
@@ -709,7 +709,10 @@ of {UPLOAD_DIRNAME}\\.
    Paste {DESCRIPTION_NAME} into the Description field. No replacement needed.
 
 3. Knowledge
-   Upload every file in {UPLOAD_DIRNAME}\\ -- all of them, and nothing else. The folder
+   Remove every numbered file the agent already holds first: the numbering
+   moves when a file is added, and old copies beside new ones either push the
+   agent past its 20-file limit or leave two versions of one rule.
+   Then upload every file in {UPLOAD_DIRNAME}\\ -- all of them, and nothing else. The folder
    is the instruction: what is in it is what the agent is grounded on.
 
 4. Starter prompts

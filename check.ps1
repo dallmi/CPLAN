@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-11-30.1"
+$manifestVersion = "2026-11-30.2"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-11-30.1"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-30.1"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-30.2"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -944,6 +944,9 @@ $manifest = @(
     @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "def write_week_ahead";        Why = "the run writes the Week Ahead data beside the pack - an old copy delivers the tool with no data behind it" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "run_agent_pack_step";            Why = "the refresh rebuilds the agent pack as its fifth, never-fatal step - an old copy leaves the agent's next week as old as the last manual run" },
     @{ Path = "refresh.ps1";                     Marker = "NoAgentPack";                      Why = "refresh.cmd can skip the agent pack; an old copy rejects the switch" },
+    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "unlink(missing_ok=True)";    Why = "a failed Week Ahead step removes yesterday's 10-week-ahead.csv - an old copy ships it under today's pack" },
+    @{ Path = "pipeline\report\agent_builder.py"; Marker = "Never map a role to a person";     Why = "the contract forbids turning a role into a person's name from outside knowledge, and README step 3 clears the old numbered files before uploading" },
+    @{ Path = "pipeline\report\week_ahead_tool.py"; Marker = "Only supporting activities matched"; Why = "an event found only through a supporting activity says so, and no Excel offer is made for weeks the pack does not hold" },
     # The board level: the member list may mark people as BoD, and every
     # consumer of the GEB/GEB-1 split shows them as BoD instead of GEB-1. A
     # half-copied update files the Chairman under GEB-1 again, silently.

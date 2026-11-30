@@ -171,3 +171,15 @@ def test_the_workbook_is_named_and_written_like_the_pages(pack, tmp_path):
 def test_a_workbook_for_weeks_the_pack_does_not_hold_refuses(pack, tmp_path):
     with pytest.raises(ValueError, match="not in this pack"):
         tool.workbook(pack, today=date(2026, 12, 25), out_dir=tmp_path)
+
+
+def test_an_event_found_only_through_a_supporting_activity_says_so(pack):
+    t = tool.table(pack, today=FRIDAY, search="Asia PRESS")
+    assert "0 of 1" not in t
+    assert "(event, 1 supporting activity matches)" in t
+
+
+def test_no_excel_offer_when_no_week_is_in_the_pack(pack):
+    t = tool.table(pack, today=date(2026, 12, 25))
+    assert "is not in this pack." in t
+    assert "this as Excel" not in t

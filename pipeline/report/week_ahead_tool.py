@@ -483,8 +483,16 @@ def table(pack=None, *, today=None, period="focus", **filters):
                 total = len(f["leaders"])
                 shown = sum(1 for x in item["shown"] if not x["support"])
                 noun = "activity" if total == 1 else "activities"
-                count = (f"{total} {noun}" if shown == total
-                         else f"{shown} of {total} {noun} shown")
+                support_shown = len(item["shown"]) - shown
+                if shown == total:
+                    count = f"{total} {noun}"
+                elif shown == 0:
+                    # Only supporting activities matched: say what did, not
+                    # "0 of 1 shown" beside a row that plainly matched.
+                    count = (f"{support_shown} supporting "
+                             f"{'activity matches' if support_shown == 1 else 'activities match'}")
+                else:
+                    count = f"{shown} of {total} {noun} shown"
                 # Board first, as the page's event row lists them.
                 ranked = sorted(f["people"], key=lambda p: (LEVELS + ("",)).index(p["level"])
                                 if p["level"] in LEVELS else len(LEVELS))
@@ -493,8 +501,9 @@ def table(pack=None, *, today=None, period="focus", **filters):
                          f"**{item['first']['event_title']}** (event, {count})",
                          f["types"], _priority_text(f["top"]), f["biggest"]["band"]]
             lines.append("| " + " | ".join(_cell(c) for c in cells) + " |")
-    lines.append("")
-    lines.append('Ask for "this as Excel" to get the full file with all 16 columns.')
+    if sel.weeks:
+        lines.append("")
+        lines.append('Ask for "this as Excel" to get the full file with all 16 columns.')
     return "\n".join(lines)
 
 

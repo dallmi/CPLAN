@@ -221,7 +221,12 @@ def write_week_ahead(pack_dir, args):
     through the page's own loader, so the agent's table and workbook hold the
     page's rows. Never fatal: without it the agent says it has no Week Ahead
     data, and every other answer is unchanged.
+
+    The pack folder persists between runs, so the previous run's file is
+    removed first: a step that fails today must not ship yesterday's rows
+    under today's pack, where nothing would say they are a day old.
     """
+    (pack_dir / agent_pack.WEEK_AHEAD_CSV_NAME).unlink(missing_ok=True)
     try:
         data = report_coming_up.page_data(input_dir=getattr(args, "input_dir", None),
                                           geb_members=getattr(args, "geb_members", None))
