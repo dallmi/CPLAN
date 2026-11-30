@@ -24,6 +24,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from pipeline.report.coming_up import SERIES_AFTER_DAYS
+from pipeline.report.week_frame import (  # noqa: F401
+    MONTHS, STALE_EXPORT_DAYS, WEEKDAYS, day_month, weekday_day_month)
 from pipeline.report.config import AUDIENCE_BANDS, SHORT_NOTICE_DAYS
 
 from pipeline.report.template_engine import (
@@ -50,13 +52,10 @@ def xlsx_writer():
 
 # An export older than this is called out in the header: a page generated
 # today from last week's export is last week's data.
-STALE_EXPORT_DAYS = 3
 STRIP_MAX_PX = 58
 STRIP_MIN_PX = 6
 TOP_ITEMS = 3
 
-WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 # Derived, never restated: the page's script receives both tables from here,
 # so the Top line and the drawer cannot rank or name things differently from
 # the server-rendered rows.
@@ -93,14 +92,6 @@ def load_template(path=None):
 # ---------------------------------------------------------------------------
 def _d(text):
     return date.fromisoformat(text)
-
-
-def day_month(day):
-    return f"{day.day} {MONTHS[day.month - 1]}"
-
-
-def weekday_day_month(day):
-    return f"{WEEKDAYS[day.weekday()]} {day_month(day)}"
 
 
 def _plural(n, one, many):

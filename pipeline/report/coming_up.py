@@ -24,8 +24,8 @@ agreeing on how many there are.
 
 import re
 
-from dataclasses import dataclass, replace
-from datetime import date, datetime, timedelta
+from dataclasses import replace
+from datetime import date, datetime
 
 from pipeline.report import derive
 from pipeline.report import packs as packs_module
@@ -33,10 +33,11 @@ from pipeline.report.config import (
     AUDIENCE_BAND_ORDER, EXECUTIVES_BOD, SHORT_NOTICE_DAYS, ReportConfig)
 from pipeline.report.derive import split_people
 from pipeline.report.packs import RESOLVED_COLUMN, RESOLVED_NAME_COLUMN
+# The week rule lives in a stdlib-only module the agent's sandbox can run;
+# re-exported here so every existing import keeps working.
+from pipeline.report.week_frame import (  # noqa: F401
+    FIRST_NEXT_WEEK_WEEKDAY, WEEKS, Horizon, Week, focus_window)
 
-WEEKS = 4
-# Friday is the first day whose focus is the following week (Monday = 0).
-FIRST_NEXT_WEEK_WEEKDAY = 4
 # A pack with more activities than this in the horizon is not drawn as one
 # event. Packs have collapsed large parts of the portfolio into one bucket
 # before; such a bucket would bury the page under a single row. The first
@@ -49,45 +50,6 @@ MAX_EVENT_ACTIVITIES = 25
 # measure, and the page behaves as it did before the rule (2026-11-27). A pack
 # with a start date and no end date is open-ended and so a series (2026-11-27).
 SERIES_AFTER_DAYS = 56
-
-
-@dataclass(frozen=True)
-class Week:
-    index: int
-    monday: date
-    first_day: date
-    last_day: date
-    iso_week: int
-    focus: bool
-    partial: bool
-
-
-@dataclass(frozen=True)
-class Horizon:
-    start: date
-    focus_end: date
-    end: date
-    weeks: tuple
-
-
-def focus_window(today):
-    """The working week ahead and the three calendar weeks after it."""
-    if today.weekday() >= FIRST_NEXT_WEEK_WEEKDAY:
-        start = today + timedelta(days=7 - today.weekday())
-    else:
-        start = today
-    first_monday = start - timedelta(days=start.weekday())
-    weeks = []
-    for index in range(WEEKS):
-        monday = first_monday + timedelta(weeks=index)
-        first_day = start if index == 0 else monday
-        weeks.append(Week(
-            index=index, monday=monday, first_day=first_day,
-            last_day=monday + timedelta(days=6),
-            iso_week=monday.isocalendar()[1],
-            focus=index == 0, partial=first_day != monday))
-    return Horizon(start=start, focus_end=weeks[0].last_day,
-                   end=weeks[-1].last_day, weeks=tuple(weeks))
 
 
 def coming_up_config(horizon):
