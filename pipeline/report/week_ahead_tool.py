@@ -496,3 +496,40 @@ def table(pack=None, *, today=None, period="focus", **filters):
     lines.append("")
     lines.append('Ask for "this as Excel" to get the full file with all 16 columns.')
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# The workbook
+# ---------------------------------------------------------------------------
+def _iso_label(week):
+    return f"{week.monday.isocalendar()[0]}-W{week.iso_week:02d}"
+
+
+def _xlsx_title(sel):
+    """`xlsxTitle` in the page's script: weeks, filter sentence, freshness."""
+    pack = sel.pack
+    generated = pack.generated
+    stamp = (f"{week_frame.weekday_day_month(generated.date())} {generated.year}, "
+             f"{generated:%H:%M}")
+    return [f"Week Ahead · {_week_span(sel.weeks)} · {_dates(sel.weeks)}",
+            sel.sentence,
+            f"Data as of {_asof(sel)} · generated {stamp} · {_counts(sel)}"]
+
+
+def workbook(pack=None, *, today=None, period="focus", out_dir=".", **filters):
+    """Write the page's workbook for these filters; returns its path."""
+    sel = select(pack, today=today, period=period, **filters)
+    if not sel.weeks:
+        raise ValueError(_missing_line(sel.missing_weeks)
+                         + " The pack is older than the weeks asked for; say so.")
+    name = "CPLAN_coming-up_" + _iso_label(sel.weeks[0]) + (
+        "_to_" + _iso_label(sel.weeks[-1]) if len(sel.weeks) > 1 else "") + ".xlsx"
+    data = xlsx_writer.build(
+        sheet_name="Coming up", columns=XLSX_COLUMNS, rows=sel.rows, title=_xlsx_title(sel),
+        print={"landscape": True, "fitToWidth": True,
+               "footer": f"CPLAN · Week Ahead · {_week_span(sel.weeks)}"})
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, name)
+    with open(path, "wb") as handle:
+        handle.write(data)
+    return path

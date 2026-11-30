@@ -154,3 +154,20 @@ def test_load_says_where_it_looked(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(FileNotFoundError, match="/mnt/data"):
         tool.load()
+
+
+def test_the_workbook_is_named_and_written_like_the_pages(pack, tmp_path):
+    from openpyxl import load_workbook
+    path = tool.workbook(pack, today=FRIDAY, period="all", out_dir=tmp_path)
+    assert Path(path).name == "CPLAN_coming-up_2026-W49_to_2026-W52.xlsx"
+    ws = load_workbook(path).active
+    assert ws.title == "Coming up"
+    assert ws["A1"].value == "Week Ahead · Weeks 49–52 · Mon 30 Nov – Sun 27 Dec"
+    assert ws["A3"].value == ("Data as of Fri 27 Nov 2026 · generated Fri 27 Nov 2026, 07:00"
+                              " · 31 activities, 4 events")
+    assert ws.page_setup.orientation == "landscape"
+
+
+def test_a_workbook_for_weeks_the_pack_does_not_hold_refuses(pack, tmp_path):
+    with pytest.raises(ValueError, match="not in this pack"):
+        tool.workbook(pack, today=date(2026, 12, 25), out_dir=tmp_path)

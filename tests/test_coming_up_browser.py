@@ -593,3 +593,52 @@ def test_the_one_pager_still_prints_the_list_from_the_calendar(page):
     page.emulate_media(media="print")
     assert page.evaluate("getComputedStyle(document.getElementById('v-list')).display") != "none"
     assert page.evaluate("getComputedStyle(document.getElementById('v-cal')).display") == "none"
+
+
+# --- the agent's tool writes the page's workbook --------------------------------
+
+def _apply(page, setup):
+    if setup is None:
+        return
+    kind, target, value = setup
+    if kind == "select":
+        page.select_option(target, value)
+    elif kind == "chip":
+        page.click(f'.chip[data-group="{target}"][data-value="{value}"]')
+    else:
+        page.fill(target, value)
+    page.wait_for_timeout(300)
+
+
+def _parts(path):
+    import zipfile
+    with zipfile.ZipFile(path) as archive:
+        return {name: archive.read(name) for name in archive.namelist()}
+
+
+@pytest.mark.parametrize("period,setup,filters", [
+    ("focus", None, {}),
+    ("all", None, {}),
+    ("all", ("select", "#exec", "Group CFO"), {"executive": "Group CFO"}),
+    ("all", ("chip", "pri", "1"), {"priority": [1]}),
+    ("all", ("chip", "lvl", "GEB-1"), {"level": ["GEB-1"]}),
+    ("focus", ("fill", "#q", "Asia client forum press release"),
+     {"search": "Asia client forum press release"}),
+    ("all", ("fill", "#q", "no such activity anywhere"), {"search": "no such activity anywhere"}),
+], ids=["focus", "all", "executive", "priority", "level", "search-cuts-event", "no-match"])
+def test_the_agent_writes_the_pages_workbook(page, tmp_path, period, setup, filters):
+    import json
+    from datetime import date
+
+    from pipeline.report import week_ahead_data
+    from pipeline.report import week_ahead_tool as tool
+
+    _open(page)
+    _apply(page, setup)
+    name, _ = _download(page, tmp_path, period)
+    sample = json.loads((GOLDEN.parent / "coming-up.sample.json").read_text(encoding="utf-8"))
+    week_ahead_data.write_csv(sample, tmp_path / "10-week-ahead.csv")
+    mine = tool.workbook(tool.load(tmp_path / "10-week-ahead.csv"), today=date(2026, 11, 27),
+                         period=period, out_dir=tmp_path / "agent", **filters)
+    assert Path(mine).name == name
+    assert _parts(tmp_path / name) == _parts(mine)
