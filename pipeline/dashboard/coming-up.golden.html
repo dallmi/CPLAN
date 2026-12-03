@@ -1860,8 +1860,9 @@ ${print ? pageXml(print) : ''}</worksheet>`;
         '<div><div class="op-sec">Stands out</div>' + hlHtml + "</div></div>" +
       '<div class="op-sheet-week"><div class="op-sec">The week by day</div>' + weekHtml + "</div>" +
       '<div class="op-sheet-week"><div class="op-sec">Looking ahead <span style="text-transform: none; letter-spacing: 0; font-weight: 400">· later weeks are still being entered</span></div><ul class="op-list op-ahead">' + ahead + "</ul></div>" +
+      // The foot says when the data is from and nothing more about the source.
       '<div class="op-foot"><span>CPLAN · Week Ahead · data as of ' + esc(metaValue("Data as of")) + " · generated " + esc(metaValue("Generated")) +
-        ' · Social posts planned in Sprinklr are not included</span><span><i class="op-key"></i>Internal<i class="op-key ext"></i>External<i class="op-key p1"></i>Share price sensitive</span></div>';
+        '</span><span><i class="op-key"></i>Internal<i class="op-key ext"></i>External<i class="op-key p1"></i>Share price sensitive</span></div>';
     fitSheet();
     return "Week Ahead - Week " + focus.dataset.iso + " - " + span;
   }

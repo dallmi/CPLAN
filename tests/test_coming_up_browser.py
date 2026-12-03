@@ -521,6 +521,8 @@ def test_the_one_pager_prints_its_own_sheet_and_nothing_else(page):
         assert _shown(page, ".op-ahead li") == 3
         assert page.text_content(".op-fig.p1 b") == "3"
         assert page.locator(".op-list:not(.op-ahead) li").count() == 4
+        # The page says it under the title; the sheet stays on the week.
+        assert "Sprinklr" not in page.text_content("#op-sheet")
         assert page.messages == []
     finally:
         _screen(page)
