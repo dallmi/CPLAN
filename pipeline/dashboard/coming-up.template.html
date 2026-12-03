@@ -268,10 +268,16 @@
   .dr-list li .muted { color: var(--grey-4); }
   .dr-list-title { font-size: 12px; color: var(--grey-4); margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--surface); }
 
-  .foot { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
-  .foot h3 { font-size: 13px; font-weight: 600; margin: 0 0 4px; }
-  .foot p { font-size: 12px; color: var(--grey-5); margin: 0 0 4px; max-width: 70ch; }
-  .source { font-size: 11px; color: var(--grey-4); margin-top: 24px; max-width: 120ch; }
+  /* What the page leaves out and how it counts: for the team that answers
+     questions about it, not for the reader of the week. It opens in the panel. */
+  .drawer.about-mode #dr-prev, .drawer.about-mode #dr-next { display: none; }
+  .about-link { font-size: 12px; color: var(--info); white-space: nowrap; }
+  .about-link:hover { text-decoration: underline; }
+  .about h3 { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+  .about h3 + p { margin-top: 0; }
+  .about section + section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--surface); }
+  .about p { font-size: 13px; color: var(--grey-6); margin: 0 0 8px; }
+  .about .source { font-size: 12px; color: var(--grey-5); }
 
   .scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .18); opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 20; }
   .scrim.on { opacity: 1; pointer-events: auto; }
@@ -335,7 +341,6 @@
     .who, .col-type, .col-band, .col-pri { font-size: 10.5px; }
     .week:not(.focus) .row { grid-template-columns: 120px minmax(0, 1fr) 52px 120px; padding: 2px 8px; }
     .week:not(.focus) .what-sub, .week:not(.focus) .col-band, .week:not(.focus) .day-none { display: none; }
-    .foot { break-inside: avoid; }
   }
 
   @media print {
@@ -365,7 +370,7 @@
     .onepager .tile-label, .onepager .tile-sub, .onepager .tiles-caption { font-size: 8.5px; }
     .onepager .tile-value { font-size: 18px; }
     .onepager .strip-head, .onepager .strip, .onepager .strip-note,
-    .onepager .week:not(.focus), .onepager .foot, .onepager .cols-head { display: none !important; }
+    .onepager .week:not(.focus), .onepager .cols-head { display: none !important; }
     .onepager .ev-children .row { grid-template-columns: 106px minmax(0, 1fr) 44px 42px 128px; padding-left: 12px; }
     .onepager .filter-bar { padding-top: 4px; }
     .onepager .week-head { padding: 6px 0 4px; grid-template-columns: 210px 1fr; }
@@ -388,7 +393,6 @@
     .onepager .cols-head { display: grid !important; grid-template-columns: 58px 1fr; gap: 6px; font-size: 7.5px; padding: 6px 0 2px; margin-top: 4px; }
     .onepager .cols-head .inner { grid-template-columns: 112px minmax(0, 1fr) 44px 42px 128px; gap: 6px; padding: 0 6px; }
     .onepager .flag { font-size: 7.5px; padding: 0 3px; }
-    .onepager .source { margin-top: 8px; font-size: 7.5px; }
   }
 </style>
 </head>
@@ -398,7 +402,7 @@
   <header class="head">
     <div class="head-left">
       <h1><b>Week Ahead</b></h1>
-      <div class="subtitle">Leadership communications · GEB and GEB-1 · next week in detail, three more at a glance</div>
+      <div class="subtitle">GEB and GEB-1 · plans, not confirmations · Sprinklr social posts not included</div>
     </div>
     <div class="head-right">
       <div class="meta">
@@ -407,6 +411,7 @@
         <div class="m-gen"><span>Generated</span><b>{{ generated_label }}</b></div>
         <div class="m-base"><span>Base</span><b>GEB/GEB-1 involved · all priorities</b></div>
       </div>
+      <button type="button" class="about-link" id="about">About this data</button>
       <div class="actions">
         <div class="cp" id="xlsx-menu"><button type="button" class="cp-trigger" id="xlsx" aria-haspopup="true" aria-expanded="false">Export to Excel <span class="cp-caret"></span></button><div class="cp-pop menu" id="xlsx-pop" role="menu" hidden><button type="button" class="menu-item" role="menuitem" data-period="focus">{{ focus_option }}</button><button type="button" class="menu-item" role="menuitem" data-period="all">All four weeks</button></div></div>
         <button class="btn" id="print">Print</button>
@@ -487,21 +492,24 @@
     <p class="cal-legend"><span><i class="box"></i>External</span><span><i class="box int"></i>Internal</span><span class="red">Red title: share price sensitive</span><span>An activity naming two executives appears in both rows and is counted once.</span></p>
   </div>
 
-  <section class="foot">
-    <div>
+  <div class="about" id="about-content" hidden>
+    <section>
       <h3>Not visible here</h3>
       <p>Social media posts planned in Sprinklr are not part of this source.</p>
       <p>{{ gap_line }}</p>
 {{ footer_lines }}
-    </div>
-    <div>
+    </section>
+    <section>
       <h3>How to read this</h3>
       <p>Every entry is a plan. Nothing here confirms that an activity took place or will take place as entered.</p>
       <p>Short notice: entered less than {{ short_notice_days }} days before its date.</p>
       <p>An event is a communication pack with at least two activities in this horizon and at least one GEB/GEB-1 activity; it shows in the weeks where it has a GEB/GEB-1 activity. A pack running more than {{ series_weeks }} weeks is a series, not a moment: its GEB/GEB-1 activities stay single rows, tagged with the series, and its other activities are not shown. Supporting activities are in the same pack but name no GEB/GEB-1 member; they appear only inside their event and are not counted in the figures.</p>
-    </div>
-  </section>
-  <div class="source">Source: communication planning system, export of {{ asof_label }}, generated {{ generated_label }}. Figures count activities on which an executive of GEB or GEB-1 level is recorded; other senior executives are not counted, and supporting activities of the same pack appear inside their event without being counted. Reach is the planned audience band, never measured reach.</div>
+    </section>
+    <section>
+      <h3>Source</h3>
+      <p class="source">Source: communication planning system, export of {{ asof_label }}, generated {{ generated_label }}. Figures count activities on which an executive of GEB or GEB-1 level is recorded; other senior executives are not counted, and supporting activities of the same pack appear inside their event without being counted. Reach is the planned audience band, never measured reach.</p>
+    </section>
+  </div>
 </div>
 
 <div id="board-data" hidden>{{ detail_json }}</div>
@@ -1029,10 +1037,24 @@
     // inside after the attempt to return it.
     if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus();
     if ($("drawer").contains(document.activeElement)) document.activeElement.blur();
-    $("drawer").classList.remove("on"); $("drawer").setAttribute("aria-hidden", "true");
+    $("drawer").classList.remove("on", "about-mode"); $("drawer").setAttribute("aria-hidden", "true");
     $("scrim").classList.remove("on");
     current = null;
   }
+  function openAbout() {
+    if (current === null) lastFocus = document.activeElement;
+    current = "about";
+    $("dr-id").textContent = "About this data";
+    $("dr-title").textContent = "What this page shows and leaves out";
+    $("dr-when").textContent = "Data as of " + metaValue("Data as of") + " · generated " + metaValue("Generated");
+    $("dr-flags").innerHTML = "";
+    $("dr-body").innerHTML = '<div class="about">' + $("about-content").innerHTML + "</div>";
+    $("dr-prev").disabled = true; $("dr-next").disabled = true;
+    $("drawer").classList.add("on", "about-mode"); $("drawer").setAttribute("aria-hidden", "false");
+    $("scrim").classList.add("on");
+    $("dr-close").focus();
+  }
+  $("about").onclick = openAbout;
   function step(d) { var list = visibleKeys(), pos = list.indexOf(current); if (pos >= 0 && list[pos + d]) openDrawer(list[pos + d]); }
 
   rows.concat(pcells).forEach(function (r) { r.onclick = function () { openDrawer(r.dataset.key); }; });

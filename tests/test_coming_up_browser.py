@@ -346,6 +346,20 @@ def test_a_filter_counts_what_each_value_would_show(page):
     assert len(_visible_leaders(page)) == counts["Group CFO"]
 
 
+def test_the_notes_on_the_data_open_in_the_panel_not_on_the_page(page):
+    _open(page)
+    assert page.locator("#about-content").is_hidden()
+    page.click("#about")
+    assert page.locator("#drawer.on").count() == 1
+    body = page.inner_text("#dr-body")
+    assert "Sprinklr" in body and "An event is a communication pack" in body and "Source:" in body
+    assert page.is_hidden("#dr-prev") and page.is_hidden("#dr-next")
+    page.keyboard.press("Escape")
+    assert page.locator("#drawer.on").count() == 0
+    assert page.evaluate("document.activeElement.id") == "about"
+    assert page.messages == []
+
+
 def test_the_detail_panel_closes_from_the_cross_at_the_top(page):
     _open(page)
     page.locator(".row").first.click()

@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-12-03.4"
+$manifestVersion = "2026-12-03.5"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-12-03.4"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-03.4"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-03.5"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -919,6 +919,7 @@ $manifest = @(
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function xlsxTitle"; Why = "the frozen Week Ahead page; list and calendar tabs, the one-pager print mode, and an Excel export with a title and filter line, print setup and wrapping columns" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function renderChips"; Why = "the filters sit in a bar at the top: multi-select lists with counts, an Advanced row for division, region, lead team and channel, the active filters as removable chips, and a close cross at the top of the detail panel - an old copy still has the chip row under the four-week strip" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "Four shades, relative to the busiest day"; Why = "the next four weeks are one slim row of shaded days instead of four bar charts - an old copy still spends a screen third on the bars" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function openAbout"; Why = "the notes on the data left the foot of the page for an About this data panel, with the two caveats a reader needs under the title - an old copy still ends in two blocks of definitions" },
     @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "pack has no end date";               Why = "exports in, WeekAhead.html out; the log names series packs, open-ended ones included" },
     @{ Path = "pipeline\scripts\report_dashboard.py"; Marker = '"coming-up"';               Why = "the coming-up board is registered, so --check covers it like every other board" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "could not be built";           Why = "the refresh writes the coming-up page as its fourth, never-fatal step and names comingup.cmd when it cannot - an old copy stops after the standalone export" },
