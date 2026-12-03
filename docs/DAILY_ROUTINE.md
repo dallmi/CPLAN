@@ -59,14 +59,21 @@ refresh.cmd              # everything, then start the studio
 refresh.cmd -SyncOnly    # skip the CSV step, re-sync the parquet already on disk
 refresh.cmd -NoStudio    # refresh only
 refresh.cmd -NoComingUp  # leave the coming-up page out
+refresh.cmd -OutDir X:\out   # coming-up page and agent-builder files under X:\out
 ```
+
+`-OutDir` (or the `CPLAN_OUT_DIR` environment variable) moves what the run
+delivers to people — the coming-up page, the agent-builder files — under one
+folder, which must already exist. Without it they go to
+`<OneDrive>/Projekte/CPLAN/Output/`. Nothing is ever written into `Input/`.
 
 A good run ends with `Daily refresh complete.` and a sync line reading
 `0 conflicts, 0 vanished`.
 
 **The coming-up page** (step 4/4, titled *Week Ahead* on the page) is the leadership outlook: GEB/GEB-1
 activities in the working week ahead and the three weeks after it. It is
-written to `<OneDrive>/Projekte/CPLAN/Output/coming-up/CPLAN_coming-up.html`,
+written to `<OneDrive>/Projekte/CPLAN/Output/coming-up/CPLAN_coming-up.html`
+(or `<OutDir>\coming-up\`),
 always under that name, so a link to it stays current. Its line in the refresh
 window names the focus week and the counts, e.g. `(week 49, 14 + 19
 activities, 9 in 3 events)`: how many leadership activities belong to an event,
@@ -80,17 +87,25 @@ succeeded; the line after it is the command to write the page on its own
 
 ## 5. `agentpack.cmd` — the agent update
 
-One run writes both deliveries — the skill packages and the Agent Builder
-folder — and mirrors the numbered knowledge files straight into the agent's own
-`CPLAN/agent` folder. **There is nothing to upload for a data refresh.** The
-hand copy that used to close this step is the run itself.
+`refresh.cmd` already runs this as its last step; run it on its own only to
+rebuild the agent without a refresh. It writes the numbered knowledge files
+straight into the agent's own `CPLAN/agent` folder — the only copy of them —
+and the files to paste into `Output/agent-builder/`. **There is nothing to
+upload for a data refresh.**
 
 Re-paste in Agent Builder only when `instructions.md`, `description.txt` or
 `starter-prompts.md` changed — and replace `<ORGANISATION>` first.
 
-Two things never go up: `checklist.md` (the answer key — an agent that can read
-it passes without computing anything) and `pack/` (a second grounding path that
-is never taken, and one more thing to keep in the same vintage).
+`checklist.md` never goes up: it is the answer key, and an agent that can read
+it passes without computing anything. `agentpack.cmd -Skills` also writes the
+skill archives to `Output/skills/`, for a surface that takes skills; no agent
+uses them today.
+
+A `pack\` folder, `*.zip` files, `checklist.md`, `evaluation.csv` or
+`agent-instructions.md` still sitting in `Projekte/CPLAN/Input/` are left over
+from before 2026-12-03. Nothing writes or reads them any more — move them to
+`_to_delete`. The same goes for `Output/agent-builder/upload/` once the run
+writes to the agent's folder: it says so in its output.
 
 Give it the same period flags as `report.cmd`, or the two are two reports
 rather than two renderings of one.

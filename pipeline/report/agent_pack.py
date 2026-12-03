@@ -37,6 +37,7 @@ total nobody can explain.
 
 import csv
 import io
+import os
 import re
 import zipfile
 from dataclasses import replace
@@ -61,15 +62,15 @@ from pipeline.report.config import (
 from pipeline.report.data import EXCLUSION_ORDER
 from pipeline.report.table_sheets import ACTIVITY_COLUMNS, _glossary_sections
 
-# What the skill archive is built from, and the readable copy of what the agent
-# is holding. It was a knowledge source too until two probes showed the agent
-# never reached for it; the README records what they were and where the size
-# limit of reading a file whole would put it back.
+# The pack used to be written to a `pack/` folder of its own as well: what the
+# skill archive was built from, and a readable copy of what the agent held. As
+# a knowledge source it was dropped once two probes showed the agent
+# never reached for it; the README records what they were. It is built in memory now
+# (`pack_files`) and written only where it is read, so no folder of copies
+# exists for a second vintage of a figure to sit in.
 #
-# It stays in its own directory regardless: the checklist is an answer key, and
-# anywhere inside this folder it would travel into the archive and let the
-# agent pass the test by reading the answers.
-PACK_DIRNAME = "pack"
+# The checklist never travels with the pack, wherever it is written: it is an
+# answer key, and an agent that can read it passes the test without computing.
 SKILL_ZIP_NAME = "cplan-skill.zip"
 # A second, data-free skill: the visual rules that only apply once something is
 # drawn. Its own archive rather than a folder inside the first, because the two
@@ -104,7 +105,6 @@ EVALUATION_HEADER = ("conversationNumber", "question", "response")
 EVALUATION_MAX_CASES = 100
 EVALUATION_MAX_QUESTION_CHARS = 500
 
-README_NAME = "00-README.txt"
 SUMMARY_NAME = "01-summary.txt"
 GLOSSARY_NAME = "02-glossary.txt"
 QUALITY_NAME = "03-data-quality.txt"
@@ -1195,53 +1195,6 @@ def data_quality_text(scope, config):
                   f"  GEB list entries never matched | {scope.unmatched_members}"]
     lines.append("")
     return "\n".join(lines)
-
-
-def readme_text(scope, config, activity_rows, generated):
-    # The table of contents follows the folder, exactly as the figures above it
-    # follow the run. `write_pack` writes the pack file only where a pack list
-    # was synced, so naming it unconditionally would send a reader looking for
-    # a file that is not there -- the failure `06-breakdowns.csv` caused once
-    # in the other direction, when the file shipped and no table of contents
-    # mentioned it.
-    packs_entry = (f"\n  {PACKS_CSV_NAME}         one row per pack, "
-                   "including the ones with nothing planned against them"
-                   if scope.packs is not None else "")
-    return f"""CPLAN AGENT PACK
-
-Machine-readable companion to the CPLAN calendar workbook. Same pipeline run
-and the same figures for what both cover -- but a wider scope: the workbook
-plans and leaves out what nobody plans against, this pack answers questions and
-keeps it. See `in_report` in the activities file.
-
-Period covered: {config.period_label()}
-Activities in scope: {len(scope.frame)}
-{vintage(generated)}
-
-The pack is rebuilt by hand rather than on a schedule, so this date is the one
-figure here that no other file can imply. Say it in every answer, and treat
-anything entered in the source system after it as not represented.
-
-  {README_NAME}        this file
-  {GLOSSARY_NAME}      definitions and reading rules - READ FIRST
-  {SUMMARY_NAME}       portfolio figures: volume, load, lead time, leadership
-  {QUALITY_NAME}  completeness, pack coverage and record anomalies
-  {CALENDAR_NAME}      one row per block x value x week
-  {BREAKDOWN_NAME}    one row per block x value x measure - the crosses the calendar cannot make
-  {ACTIVITIES_CSV_NAME}    one row per activity, {activity_rows} rows{packs_entry}
-  {PERIODS_CSV_NAME}      the same blocks by year, quarter and year-to-date
-
-Figures here are computed, not spreadsheet formulas. Percentages are of the
-in-scope total unless the line says otherwise.
-
-Prefer {SUMMARY_NAME}, {CALENDAR_NAME}, {BREAKDOWN_NAME} and
-{PERIODS_CSV_NAME} for any counting question: those figures were computed
-by tested code. A figure derived from
-{ACTIVITIES_CSV_NAME} has not been through the report's rules.
-
-The rules this data does not survive without are in {GLOSSARY_NAME}, stated
-once and only there. Read it before answering anything from the other files.
-"""
 
 
 # The visual rules that are only needed when something is actually drawn.
@@ -2343,36 +2296,36 @@ def _write_csv(path, header, rows, bom=False):
         handle.write(_csv_text(header, rows))
 
 
-def write_pack(scope, config, out_dir, generated=None, report_config=None):
-    """Write the pack, the skill package and the checklist under `out_dir`.
+def pack_files(scope, config, generated=None, report_config=None):
+    """The pack's data files, built in memory: `{name: text}`.
 
-    Returns the pack directory. The data files go in `pack/`; the skill
-    archives, the instructions, the evaluation set and the checklist sit
-    beside it, because none of them belongs in the folder the archive is
-    built from -- least of all the answer key, which would travel into the
-    archive and let the agent pass the test by reading it.
+    Nothing is written. The files go straight to where they are read -- the
+    agent's knowledge folder (`agent_builder.write_knowledge`) or, on request,
+    the skill archives (`write_skills`) -- so there is no folder of copies
+    between the run and the agent, and no second vintage of a figure sitting
+    in it. Building everything before writing anything is also what keeps a
+    failed run from leaving half a pack behind: a step that raises here
+    raises before the first file reaches the folder the agent reads.
+
+    The summary is built last and kept last. `write_files` writes in this
+    order, and `check_board_fill` reads a present summary as proof that the
+    files it diagnoses were written before it.
     """
     generated = generated or date.today()
-    out_dir.mkdir(parents=True, exist_ok=True)
-    pack_dir = out_dir / PACK_DIRNAME
-    pack_dir.mkdir(parents=True, exist_ok=True)
-
+    files = {}
     headers, rows = activity_rows(scope, report_config)
-    _write_csv(pack_dir / CALENDAR_NAME, CALENDAR_HEADER, calendar_rows(scope, config))
-    _write_csv(pack_dir / ACTIVITIES_CSV_NAME, headers, rows)
-    _write_csv(pack_dir / BREAKDOWN_NAME, BREAKDOWN_HEADER,
-               breakdown_rows(scope, config))
+    files[CALENDAR_NAME] = _csv_text(CALENDAR_HEADER, calendar_rows(scope, config))
+    files[ACTIVITIES_CSV_NAME] = _csv_text(headers, rows)
+    files[BREAKDOWN_NAME] = _csv_text(BREAKDOWN_HEADER, breakdown_rows(scope, config))
     # Only when there is a list. An empty pack file would assert that the
     # organisation has no packs, which is a much stronger claim than "this
     # machine does not sync the pack export".
     if scope.packs is not None:
-        _write_csv(pack_dir / PACKS_CSV_NAME, PACKS_HEADER,
-                   pack_rows(scope, report_config))
+        files[PACKS_CSV_NAME] = _csv_text(PACKS_HEADER, pack_rows(scope, report_config))
     # Unconditional: it needs no optional export, only the activities every
     # run already has. The grain between "one week" and "the whole period"
     # was missing, and its absence cost the agent minutes per question.
-    _write_csv(pack_dir / PERIODS_CSV_NAME, PERIODS_HEADER,
-               period_rows(scope, config, generated))
+    files[PERIODS_CSV_NAME] = _csv_text(PERIODS_HEADER, period_rows(scope, config, generated))
     # Only where the data date and the plan's own weeks actually meet. The
     # same rule as the pack list above: a file that can only assert an
     # absence it never measured is not written at all, and an empty roster
@@ -2381,69 +2334,101 @@ def write_pack(scope, config, out_dir, generated=None, report_config=None):
     # absence is a stated fact rather than a missing file.
     roster = roster_rows(scope, generated)
     if roster:
-        _write_csv(pack_dir / ROSTER_CSV_NAME, ROSTER_HEADER, roster)
-    (pack_dir / SUMMARY_NAME).write_text(
-        summary_text(scope, config, generated, report_config), encoding="utf-8")
-    (pack_dir / GLOSSARY_NAME).write_text(glossary_text(scope, config), encoding="utf-8")
-    (pack_dir / QUALITY_NAME).write_text(data_quality_text(scope, config), encoding="utf-8")
-    (pack_dir / README_NAME).write_text(
-        readme_text(scope, config, len(rows), generated), encoding="utf-8")
+        files[ROSTER_CSV_NAME] = _csv_text(ROSTER_HEADER, roster)
+    files[GLOSSARY_NAME] = glossary_text(scope, config)
+    files[QUALITY_NAME] = data_quality_text(scope, config)
+    files[SUMMARY_NAME] = summary_text(scope, config, generated, report_config)
+    return files
 
-    _write_skill_zip(pack_dir, out_dir / SKILL_ZIP_NAME)
+
+def write_files(files, folder):
+    """Write `{name: text}` into `folder`, each file whole or not at all.
+
+    Each file goes to a hidden temporary name beside its target and is then
+    renamed over it, so a sync client never uploads half a file and a reader
+    never opens one. The order is the dict's, which `pack_files` ends with the
+    summary.
+
+    CSVs are written without newline translation -- `csv` already ends its
+    lines with CRLF -- and text files with the platform's, exactly as the
+    files written one by one used to be.
+    """
+    written = []
+    for name, text in files.items():
+        target = folder / name
+        temporary = folder / f".{name}.tmp"
+        try:
+            with temporary.open("w", encoding="utf-8",
+                                newline="" if name.endswith(".csv") else None) as handle:
+                handle.write(text)
+            os.replace(temporary, target)
+        except BaseException:
+            temporary.unlink(missing_ok=True)
+            raise
+        written.append(name)
+    return written
+
+
+def write_skills(files, scope, config, out_dir):
+    """The skill delivery: three archives, the instructions, the evaluation set
+    and the checklist, all in `out_dir`.
+
+    Built only on request (`build_agent_pack --skills`): no surface uses skills
+    today, and three archives rebuilt every morning and uploaded nowhere are
+    three more copies of the figures to fall out of step. The archive is built
+    from `files` -- the same pack the knowledge folder gets in the same run --
+    so the two can only differ by having been built on different days.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    _write_skill_zip(files, out_dir / SKILL_ZIP_NAME)
     _write_brand_skill_zip(out_dir / BRAND_SKILL_ZIP_NAME)
     dashboard_skill.write_zip(out_dir / DASHBOARD_SKILL_ZIP_NAME)
     (out_dir / CHECKLIST_NAME).write_text(checklist_text(scope, config), encoding="utf-8")
-    # Beside the pack, never inside it: an agent grounded on its own
+    # Beside the archives, never inside one: an agent grounded on its own
     # instructions reads them as data, quotes them back as findings, and the
     # rules stop being rules.
     (out_dir / INSTRUCTIONS_NAME).write_text(INSTRUCTIONS_TEXT, encoding="utf-8")
     _write_csv(out_dir / EVALUATION_NAME, EVALUATION_HEADER,
                evaluation_rows(scope, config), bom=True)
-    return pack_dir
 
 
-def _write_skill_zip(pack_dir, zip_path):
+def _write_skill_zip(files, zip_path):
     """The skill package: SKILL.md at the archive root, plus its data files.
 
-    The prose files are not shipped twice -- SKILL.md replaces the README, and
+    The prose files are not shipped twice -- SKILL.md replaces a README, and
     the glossary travels as a supporting file because the skill instructions
     point at it by name. The .xlsx is left out: a skill package is read as
     text, and the CSV beside it already carries the same rows.
 
-    Called unconditionally from `write_pack`, one stage after the write that
-    tolerates a pack export that was never synced -- so `PACKS_CSV_NAME` is
-    included only when `pack_dir` actually has it. `zipfile.ZipFile.write` on
-    a path that does not exist raises `FileNotFoundError`, and without that
-    guard the supported no-pack-export case would crash here instead of
-    producing the absence the file's own writer already allows for.
+    `PACKS_CSV_NAME` is included only when `files` actually has it: the pack
+    export is optional, and its absence is a supported state rather than a
+    failure.
 
     The guard covers the pack file and nothing else. Extended over the six
-    required names it would swallow the opposite bug: a write that failed
-    upstream would leave a silently incomplete archive, uploaded and grounded
-    on, where a `FileNotFoundError` at the moment of packing is the cheapest
+    required names it would swallow the opposite bug: a build that lost a
+    file upstream would leave a silently incomplete archive, uploaded and
+    grounded on, where a `KeyError` at the moment of packing is the cheapest
     possible failure.
 
-    The same `.exists()` answers what SKILL.md says, so the archive's own
+    The same membership test answers what SKILL.md says, so the archive's own
     routing table cannot name a file the archive does not carry.
     """
-    packs_source = pack_dir / PACKS_CSV_NAME
-    with_packs = packs_source.exists()
-    # The roster is conditional for its own reason (see `write_pack`), and
-    # carried into the archive on the same `.exists()` that decides what
-    # SKILL.md may point at -- the routing table cannot name a file the
-    # archive does not hold.
-    roster_source = pack_dir / ROSTER_CSV_NAME
-    with_roster = roster_source.exists()
+    with_packs = PACKS_CSV_NAME in files
+    # The roster is conditional for its own reason (see `pack_files`), and
+    # carried into the archive on the same test that decides what SKILL.md
+    # may point at -- the routing table cannot name a file the archive does
+    # not hold.
+    with_roster = ROSTER_CSV_NAME in files
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("SKILL.md", skill_text(with_packs, with_roster))
         for name in (GLOSSARY_NAME, SUMMARY_NAME, QUALITY_NAME,
                      CALENDAR_NAME, BREAKDOWN_NAME, ACTIVITIES_CSV_NAME,
                      PERIODS_CSV_NAME):
-            archive.write(pack_dir / name, name)
+            archive.writestr(name, files[name])
         if with_packs:
-            archive.write(packs_source, PACKS_CSV_NAME)
+            archive.writestr(PACKS_CSV_NAME, files[PACKS_CSV_NAME])
         if with_roster:
-            archive.write(roster_source, ROSTER_CSV_NAME)
+            archive.writestr(ROSTER_CSV_NAME, files[ROSTER_CSV_NAME])
 
 
 def _write_brand_skill_zip(zip_path):

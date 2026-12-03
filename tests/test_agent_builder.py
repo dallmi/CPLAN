@@ -18,16 +18,31 @@ from pipeline.report import (agent_builder, agent_pack, dashboard_contract,
                              dashboard_skill)
 from pipeline.report.config import ReportConfig
 from pipeline.scripts import build_agent_pack as build
-from tests.report_fixtures import load_fixture_scope
+from pipeline.scripts import process_cplan
+from tests.report_fixtures import load_fixture_scope, write_pack
+
+
+def _deliver(scope, config, out_dir, generated=None, week_ahead=None):
+    """The knowledge set into `out_dir/upload` and the paste-in files beside
+    it -- the hand-upload shape a run writes when it finds no agent folder."""
+    files = agent_pack.pack_files(scope, config, generated=generated)
+    if week_ahead is not None:
+        files[agent_pack.WEEK_AHEAD_CSV_NAME] = week_ahead
+    upload_dir = out_dir / agent_builder.UPLOAD_DIRNAME
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    agent_builder.write_knowledge(agent_builder.knowledge_files(files), upload_dir)
+    agent_builder.write_paste_items(out_dir, scope, config)
+    return upload_dir
 
 
 def _builder(tmp_path):
-    """Both deliveries from one run, the way the command produces them."""
+    """The pack on disk (to compare against) and the delivery built from the
+    same scope, the way the command produces it."""
     config = ReportConfig(date_from=date(2025, 1, 1), date_to=date(2025, 12, 31))
     scope = load_fixture_scope(tmp_path / "csv", config)
-    pack_dir = agent_pack.write_pack(scope, config, tmp_path / "pack-out")
+    pack_dir = write_pack(scope, config, tmp_path / "pack-out")
     out_dir = tmp_path / "builder-out"
-    upload_dir = agent_builder.write_builder_pack(pack_dir, out_dir, scope, config)
+    upload_dir = _deliver(scope, config, out_dir)
     return pack_dir, upload_dir, out_dir
 
 
@@ -35,10 +50,27 @@ def _builder_with_packs(tmp_path):
     """`_builder`, on a run that has the pack export too."""
     config = ReportConfig(date_from=date(2025, 1, 1), date_to=date(2025, 12, 31))
     scope = load_fixture_scope(tmp_path / "csv", config, with_packs=True)
-    pack_dir = agent_pack.write_pack(scope, config, tmp_path / "pack-out")
+    pack_dir = write_pack(scope, config, tmp_path / "pack-out")
     out_dir = tmp_path / "builder-out"
-    upload_dir = agent_builder.write_builder_pack(pack_dir, out_dir, scope, config)
+    upload_dir = _deliver(scope, config, out_dir)
     return pack_dir, upload_dir, out_dir
+
+
+def _isolated_run(tmp_path, monkeypatch, home=None):
+    """`build.main` on the fixture, with no OneDrive, no agent folder named and
+    every delivery under `tmp_path/out`. Returns the output root."""
+    def _scope(args, config, **kwargs):
+        return load_fixture_scope(tmp_path / "csv", config), config
+
+    monkeypatch.setattr(build.Path, "home",
+                        staticmethod(lambda: home or tmp_path / "home"))
+    monkeypatch.delenv(build.AGENT_DIR_ENV, raising=False)
+    monkeypatch.delenv(process_cplan.OUTPUT_ROOT_ENV, raising=False)
+    monkeypatch.setattr(process_cplan, "find_onedrive_root", lambda: None)
+    monkeypatch.setattr(build, "resolve_scope", _scope)
+    out = tmp_path / "out"
+    out.mkdir(exist_ok=True)
+    return out
 
 
 def test_the_upload_folder_carries_the_pack_file_in_reading_order(tmp_path):
@@ -73,9 +105,8 @@ def test_a_rebuild_removes_the_previous_numbering_from_the_upload_folder(tmp_pat
     fourteen arrive, two of them the same rules under a number that no longer
     matches what the prompt names.
 
-    `mirror_upload` has removed superseded files all along, and its docstring
-    names this exact failure. It was only ever applied to the mirror; the
-    folder the operator actually uploads from was never swept.
+    `write_knowledge` sweeps the folder it writes into, whichever folder that
+    is -- the agent's own or the hand-upload one.
     """
     _, upload_dir, _ = _builder_with_packs(tmp_path)
     current = sorted(p.name for p in upload_dir.iterdir())
@@ -86,8 +117,7 @@ def test_a_rebuild_removes_the_previous_numbering_from_the_upload_folder(tmp_pat
     (upload_dir / "12-board-plan-trust.txt").write_text("stale", encoding="utf-8")
     (upload_dir / "notes.md").write_text("the operator's own", encoding="utf-8")
 
-    pack_dir, _, _ = _builder_with_packs(tmp_path)
-    agent_builder.write_builder_pack(pack_dir, tmp_path / "builder-out")
+    _builder_with_packs(tmp_path)
 
     after = sorted(p.name for p in upload_dir.iterdir())
     assert "09-reading-guide.txt" not in after
@@ -98,19 +128,20 @@ def test_a_rebuild_removes_the_previous_numbering_from_the_upload_folder(tmp_pat
 
 
 def test_a_missing_required_file_fails_the_delivery_rather_than_shrinking_it(tmp_path):
-    """The tolerance above is for the pack file, and for nothing else.
+    """The tolerance above is for the optional files, and for nothing else.
 
-    Spread over the other six, it turns a write that failed upstream into an
-    upload folder that is quietly one file short. The folder is the
-    instruction here -- an operator uploads it whole and the agent is
-    grounded on whatever is in it -- so the missing file never announces
-    itself, and shows up as a figure the agent could not find.
+    Spread over the others, it turns a file lost upstream into a knowledge set
+    that is quietly one file short. The folder is the instruction here -- the
+    agent is grounded on whatever is in it -- so the missing file never
+    announces itself, and shows up as a figure the agent could not find.
     """
-    pack_dir, _, _ = _builder(tmp_path)
-    (pack_dir / agent_pack.ACTIVITIES_CSV_NAME).unlink()
+    config = ReportConfig(date_from=date(2025, 1, 1), date_to=date(2025, 12, 31))
+    scope = load_fixture_scope(tmp_path / "csv", config)
+    files = agent_pack.pack_files(scope, config)
+    del files[agent_pack.ACTIVITIES_CSV_NAME]
 
-    with pytest.raises(FileNotFoundError):
-        agent_builder.write_builder_pack(pack_dir, tmp_path / "second-builder-out")
+    with pytest.raises(KeyError):
+        agent_builder.knowledge_files(files)
 
 
 @pytest.mark.parametrize("with_packs", [False, True])
@@ -160,32 +191,38 @@ def test_the_builder_folder_is_created_only_where_the_sync_is_proven(tmp_path, m
     folder inside a OneDrive that is not really set up, which syncs nowhere.
     """
     onedrive = tmp_path / "OneDrive - Example"
-    monkeypatch.setattr(build, "find_onedrive_root", lambda: onedrive)
+    local = tmp_path / "checkout-output"
+    monkeypatch.delenv(process_cplan.OUTPUT_ROOT_ENV, raising=False)
+    monkeypatch.setattr(process_cplan, "find_onedrive_root", lambda: onedrive)
+    monkeypatch.setattr(process_cplan, "OUTPUT_DIR", local)
 
     # No CPLAN Input folder: nothing is created, the local fallback is used.
-    assert build.resolve_builder_output_dir() == build.BUILDER_LOCAL_OUTPUT_DIR
-    assert not (onedrive / build.ONEDRIVE_OUTPUT_DIR).exists()
+    assert build.resolve_builder_output_dir() == local / build.BUILDER_DIRNAME
+    assert not (onedrive / process_cplan.ONEDRIVE_OUTPUT_DIR).exists()
 
     # Input exists, so the sync is real and Output can be created beside it.
-    (onedrive / build.ONEDRIVE_INPUT_DIR).mkdir(parents=True)
-    expected = onedrive / build.ONEDRIVE_OUTPUT_DIR / build.BUILDER_DIRNAME
+    (onedrive / process_cplan.ONEDRIVE_INPUT_DIR).mkdir(parents=True)
+    expected = onedrive / process_cplan.ONEDRIVE_OUTPUT_DIR / build.BUILDER_DIRNAME
     assert build.resolve_builder_output_dir() == expected
     assert expected.exists()
 
     # No OneDrive at all: the local fallback, and still nothing conjured.
-    monkeypatch.setattr(build, "find_onedrive_root", lambda: None)
-    assert build.resolve_builder_output_dir() == build.BUILDER_LOCAL_OUTPUT_DIR
+    monkeypatch.setattr(process_cplan, "find_onedrive_root", lambda: None)
+    assert build.resolve_builder_output_dir() == local / build.BUILDER_DIRNAME
 
 
-def test_the_two_deliveries_do_not_share_a_folder():
-    """One is an input's neighbour, the other is a set of files to upload.
+def test_the_deliveries_do_not_share_a_folder_with_each_other_or_the_input():
+    """Each delivery has its own folder, and none of them is `Input`.
 
-    Sharing a folder would put an answer key beside the export the pipeline
-    reads, and would make `Nothing in the pipeline deletes from there` a
-    promise about two different things at once.
+    Sharing one with the exports would put an answer key beside the files the
+    pipeline reads; sharing one with each other would make the skill archives
+    look like something to paste.
     """
-    assert build.ONEDRIVE_OUTPUT_DIR != build.ONEDRIVE_INPUT_DIR
-    assert build.BUILDER_LOCAL_OUTPUT_DIR != build.LOCAL_OUTPUT_DIR
+    from pipeline.scripts import report_coming_up
+
+    assert process_cplan.ONEDRIVE_OUTPUT_DIR != process_cplan.ONEDRIVE_INPUT_DIR
+    names = {build.BUILDER_DIRNAME, build.SKILLS_DIRNAME, report_coming_up.PAGE_DIRNAME}
+    assert len(names) == 3
 
 
 def test_the_instructions_fit_the_field_with_room_to_spare():
@@ -661,9 +698,9 @@ def test_the_upload_folder_holds_exactly_what_is_uploaded(tmp_path):
                               agent_builder.BUNDLE_FILE_NAME))
     assert agent_pack.CHECKLIST_NAME not in names, (
         "an agent that can read the answer key passes without computing anything")
-    assert agent_pack.README_NAME not in names, (
-        "the README explains the pack to a person; the reading guide does it "
-        "for the agent")
+    assert agent_builder.README_NAME not in names, (
+        "the README explains the delivery to a person; the reading guide does "
+        "it for the agent")
 
 
 def test_the_upload_folder_fits_the_knowledge_source_limit(tmp_path):
@@ -718,39 +755,33 @@ def test_the_delivery_is_rewritten_in_place(tmp_path):
     """A second run replaces it rather than accumulating vintages.
 
     A knowledge folder holding two runs answers from both without saying so.
-    The re-run passes no scope, which is also how it proves that refreshing
-    the upload set needs nothing but the pack it is built from.
     """
-    pack_dir, upload_dir, out_dir = _builder(tmp_path)
+    _, upload_dir, out_dir = _builder(tmp_path)
     first = sorted(p.name for p in upload_dir.iterdir())
-    again = agent_builder.write_builder_pack(pack_dir, out_dir)
+    config = ReportConfig(date_from=date(2025, 1, 1), date_to=date(2025, 12, 31))
+    scope = load_fixture_scope(tmp_path / "csv", config)
+    again = _deliver(scope, config, out_dir)
     assert sorted(p.name for p in again.iterdir()) == first
 
 
-def test_one_run_writes_both_deliveries(tmp_path, monkeypatch, capsys):
+def test_one_run_writes_the_knowledge_and_the_paste_in_files(tmp_path, monkeypatch, capsys):
     """Two commands would allow building one and forgetting the other.
 
-    A pack refreshed on one path and not the other hands the two agents two
-    vintages of the same figure, which is the failure this repository is built
-    to prevent -- and it is invisible, because both folders look freshly built.
+    Instructions pasted from one run beside knowledge from another can name a
+    file the agent does not hold -- invisible, because both look freshly built.
     """
-    def _scope(args, config, **kwargs):
-        return load_fixture_scope(tmp_path / "csv", config), config
+    out = _isolated_run(tmp_path, monkeypatch)
 
-    monkeypatch.setattr(build, "find_onedrive_root", lambda: None)
-    monkeypatch.setattr(build, "BUILDER_LOCAL_OUTPUT_DIR", tmp_path / "builder")
-    monkeypatch.setattr(build, "resolve_scope", _scope)
+    assert build.main(["--out-dir", str(out), "--year", "2025"]) == 0
 
-    assert build.main(["--out", str(tmp_path / "pack"), "--year", "2025"]) == 0
-
-    builder_dir = tmp_path / "builder"
+    builder_dir = out / build.BUILDER_DIRNAME
     assert (builder_dir / agent_builder.UPLOAD_DIRNAME
             / agent_builder.READING_GUIDE_NAME).exists()
     assert (builder_dir / agent_builder.INSTRUCTIONS_NAME).exists()
 
-    out = capsys.readouterr().out
-    assert agent_builder.UPLOAD_DIRNAME in out, "the run never says what to upload"
-    assert "not uploaded" in out.lower(), "the run never names the answer key"
+    printed = capsys.readouterr().out
+    assert agent_builder.UPLOAD_DIRNAME in printed, "the run never says where the knowledge went"
+    assert "not uploaded" in printed.lower(), "the run never names the answer key"
 
 
 def test_the_prompt_carries_both_leadership_states(tmp_path):
@@ -773,8 +804,8 @@ def test_the_prompt_carries_both_leadership_states(tmp_path):
 def test_the_uploaded_glossary_follows_the_run_not_the_prompt(tmp_path):
     """The prompt describes both states; the knowledge files describe THIS one.
 
-    They are copied from the pack rather than regenerated, so this is really a
-    test that the copy is the conditional file and not a second, static one --
+    They are carried from the pack rather than regenerated, so this is really
+    a test that the carried file is the conditional one and not a static one --
     the failure would be an upload folder whose glossary contradicts the
     breakdown file sitting next to it.
     """
@@ -792,9 +823,7 @@ def test_the_uploaded_glossary_follows_the_run_not_the_prompt(tmp_path):
     members = Membership(entries=(Entry(email="", name=normalise_name("Example, Ada")),))
     scope = load_fixture_scope(tmp_path / "csv", config, membership=members)
 
-    pack_dir = agent_pack.write_pack(scope, config, tmp_path / "pack-out")
-    upload = agent_builder.write_builder_pack(pack_dir, tmp_path / "builder-out",
-                                              scope, config)
+    upload = _deliver(scope, config, tmp_path / "builder-out")
     glossary = (upload / agent_pack.GLOSSARY_NAME).read_text(encoding="utf-8")
     assert agent_pack.GEB_RULE_SPLIT in glossary
     assert agent_pack.GEB_RULE_COMBINED not in glossary
@@ -848,89 +877,141 @@ def test_the_reading_guide_says_which_of_the_two_pack_counts_to_quote():
     assert "activities_in_scope" in text
 
 
-def test_the_mirror_puts_this_runs_upload_set_in_the_agents_own_folder(tmp_path):
-    """The step that used to be a manual copy, and could be forgotten.
+def _knowledge(tmp_path, with_packs=False):
+    config = ReportConfig(date_from=date(2025, 1, 1), date_to=date(2025, 12, 31))
+    scope = load_fixture_scope(tmp_path / "csv", config, with_packs=with_packs)
+    return agent_builder.knowledge_files(agent_pack.pack_files(scope, config))
 
-    A pack rebuilt and not copied leaves the agent answering from the previous
-    run while both folders look freshly built -- the failure this module is
-    written around, arriving through the one gap the run did not close.
+
+def test_the_knowledge_lands_in_the_agents_own_folder(tmp_path):
+    """The step that used to be a manual copy, and then a copy of a copy.
+
+    Written straight into the folder the agent reads, there is no second
+    folder to fall behind it.
     """
-    _, upload_dir, _ = _builder_with_packs(tmp_path)
+    knowledge = _knowledge(tmp_path, with_packs=True)
     target = tmp_path / "agent"
     target.mkdir()
 
-    copied, removed = agent_builder.mirror_upload(upload_dir, target)
+    written, removed = agent_builder.write_knowledge(knowledge, target)
 
-    assert copied == sorted(p.name for p in upload_dir.iterdir())
+    assert written == sorted(knowledge)
     assert removed == []
-    assert sorted(p.name for p in target.iterdir()) == copied
-    for name in copied:
-        assert (target / name).read_bytes() == (upload_dir / name).read_bytes()
+    assert sorted(p.name for p in target.iterdir()) == written
+    assert not [p for p in target.iterdir() if p.name.endswith(".tmp")], (
+        "a temporary file was left behind")
 
 
-def test_the_mirror_removes_a_file_this_runs_numbering_replaced(tmp_path):
+def test_a_file_this_runs_numbering_replaced_is_removed(tmp_path):
     """The boards moved from 09-11 to 10-12 when the chart rules became a
-    knowledge file. Copying alone would leave both numberings in the folder,
+    knowledge file. Writing alone would leave both numberings in the folder,
     both retrievable and both looking current.
     """
-    _, upload_dir, _ = _builder(tmp_path)
+    knowledge = _knowledge(tmp_path)
     target = tmp_path / "agent"
     target.mkdir()
     stale = target / "09-board-leadership-attention.txt"
     stale.write_text("last month's board", encoding="utf-8")
+    half = target / ".09-reading-guide.txt.tmp"
+    half.write_text("a run that died mid-write", encoding="utf-8")
 
-    copied, removed = agent_builder.mirror_upload(upload_dir, target)
+    written, removed = agent_builder.write_knowledge(knowledge, target)
 
-    assert removed == [stale.name]
-    assert not stale.exists()
-    assert sorted(p.name for p in target.iterdir()) == copied
+    assert removed == sorted([stale.name, half.name])
+    assert not stale.exists() and not half.exists()
+    assert sorted(p.name for p in target.iterdir()) == written
 
 
-def test_the_mirror_leaves_alone_what_it_did_not_write(tmp_path):
+def test_the_knowledge_folder_keeps_what_the_run_did_not_write(tmp_path):
     """The folder belongs to whoever set the agent up, not to this run. A
-    mirror that tidies is a mirror that deletes someone's notes.
+    writer that tidies is a writer that deletes someone's notes.
     """
-    _, upload_dir, _ = _builder(tmp_path)
+    knowledge = _knowledge(tmp_path)
     target = tmp_path / "agent"
     target.mkdir()
     kept = target / "notes.txt"
     kept.write_text("why this agent exists", encoding="utf-8")
 
-    _, removed = agent_builder.mirror_upload(upload_dir, target)
+    _, removed = agent_builder.write_knowledge(knowledge, target)
 
     assert removed == []
     assert kept.read_text(encoding="utf-8") == "why this agent exists"
 
 
-def test_the_mirror_carries_no_answer_key_and_no_instructions(tmp_path):
-    """Everything in that folder is knowledge, exactly as in `upload/`. An
-    agent that can read the answers passes without computing anything, and one
-    grounded on its own instructions quotes them back as findings.
+def test_the_knowledge_carries_no_answer_key_and_no_instructions(tmp_path, monkeypatch):
+    """Everything in the agent's folder is knowledge. An agent that can read
+    the answers passes without computing anything, and one grounded on its own
+    instructions quotes them back as findings.
     """
-    _, upload_dir, out_dir = _builder(tmp_path)
-    target = tmp_path / "agent"
-    target.mkdir()
+    home = tmp_path / "home"
+    target = home / "Library - Documents" / build.AGENT_DIR_TAIL
+    target.mkdir(parents=True)
+    out = _isolated_run(tmp_path, monkeypatch, home=home)
 
-    copied, _ = agent_builder.mirror_upload(upload_dir, target)
+    assert build.main(["--out-dir", str(out), "--year", "2025"]) == 0
 
+    builder_dir = out / build.BUILDER_DIRNAME
     for name in (agent_pack.CHECKLIST_NAME, agent_builder.INSTRUCTIONS_NAME,
                  agent_builder.README_NAME, agent_builder.STARTER_PROMPTS_NAME):
-        assert (out_dir / name).exists(), "the delivery no longer writes " + name
-        assert name not in copied
+        assert (builder_dir / name).exists(), "the delivery no longer writes " + name
         assert not (target / name).exists()
 
 
-def test_the_mirror_never_creates_the_folder_it_writes_into(tmp_path):
+def test_the_knowledge_folder_is_never_created(tmp_path):
     """A folder conjured inside a sync that is not really set up takes the
-    upload set nowhere and looks like it worked -- the same rule the output
+    knowledge nowhere and looks like it worked -- the same rule the output
     resolvers follow, for the same reason.
     """
-    _, upload_dir, _ = _builder(tmp_path)
+    knowledge = _knowledge(tmp_path)
     missing = tmp_path / "not-synced" / "agent"
 
     with pytest.raises(FileNotFoundError):
-        agent_builder.mirror_upload(upload_dir, missing)
+        agent_builder.write_knowledge(knowledge, missing)
     assert not missing.exists()
+
+
+def test_the_summary_is_written_after_the_files_it_vouches_for(tmp_path, monkeypatch):
+    """`check_board_fill` reads a present summary as proof that the files it
+    diagnoses were written before it. Write the summary first and a run that
+    died partway would look exactly like a finished one.
+    """
+    import os
+
+    knowledge = _knowledge(tmp_path)
+    target = tmp_path / "agent"
+    target.mkdir()
+    order = []
+    real_replace = os.replace
+    monkeypatch.setattr(agent_pack.os, "replace",
+                        lambda src, dst: (order.append(os.path.basename(dst)),
+                                          real_replace(src, dst)))
+
+    agent_builder.write_knowledge(knowledge, target)
+
+    assert order[-1] == agent_pack.SUMMARY_NAME
+    for name in (agent_pack.BREAKDOWN_NAME, agent_pack.PERIODS_CSV_NAME):
+        assert order.index(name) < order.index(agent_pack.SUMMARY_NAME)
+
+
+def test_a_failed_build_leaves_the_agents_folder_untouched(tmp_path, monkeypatch):
+    """Everything is built before anything is written, so a run that fails
+    leaves yesterday's complete set rather than half of today's.
+    """
+    home = tmp_path / "home"
+    target = home / "Library - Documents" / build.AGENT_DIR_TAIL
+    target.mkdir(parents=True)
+    out = _isolated_run(tmp_path, monkeypatch, home=home)
+    (target / agent_pack.SUMMARY_NAME).write_text("yesterday", encoding="utf-8")
+
+    def _broken(*args, **kwargs):
+        raise RuntimeError("board bundle could not be assembled")
+
+    monkeypatch.setattr(agent_builder.board_bundle, "build", _broken)
+    with pytest.raises(RuntimeError):
+        build.main(["--out-dir", str(out), "--year", "2025"])
+
+    assert sorted(p.name for p in target.iterdir()) == [agent_pack.SUMMARY_NAME]
+    assert (target / agent_pack.SUMMARY_NAME).read_text(encoding="utf-8") == "yesterday"
 
 
 def test_the_agent_folder_is_found_by_shape_and_never_inside_the_checkout(tmp_path, monkeypatch):
@@ -983,64 +1064,116 @@ def test_a_named_folder_that_is_not_there_is_an_error_rather_than_a_fallback(tmp
         == home / "Library - Documents" / build.AGENT_DIR_TAIL
 
 
-def test_the_run_mirrors_without_being_asked_and_says_where(tmp_path, monkeypatch, capsys):
-    """The whole point: one command, and the folder the agent reads is current.
+def test_the_run_writes_the_agents_folder_without_being_asked_and_says_where(tmp_path, monkeypatch, capsys):
+    """The whole point: one command, one copy, and the folder the agent reads
+    is current. No hand-upload folder is written beside it.
     """
-    def _scope(args, config, **kwargs):
-        return load_fixture_scope(tmp_path / "csv", config), config
-
     home = tmp_path / "home"
     target = home / "Library - Documents" / build.AGENT_DIR_TAIL
     target.mkdir(parents=True)
-    monkeypatch.setattr(build.Path, "home", staticmethod(lambda: home))
-    monkeypatch.delenv(build.AGENT_DIR_ENV, raising=False)
-    monkeypatch.setattr(build, "find_onedrive_root", lambda: None)
-    monkeypatch.setattr(build, "BUILDER_LOCAL_OUTPUT_DIR", tmp_path / "builder")
-    monkeypatch.setattr(build, "resolve_scope", _scope)
+    out = _isolated_run(tmp_path, monkeypatch, home=home)
 
-    assert build.main(["--out", str(tmp_path / "pack"), "--year", "2025"]) == 0
+    assert build.main(["--out-dir", str(out), "--year", "2025"]) == 0
 
-    upload_dir = tmp_path / "builder" / agent_builder.UPLOAD_DIRNAME
-    assert sorted(p.name for p in target.iterdir()) == sorted(p.name for p in upload_dir.iterdir())
+    names = sorted(p.name for p in target.iterdir())
+    assert agent_builder.READING_GUIDE_NAME in names
+    assert agent_builder.BUNDLE_FILE_NAME in names
+    assert not (out / build.BUILDER_DIRNAME / agent_builder.UPLOAD_DIRNAME).exists(), (
+        "a second copy of the knowledge was written beside the agent's folder")
     assert str(target) in capsys.readouterr().out
 
 
-def test_a_mirror_that_was_asked_for_and_did_not_happen_fails_the_run(tmp_path, monkeypatch):
-    """Zero would report it as a clean run, which is how a stale folder gets
-    uploaded from. Its own code, because the pack itself was written.
+def test_an_older_upload_folder_is_named_rather_than_left_to_be_uploaded(tmp_path, monkeypatch, capsys):
+    """A machine that used the hand-upload folder before it had an agent folder
+    still holds that folder, now never refreshed. The run says so."""
+    home = tmp_path / "home"
+    (home / "Library - Documents" / build.AGENT_DIR_TAIL).mkdir(parents=True)
+    out = _isolated_run(tmp_path, monkeypatch, home=home)
+    old = out / build.BUILDER_DIRNAME / agent_builder.UPLOAD_DIRNAME
+    old.mkdir(parents=True)
+    (old / agent_pack.SUMMARY_NAME).write_text("last month", encoding="utf-8")
+
+    assert build.main(["--out-dir", str(out), "--year", "2025"]) == 0
+
+    printed = capsys.readouterr().out
+    assert "older set" in printed and "delete it" in printed
+    assert (old / agent_pack.SUMMARY_NAME).exists(), "the run deleted a folder it no longer owns"
+
+
+def test_a_named_agent_folder_that_is_missing_fails_the_run_and_writes_no_copy(tmp_path, monkeypatch):
+    """Zero would report it as a clean run. Its own code, because the pack
+    itself was built and the paste-in files were written -- and no hand-upload
+    copy, because the operator meant a particular folder.
     """
-    def _scope(args, config, **kwargs):
-        return load_fixture_scope(tmp_path / "csv", config), config
+    out = _isolated_run(tmp_path, monkeypatch)
 
-    monkeypatch.setattr(build.Path, "home", staticmethod(lambda: tmp_path / "home"))
-    monkeypatch.setattr(build, "find_onedrive_root", lambda: None)
-    monkeypatch.setattr(build, "BUILDER_LOCAL_OUTPUT_DIR", tmp_path / "builder")
-    monkeypatch.setattr(build, "resolve_scope", _scope)
-
-    code = build.main(["--out", str(tmp_path / "pack"), "--year", "2025",
+    code = build.main(["--out-dir", str(out), "--year", "2025",
                        "--agent-dir", str(tmp_path / "typo")])
 
     assert code == build.MIRROR_MISSING_EXIT
     assert code not in (0, 1, 2), "shares a code with a failed run or a mistyped flag"
-    assert (tmp_path / "builder" / agent_builder.INSTRUCTIONS_NAME).exists(), (
-        "the pack itself has to survive a mirror that could not happen")
+    builder_dir = out / build.BUILDER_DIRNAME
+    assert (builder_dir / agent_builder.INSTRUCTIONS_NAME).exists(), (
+        "the paste-in files have to survive a knowledge folder that is missing")
+    assert not (builder_dir / agent_builder.UPLOAD_DIRNAME).exists()
+
+
+def test_two_agent_folders_fail_the_run_and_write_neither(tmp_path, monkeypatch):
+    """Guessing would feed an agent nobody meant to feed."""
+    home = tmp_path / "home"
+    for site in ("Site A - Documents", "Site B - Documents"):
+        (home / site / build.AGENT_DIR_TAIL).mkdir(parents=True)
+    out = _isolated_run(tmp_path, monkeypatch, home=home)
+
+    assert build.main(["--out-dir", str(out), "--year", "2025"]) == build.MIRROR_MISSING_EXIT
+    for site in ("Site A - Documents", "Site B - Documents"):
+        assert not list((home / site / build.AGENT_DIR_TAIL).iterdir())
+
+
+def test_a_named_output_folder_that_is_missing_stops_the_run_before_it_reads(tmp_path, monkeypatch, capsys):
+    """A mistyped `--out-dir` would otherwise conjure a folder nobody looks in."""
+    _isolated_run(tmp_path, monkeypatch)
+
+    assert build.main(["--out-dir", str(tmp_path / "typo"), "--year", "2025"]) == 1
+    assert not (tmp_path / "typo").exists()
+    assert "does not exist" in capsys.readouterr().out
+
+
+def test_the_skill_delivery_is_written_only_when_asked(tmp_path, monkeypatch):
+    """No surface uses skills today; three archives rebuilt daily and uploaded
+    nowhere are three more copies of the figures."""
+    out = _isolated_run(tmp_path, monkeypatch)
+
+    assert build.main(["--out-dir", str(out), "--year", "2025"]) == 0
+    assert not (out / build.SKILLS_DIRNAME).exists()
+
+    assert build.main(["--out-dir", str(out), "--year", "2025", "--skills"]) == 0
+    skills = sorted(p.name for p in (out / build.SKILLS_DIRNAME).iterdir())
+    assert skills == sorted([agent_pack.SKILL_ZIP_NAME, agent_pack.BRAND_SKILL_ZIP_NAME,
+                             agent_pack.DASHBOARD_SKILL_ZIP_NAME, agent_pack.INSTRUCTIONS_NAME,
+                             agent_pack.EVALUATION_NAME, agent_pack.CHECKLIST_NAME])
+
+
+def test_the_output_folder_can_be_set_by_the_environment(tmp_path, monkeypatch):
+    """One setting for a whole job: what a scheduler sets."""
+    out = _isolated_run(tmp_path, monkeypatch)
+    monkeypatch.setenv(process_cplan.OUTPUT_ROOT_ENV, str(out))
+
+    assert build.main(["--year", "2025"]) == 0
+    assert (out / build.BUILDER_DIRNAME / agent_builder.INSTRUCTIONS_NAME).exists()
 
 
 def test_a_run_with_no_agent_folder_anywhere_is_still_a_clean_run(tmp_path, monkeypatch, capsys):
-    """Nobody asked for a mirror on that machine. The run says how to ask.
+    """Nobody asked for an agent folder on that machine. The knowledge goes to
+    the hand-upload folder, and the run says how to ask for the other.
     """
-    def _scope(args, config, **kwargs):
-        return load_fixture_scope(tmp_path / "csv", config), config
+    out = _isolated_run(tmp_path, monkeypatch)
 
-    monkeypatch.setattr(build.Path, "home", staticmethod(lambda: tmp_path / "home"))
-    monkeypatch.delenv(build.AGENT_DIR_ENV, raising=False)
-    monkeypatch.setattr(build, "find_onedrive_root", lambda: None)
-    monkeypatch.setattr(build, "BUILDER_LOCAL_OUTPUT_DIR", tmp_path / "builder")
-    monkeypatch.setattr(build, "resolve_scope", _scope)
-
-    assert build.main(["--out", str(tmp_path / "pack"), "--year", "2025"]) == 0
-    out = capsys.readouterr().out
-    assert build.AGENT_DIR_ENV in out and "--agent-dir" in out
+    assert build.main(["--out-dir", str(out), "--year", "2025"]) == 0
+    printed = capsys.readouterr().out
+    assert build.AGENT_DIR_ENV in printed and "--agent-dir" in printed
+    assert (out / build.BUILDER_DIRNAME / agent_builder.UPLOAD_DIRNAME
+            / agent_pack.SUMMARY_NAME).exists()
 
 
 def _builder_with_a_live_data_date(tmp_path):
@@ -1052,10 +1185,7 @@ def _builder_with_a_live_data_date(tmp_path):
     """
     config = ReportConfig(date_from=date(2025, 1, 1), date_to=date(2025, 12, 31))
     scope = load_fixture_scope(tmp_path / "csv", config)
-    pack_dir = agent_pack.write_pack(scope, config, tmp_path / "pack-out",
-                                     generated=date(2025, 4, 2))
-    out_dir = tmp_path / "builder-out"
-    return agent_builder.write_builder_pack(pack_dir, out_dir, scope, config)
+    return _deliver(scope, config, tmp_path / "builder-out", generated=date(2025, 4, 2))
 
 
 def test_the_second_delivery_carries_the_week_roster_too(tmp_path):
@@ -1110,19 +1240,18 @@ def test_the_contract_names_the_drawing_file_the_delivery_writes():
 # Week Ahead: data, contract and tool
 # ---------------------------------------------------------------------------
 def _builder_with_week_ahead(tmp_path, with_packs=True):
-    """`_builder`, on a run that also wrote the Week Ahead CSV into the pack."""
+    """`_builder`, on a run that also built the Week Ahead CSV."""
     import json
     from pathlib import Path
     from pipeline.report import week_ahead_data
     config = ReportConfig(date_from=date(2025, 1, 1), date_to=date(2025, 12, 31))
     scope = load_fixture_scope(tmp_path / "csv", config, with_packs=with_packs)
-    pack_dir = agent_pack.write_pack(scope, config, tmp_path / "pack-out")
     sample = json.loads((Path(__file__).resolve().parents[1] / "pipeline" / "dashboard"
                          / "coming-up.sample.json").read_text(encoding="utf-8"))
-    week_ahead_data.write_csv(sample, pack_dir / agent_pack.WEEK_AHEAD_CSV_NAME)
+    text, _ = week_ahead_data.csv_text(sample)
     out_dir = tmp_path / "builder-out"
-    upload_dir = agent_builder.write_builder_pack(pack_dir, out_dir, scope, config)
-    return pack_dir, upload_dir, out_dir
+    upload_dir = _deliver(scope, config, out_dir, week_ahead=text)
+    return None, upload_dir, out_dir
 
 
 def test_the_upload_holds_the_week_ahead_files(tmp_path):
@@ -1197,15 +1326,10 @@ def test_the_contract_says_what_the_tool_is_for_and_not_for():
 
 
 def _week_ahead_run(tmp_path, monkeypatch, data):
-    def _scope(args, config, **kwargs):
-        return load_fixture_scope(tmp_path / "csv", config), config
-
-    monkeypatch.setattr(build, "find_onedrive_root", lambda: None)
-    monkeypatch.setattr(build, "BUILDER_LOCAL_OUTPUT_DIR", tmp_path / "builder")
-    monkeypatch.setattr(build, "resolve_scope", _scope)
+    out = _isolated_run(tmp_path, monkeypatch)
     monkeypatch.setattr(build.report_coming_up, "page_data", lambda **kwargs: data)
-    assert build.main(["--out", str(tmp_path / "pack"), "--year", "2025"]) == 0
-    return tmp_path / "builder" / agent_builder.UPLOAD_DIRNAME
+    assert build.main(["--out-dir", str(out), "--year", "2025"]) == 0
+    return out / build.BUILDER_DIRNAME / agent_builder.UPLOAD_DIRNAME
 
 
 def test_the_run_ships_the_week_ahead_data(tmp_path, monkeypatch, capsys):
@@ -1225,8 +1349,8 @@ def test_a_run_without_week_ahead_data_still_succeeds(tmp_path, monkeypatch, cap
 
 
 def test_a_failed_week_ahead_step_does_not_ship_yesterdays_data(tmp_path, monkeypatch, capsys):
-    # The pack folder persists between runs: a step that fails must leave no
-    # Week Ahead file behind, or the agent answers "next week" from old rows.
+    # The knowledge folder persists between runs: a step that fails must leave
+    # no Week Ahead file behind, or the agent answers "next week" from old rows.
     import json
     from pathlib import Path
     sample = json.loads((Path(__file__).resolve().parents[1] / "pipeline" / "dashboard"
@@ -1235,12 +1359,11 @@ def test_a_failed_week_ahead_step_does_not_ship_yesterdays_data(tmp_path, monkey
     assert (upload / agent_pack.WEEK_AHEAD_CSV_NAME).exists()
     upload = _week_ahead_run(tmp_path, monkeypatch, None)
     assert not (upload / agent_pack.WEEK_AHEAD_CSV_NAME).exists()
-    assert not (tmp_path / "pack" / agent_pack.PACK_DIRNAME / agent_pack.WEEK_AHEAD_CSV_NAME).exists()
 
 
 def test_the_operator_is_told_to_clear_the_old_knowledge_first():
     text = agent_builder.README_TEXT
-    assert "Remove every numbered file" in text
+    assert "remove every numbered file" in text
     assert "20" in text or "twenty" in text
 
 

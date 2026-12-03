@@ -22,6 +22,10 @@ pipeline/output/agent-pack/
 # The same figures again, and the same answer key: this is where the Agent
 # Builder delivery lands on a machine with no OneDrive.
 pipeline/output/agent-builder/
+# The skill delivery (--skills) and the coming-up page, on a machine with no
+# OneDrive: production figures, and in the skills folder the answer key.
+pipeline/output/skills/
+pipeline/output/coming-up/
 
 # Pipeline docs (internal only)
 pipeline/docs/

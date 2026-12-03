@@ -6,10 +6,10 @@ sandbox, and whether it routes a question to the right file. Run these by hand
 in the live agent, once, after the first upload of this delivery, and again
 whenever the prompt changes.
 
-## 1. Do mirrored files reach the sandbox?
+## 1. Do the files in the agent's folder reach the sandbox?
 
 The sandbox probe measured knowledge files that were uploaded by hand. The
-daily refresh only mirrors them into the agent's folder. Paste step 2 of
+daily refresh only writes them into the agent's folder. Paste step 2 of
 [`agent-builder-sandbox-probe.md`](agent-builder-sandbox-probe.md) into the
 agent the morning after a refresh, and compare:
 
@@ -18,7 +18,7 @@ agent the morning after a refresh, and compare:
 - the first row of `10-week-ahead.csv` carries this morning's `generated`
   date. Ask the agent to print it with `open()`, not from memory.
 
-If the files are there but dated yesterday or older, the mirror does not reach
+If the files are there but dated yesterday or older, the folder does not reach
 the sandbox by itself. Uploading the folder by hand stays part of the routine.
 
 Also check the listing for files under the old numbers (`10-reading-guide.txt`,

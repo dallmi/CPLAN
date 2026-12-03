@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-11-30.2"
+$manifestVersion = "2026-12-03"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-11-30.2"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-11-30.2"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-03"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -188,7 +188,7 @@ $manifest = @(
     # older agentpack.ps1 would run against a report_calendar.py that has it.
     @{ Path = "pipeline\scripts\report_calendar.py"; Marker = "def resolve_scope";           Why = "the scope resolution the pack shares with the workbook - without it build_agent_pack.py fails to import" },
     @{ Path = "pipeline\scripts\report_calendar.py"; Marker = "differ, visibly";            Why = "the shared resolution is documented as period-only now that the pack widens the config it passes in - an older copy claims both hold the same figures, which is the one thing they no longer do" },
-    @{ Path = "pipeline\report\agent_pack.py"; Marker = "def write_pack";                    Why = "the agent pack itself: values instead of formulas, long instead of wide, the layout rules written out as sentences" },
+    @{ Path = "pipeline\report\agent_pack.py"; Marker = "def pack_files"; Why = "the agent pack itself, built in memory: values instead of formulas, long instead of wide, the layout rules written out as sentences - an older copy writes a pack folder of copies beside the exports" },
     @{ Path = "pipeline\report\agent_pack.py"; Marker = "CHECKLIST_NAME";                    Why = "the answer key is written OUTSIDE the uploaded folder - inside it, an agent grounds on it and passes the test by reading the answers" },
     @{ Path = "pipeline\report\agent_pack.py"; Marker = "whenever the image carries a total"; Why = "a chart stating a total must say what it counts - an older copy lets an image carry the wider figure with nothing on it accounting for the gap to the workbook in the reader's hand, and an image cannot be asked which total it meant" },
     # Both halves of what a first real run taught, and a copy missing either
@@ -241,17 +241,17 @@ $manifest = @(
     @{ Path = "pipeline\report\dashboard_skill.py"; Marker = "A Source line is not the footnote"; Why = "a board's Source citation and the printed source footnote are both called Source with nothing telling them apart - an older copy lets an agent footnote a panel with a pack filename and column names, breaching the no-filename rule chart-standards states two skills away" },
     @{ Path = "pipeline\report\agent_pack.py"; Marker = "DASHBOARD_SKILL_ZIP_NAME";        Why = "the third skill archive is wired into write_pack beside the other two - an older copy imports fine but never writes the board catalogue" },
     @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "BRAND_SKILL_ZIP_NAME";      Why = "the run names the second skill archive and says it is uploaded once - an older copy writes it and the operator never learns it is there" },
-    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "third skill: the named boards"; Why = "the run also lists the third skill archive - an older copy writes it beside the pack and never tells the operator it exists" },
+    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "the named boards -- re-upload only when a board changes"; Why = "with --skills the run also lists the third skill archive - an older copy writes it and never tells the operator it exists" },
     @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "replace <ORGANISATION>";   Why = "the run says the instructions file needs one find-and-replace before it is pasted - an older copy calls it an addendum and the operator appends a full prompt to a full prompt" },
     @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "EVALUATION_NAME";          Why = "the run names the test set and says it is safe to import - an older copy writes it and leaves the operator guessing whether it may be uploaded" },
     @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "INSTRUCTIONS_NAME";        Why = "the run names all three artefacts and which one must not be uploaded - an older copy writes the instructions file but never tells the operator it is there" },
-    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "resolve_output_dir";         Why = "the pack is written into the OneDrive CPLAN folder so it can be uploaded from anywhere - an older copy leaves it inside the checkout, where it is unsynced and the operator uploads a stale one from the wrong machine" },
-    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "Nothing to upload";          Why = "the run no longer tells the operator to point a knowledge source at pack\ - an older copy does, which restores the second grounding path and with it two vintages of the same figure" },
+    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "resolve_output_root"; Why = "every delivery goes under one output folder - --out-dir, CPLAN_OUT_DIR, else OneDrive Output - and none into Input; an older copy writes the pack and the answer key beside the exports" },
+    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "paste these, never upload them"; Why = "the run says which folder is pasted from and that it is never uploaded - an older copy points the operator at a pack folder that restores a second grounding path" },
     @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "wider than the workbook";  Why = "the pack is built without the priority and objectives filters and the run says so - an older copy builds the workbook scope, and a question about deprioritised activities is answered with nothing" },
     # The second delivery, for Agent Builder. A copy without these entries has
     # no Agent Builder pack at all, and nothing above notices: every file it
     # does have is current, so the check passes in green.
-    @{ Path = "pipeline\report\agent_builder.py"; Marker = "def write_builder_pack";       Why = "the Agent Builder delivery - a NEW file; without it the run writes only the Studio pack and the test users have nothing to install" },
+    @{ Path = "pipeline\report\agent_builder.py"; Marker = "def write_paste_items"; Why = "the Agent Builder delivery: what is pasted or read, written beside the knowledge and never inside it - without it the run has no instructions, description or starter prompts to paste" },
     @{ Path = "pipeline\report\agent_builder.py"; Marker = "INSTRUCTIONS_LIMIT";           Why = "the 8,000-character limit is asserted rather than assumed - an older copy can hold a prompt the field silently truncates, and truncation takes the footer and the follow-ups first because they are last" },
     @{ Path = "pipeline\report\agent_builder.py"; Marker = "CHART_STANDARDS_NAME";         Why = "the chart geometry ships as a knowledge file because this surface has no skills - an older copy leaves the agent holding the palette with no guidance on which chart to draw" },
     @{ Path = "pipeline\report\agent_builder.py"; Marker = "BOARD_FILE_NAMES";             Why = "the three boards ship as their own knowledge files here, not one catalogue - an older copy has no board files at all, and Agent Builder has no skill package to fall back on" },
@@ -267,10 +267,10 @@ $manifest = @(
     # it likes in the read-out rather than only the ones the board cites.
     @{ Path = "pipeline\report\agent_builder.py"; Marker = "Neither line stands in for the other"; Why = "distinguishes each panel's own Footnote line, which prints, from the vintage footer that closes the board - an older copy reads as if only the vintage line is ever printed, so a caveat like `never measured reach` goes unstated" },
     @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "resolve_builder_output_dir"; Why = "the Agent Builder delivery lands in OneDrive Output beside the pack's Input - an older copy writes it into the checkout, unsynced, and the operator uploads a stale one from the wrong machine" },
-    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "write_builder_pack";        Why = "the run actually writes the second delivery, not merely resolve a folder for it - a copy with the resolver and not the call reports a path it never wrote to" },
+    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "write_paste_items"; Why = "the run actually writes the paste-in files, not merely resolves a folder for them - a copy with the resolver and not the call reports a path it never wrote to" },
     @{ Path = "pipeline\scripts\process_cplan.py"; Marker = "ONEDRIVE_OUTPUT_DIR";         Why = "the Output folder constant - without it build_agent_pack.py fails to import and NO pack is written at all, not merely the second one" },
     @{ Path = "agentpack.ps1";                 Marker = "cplan-skill.zip";                   Why = "the pack launcher, and the one place that says which of the artefacts must NOT be uploaded" },
-    @{ Path = "agentpack.ps1";                 Marker = "resolve_output_dir";               Why = "the launcher asks the builder where it wrote instead of carrying its own copy of the rule - an older copy opens pipeline\output\agent-pack while the run wrote to OneDrive, and the operator uploads whatever was there before" },
+    @{ Path = "agentpack.ps1"; Marker = "resolve_builder_output_dir"; Why = "the launcher asks the builder where it wrote instead of carrying its own copy of the rule - an older copy opens the Input folder the pack no longer writes to" },
     @{ Path = "agentpack.ps1";                 Marker = "NOT a";                            Why = "the header says the pack folder is not a knowledge source - an older copy tells the operator to upload it, which restores the second grounding path and with it two vintages of the same figure" },
     # The team signature. Added as second markers rather than replacing the
     # ones above, so each file keeps both claims. A brand is only a brand if it
@@ -572,7 +572,7 @@ $manifest = @(
     # lesson: the files readme_text tells a reader to prefer had to move with
     # the new file, and none of them did on the first pass. Same miss, same
     # file, one entity later.
-    @{ Path = "pipeline\report\agent_pack.py"; Marker = "including the ones with nothing planned against them"; Why = "the pack's own 00-README.txt lists 07-packs.csv, conditionally on the file being written - an older copy stops the table of contents at 05-activities.csv, so the one file that answers `which packs have nothing planned` is delivered and never mentioned to the reader" },
+    @{ Path = "pipeline\report\agent_pack.py"; Marker = "PACKS_HEADER, pack_rows(scope, report_config)"; Why = "07-packs.csv is built only where a pack list was synced - an older copy has no pack file, so `which packs have nothing planned` has no answer" },
 
     # pack_known was put on the frame by packs.mark and carried out of it by
     # nothing, while the reading guide told the agent to treat pack_known = No
@@ -594,12 +594,12 @@ $manifest = @(
     # pack file is there only sometimes.
     @{ Path = "pipeline\report\agent_builder.py"; Marker = "def reading_guide_text"; Why = "08-reading-guide.txt drops its Packs section where no pack export was synced - an older copy explains 07-packs.csv and the pack_known column to an agent whose upload folder holds neither" },
     @{ Path = "pipeline\report\agent_builder.py"; Marker = "Present only where a pack list was synced"; Why = "the pasted prompt describes both states of the pack file - an older copy asserts it unconditionally, and a prompt is pasted once and left while the pack is rebuilt underneath it" },
-    @{ Path = "pipeline\report\agent_builder.py"; Marker = "Only that one name is guarded"; Why = "the copy loop guards 07-packs.csv alone - an older copy guards all seven, so a required file that failed to write leaves an upload folder that is quietly one file short and is uploaded whole anyway" },
+    @{ Path = "pipeline\report\agent_builder.py"; Marker = "Only those names are guarded"; Why = "the knowledge set guards the optional files alone - an older copy guards all of them, so a required file lost upstream leaves a knowledge set that is quietly one file short" },
 
     # The upload set now lands in the agent's own folder in the same run. The
     # copy it replaces was done by hand, which is a step that can be skipped -
     # and a skipped copy is invisible, because the folder still looks full.
-    @{ Path = "pipeline\report\agent_builder.py"; Marker = "def mirror_upload"; Why = "the upload set is written into the agent's own synced folder by the run itself - an older copy leaves that copy to be done by hand, and a hand copy that is forgotten answers this month's questions from last month's pack" },
+    @{ Path = "pipeline\report\agent_builder.py"; Marker = "def write_knowledge"; Why = "the knowledge files are written straight into the agent's own folder, each whole or not at all, summary last - an older copy writes them twice, once to upload and once to the agent, and a copy that falls behind answers this month's questions from last month's pack" },
     @{ Path = "pipeline\report\agent_builder.py"; Marker = "MIRRORED_NAME"; Why = "the mirror removes the numbered files an earlier run left behind and touches nothing else - an older copy would leave a board under its old number beside the new one, both retrievable and both looking current" },
     @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "def resolve_agent_dir"; Why = "the run finds the agent folder by shape, reports an ambiguous match instead of guessing, and says how to name one - an older copy mirrors nowhere and gives the operator no line saying so" },
     @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "MIRROR_MISSING_EXIT"; Why = "a named agent folder that is not there ends the run with its own exit code - an older copy reports a run whose upload set went nowhere as clean" },
@@ -673,7 +673,7 @@ $manifest = @(
     @{ Path = "pipeline\report\agent_builder.py"; Marker = "never in a later tidying step"; Why = "a number tile drawn as an axes brings ticks and spines with it, straight across the caption - the single largest source of collisions measured, and an older copy does not mention it" },
     @{ Path = "pipeline\report\agent_pack.py";  Marker = "Measure what the library drew"; Why = "the self-check has to include the artists the library added - an older copy lets a run report a verified layout after checking only the text it wrote itself, which is what three of six test renders did" },
     @{ Path = "pipeline\report\agent_builder.py"; Marker = "panel a board declares"; Why = "the prose rule no longer forbids the read-out panel every board requires - an older copy contradicts its own board specs, and a run has to invent its way out of the conflict" },
-    @{ Path = "pipeline\report\agent_builder.py"; Marker = "Sweep what this run did not write"; Why = "the upload folder drops the previous numbering - an older copy leaves last run's reading guide and boards beside this run's, so twelve files upload as fourteen, two of them the same rules under a number the prompt no longer names" },
+    @{ Path = "pipeline\report\agent_builder.py"; Marker = "Superseded files are removed, and that half cannot be skipped"; Why = "the knowledge folder drops the previous numbering - an older copy leaves last run's reading guide and boards beside this run's, two of them the same rules under a number the prompt no longer names" },
 
     # One board stopped being drawn. Its markup is frozen and a tested renderer
     # produces the page byte for byte, so what the agent supplies for it is a
@@ -941,10 +941,26 @@ $manifest = @(
     @{ Path = "pipeline\report\agent_pack.py";   Marker = "WEEK_AHEAD_CSV_NAME";              Why = "names 10-week-ahead.csv - an old copy has no such name and agent_builder.py fails to import" },
     @{ Path = "pipeline\report\agent_builder.py"; Marker = "WEEK_AHEAD_CONTRACT_TEXT";        Why = "delivers 10-week-ahead.csv, 16-week-ahead.txt and 17-week-ahead-tool.txt and routes leadership questions to them - an old copy uploads the old numbering and a prompt that knows no Week Ahead" },
     @{ Path = "pipeline\report\board_bundle.py"; Marker = '"18-board-draw.txt"';             Why = "the board bundle stays last behind the Week Ahead files - an old copy names 15-board-draw.txt, which the delivery no longer writes" },
-    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "def write_week_ahead";        Why = "the run writes the Week Ahead data beside the pack - an old copy delivers the tool with no data behind it" },
+    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "def week_ahead_csv"; Why = "the run builds the Week Ahead data with the rest of the pack - an old copy delivers the tool with no data behind it" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "run_agent_pack_step";            Why = "the refresh rebuilds the agent pack as its fifth, never-fatal step - an old copy leaves the agent's next week as old as the last manual run" },
     @{ Path = "refresh.ps1";                     Marker = "NoAgentPack";                      Why = "refresh.cmd can skip the agent pack; an old copy rejects the switch" },
-    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "unlink(missing_ok=True)";    Why = "a failed Week Ahead step removes yesterday's 10-week-ahead.csv - an old copy ships it under today's pack" },
+    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "knowledge folder's sweep removes yesterday's file"; Why = "a failed Week Ahead step leaves no 10-week-ahead.csv in the agent's folder - an old copy ships yesterday's under today's summary" },
+    # One copy of the agent's knowledge, and one output folder for every
+    # delivery (2026-12-03). The pack is built in memory and written straight
+    # into the agent's own folder; Input holds the exports alone; --out-dir or
+    # CPLAN_OUT_DIR moves every delivery at once. Added as second markers, so
+    # each file keeps every claim already made about it.
+    @{ Path = "pipeline\scripts\process_cplan.py"; Marker = "def resolve_output_root"; Why = "the one rule for where deliveries go - an older copy has none and build_agent_pack.py and report_coming_up.py fail to import" },
+    @{ Path = "pipeline\scripts\report_calendar.py"; Marker = "out_option=True"; Why = "the pack shares the report's flags without its workbook --out - an older copy makes build_agent_pack.py crash on a conflicting --out" },
+    @{ Path = "pipeline\report\week_ahead_data.py"; Marker = "def csv_text"; Why = "the Week Ahead CSV as text, so the pack is built before anything is written - an older copy has none and build_agent_pack.py crashes" },
+    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "def knowledge_target"; Why = "the agent folder, else a hand-upload folder, else nothing with exit 3 - an older copy writes the knowledge twice" },
+    @{ Path = "pipeline\scripts\check_board_fill.py"; Marker = "resolve_output_root(create=False)"; Why = "the board check looks for the pack where the build now writes it - an older copy reads a pack folder nothing writes any more" },
+    @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "run_agent_pack_step(args.out_dir)"; Why = "refresh --out-dir moves the coming-up page and the agent-builder files - an older copy rejects the flag" },
+    @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "def resolve_page_dir(explicit=None)"; Why = "the page goes under the shared output folder, coming-up in its own subfolder - an older copy ignores --out-dir and CPLAN_OUT_DIR" },
+    @{ Path = "refresh.ps1"; Marker = "--out-dir"; Why = "refresh.cmd -OutDir moves every delivery - an older copy rejects the parameter" },
+    @{ Path = "comingup.ps1"; Marker = "--out-dir"; Why = "comingup.cmd -OutDir moves the page - an older copy rejects the parameter" },
+    @{ Path = "agentpack.ps1"; Marker = "--skills"; Why = "agentpack.cmd -Skills builds the skill delivery on request - an older copy rejects the switch and builds it on every run" },
+    @{ Path = ".gitignore"; Marker = "pipeline/output/skills/"; Why = "keeps the skill delivery and the coming-up page out of git on a machine without OneDrive - they carry production figures and the answer key" },
     @{ Path = "pipeline\report\agent_builder.py"; Marker = "Never map a role to a person";     Why = "the contract forbids turning a role into a person's name from outside knowledge, and README step 3 clears the old numbered files before uploading" },
     @{ Path = "pipeline\report\week_ahead_tool.py"; Marker = "Only supporting activities matched"; Why = "an event found only through a supporting activity says so, and no Excel offer is made for weeks the pack does not hold" },
     # The board level: the member list may mark people as BoD, and every

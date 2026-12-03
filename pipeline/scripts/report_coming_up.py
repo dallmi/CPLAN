@@ -6,9 +6,10 @@ same `resolve_scope`, so the three cannot disagree about which activities
 exist. No database and no server have to be up.
 
 Written to one file, `CPLAN_coming-up.html`, overwritten on every run: one
-link that is always current. It lands in the OneDrive CPLAN Output folder
-beside the agent-builder delivery when the CPLAN Input folder proves OneDrive
-is really syncing, and in `pipeline/output/reports/` otherwise.
+link that is always current. It lands in `<out>/coming-up/`, where `<out>` is
+`--out-dir`, else `CPLAN_OUT_DIR`, else the OneDrive CPLAN Output folder when
+the CPLAN Input folder proves OneDrive is really syncing, else
+`pipeline/output` (see `process_cplan.resolve_output_root`).
 
 The daily refresh calls `build()` as its fourth step and survives any failure
 in it. Run on its own, this script fails loudly instead -- there the page is
@@ -18,6 +19,7 @@ Usage:
     python -m pipeline.scripts.report_coming_up
     python -m pipeline.scripts.report_coming_up --today 2026-12-02
     python -m pipeline.scripts.report_coming_up --input-dir C:\\tmp\\csv --out page.html
+    python -m pipeline.scripts.report_coming_up --out-dir C:\\tmp\\deliveries
 """
 
 import argparse
@@ -34,11 +36,11 @@ if str(REPO_DIR) not in sys.path:
 from pipeline.report import coming_up, coming_up_render                # noqa: E402
 from pipeline.report.coming_up import build_data, coming_up_config, focus_window  # noqa: E402
 from pipeline.scripts.process_cplan import (                            # noqa: E402
-    ONEDRIVE_INPUT_DIR,
-    ONEDRIVE_OUTPUT_DIR,
+    OUTPUT_DIR,
+    OUTPUT_ROOT_ENV,
     find_input_dir,
-    find_onedrive_root,
     log,
+    resolve_output_root,
 )
 from pipeline.scripts.report_calendar import resolve_scope              # noqa: E402
 
@@ -48,7 +50,7 @@ OUTPUT_NAME = "CPLAN_coming-up.html"
 # activity export look current.
 ACTIVITY_EXPORTS = ("internal", "external", "internal_archive", "external_archive")
 PAGE_DIRNAME = "coming-up"
-LOCAL_OUTPUT_DIR = PIPELINE_DIR / "output" / "reports"
+LOCAL_OUTPUT_DIR = OUTPUT_DIR / PAGE_DIRNAME
 
 
 @dataclass
@@ -72,22 +74,12 @@ def export_date_of(files):
     return datetime.fromtimestamp(newest).date()
 
 
-def resolve_page_dir():
-    """OneDrive's CPLAN Output folder when the CPLAN Input folder exists.
-
-    The same rule `build_agent_pack.resolve_builder_output_dir` follows: Input
-    is the evidence that the CPLAN folder really syncs, so a sibling of it is
-    safe to create. Without it nothing is conjured and the local folder is used.
-    """
-    root = find_onedrive_root()
-    if root:
-        if (root / ONEDRIVE_INPUT_DIR).exists():
-            target = root / ONEDRIVE_OUTPUT_DIR / PAGE_DIRNAME
-            target.mkdir(parents=True, exist_ok=True)
-            return target
-        log(f"OneDrive root found ({root}) but {ONEDRIVE_INPUT_DIR} does not exist, "
-            f"so the page is written locally")
-    return LOCAL_OUTPUT_DIR
+def resolve_page_dir(explicit=None):
+    """`<out>/coming-up`, created; `<out>` as `process_cplan.resolve_output_root`
+    decides it, so the page and the agent delivery always share one root."""
+    target = resolve_output_root(explicit) / PAGE_DIRNAME
+    target.mkdir(parents=True, exist_ok=True)
+    return target
 
 
 def page_data(today=None, input_dir=None, geb_members=None):
@@ -118,14 +110,14 @@ def page_data(today=None, input_dir=None, geb_members=None):
     return data
 
 
-def build(today=None, input_dir=None, geb_members=None, out=None):
+def build(today=None, input_dir=None, geb_members=None, out=None, out_dir=None):
     """Write the page and say what it holds; None when the exports are unusable."""
     data = page_data(today=today, input_dir=input_dir, geb_members=geb_members)
     if data is None:
         return None
     horizon = focus_window(today or date.today())
     page = coming_up_render.render(coming_up_render.build_view(data))
-    path = Path(out) if out else resolve_page_dir() / OUTPUT_NAME
+    path = Path(out) if out else resolve_page_dir(out_dir) / OUTPUT_NAME
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(page, encoding="utf-8")
     # Leadership activities only: supporting activities are never counted.
@@ -166,15 +158,19 @@ def build_parser():
     parser.add_argument("--geb-members", type=Path, default=None,
                         help="member list (.xlsx or .csv) that splits GEB from GEB-1")
     parser.add_argument("--out", type=Path, default=None,
-                        help=f"where to write the page (default: OneDrive Output\\{PAGE_DIRNAME}\\"
-                             f"{OUTPUT_NAME})")
+                        help=f"the page's own path, overriding --out-dir (default: "
+                             f"<out>\\{PAGE_DIRNAME}\\{OUTPUT_NAME})")
+    parser.add_argument("--out-dir", type=Path, default=None,
+                        help=(f"folder the deliveries go under; the page lands in "
+                              f"{PAGE_DIRNAME}\\ inside it (default: {OUTPUT_ROOT_ENV}, else "
+                              "OneDrive's CPLAN Output, else pipeline/output). Must exist."))
     return parser
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
     result = build(today=args.today, input_dir=args.input_dir,
-                   geb_members=args.geb_members, out=args.out)
+                   geb_members=args.geb_members, out=args.out, out_dir=args.out_dir)
     return 0 if result else 1
 
 

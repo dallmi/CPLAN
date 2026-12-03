@@ -12,12 +12,20 @@ Usage (from the repo root, or just double-click refresh.cmd):
   .\refresh.ps1 -NoStudio    # refresh only, don't start the server
   .\refresh.ps1 -NoComingUp  # skip writing the coming-up page
   .\refresh.ps1 -NoAgentPack # skip rebuilding the agent pack
+  .\refresh.ps1 -OutDir X:\out  # coming-up page and agent-builder files under X:\out
+
+-OutDir (or the CPLAN_OUT_DIR environment variable) moves what the run
+delivers to people - the coming-up page, the agent-builder files - under one
+folder that must already exist, each in its own subfolder. A scheduler can
+point a whole run somewhere else with that one setting. The agent's own
+knowledge folder (CPLAN\agent) is not moved by it.
 #>
 param(
     [switch]$SyncOnly,
     [switch]$NoStudio,
     [switch]$NoComingUp,
-    [switch]$NoAgentPack
+    [switch]$NoAgentPack,
+    [string]$OutDir
 )
 
 $ErrorActionPreference = "Stop"
@@ -49,6 +57,10 @@ if (-not $python) {
 }
 Write-Host "Using Python: $python" -ForegroundColor DarkGray
 
+# Resolved against the folder the launcher was started from, before it moves to
+# the repository; Combine keeps an absolute path as it is.
+if ($OutDir) { $outDirPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine((Get-Location).Path, $OutDir)) }
+
 Push-Location $root
 $env:PYTHONPATH = "."
 try {
@@ -56,6 +68,7 @@ try {
     if ($SyncOnly) { $args += "--skip-pipeline" }
     if ($NoComingUp) { $args += "--skip-coming-up" }
     if ($NoAgentPack) { $args += "--skip-agent-pack" }
+    if ($OutDir) { $args += @("--out-dir", $outDirPath) }
 
     Write-Host "== CPLAN refresh: CSV -> parquet -> PostgreSQL ==" -ForegroundColor Cyan
     & $python @args

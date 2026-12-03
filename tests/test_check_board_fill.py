@@ -324,7 +324,7 @@ def test_a_completed_build_sends_the_reader_to_the_date_not_to_check_ps1(tmp_pat
     covers, so a reader who had run it green was told to do the thing they had
     done three times.
 
-    `write_pack` writes the summary after the breakdown and period files, so a
+    `write_knowledge` writes the summary after the breakdown and period files, so a
     pack holding the summary ran to the end and did not stop partway. That
     rules out a crash and leaves two, which the pack date decides between: an
     old date means no recent build wrote into this folder, today's means the
@@ -348,15 +348,17 @@ def test_a_completed_build_sends_the_reader_to_the_date_not_to_check_ps1(tmp_pat
 def test_the_summary_is_written_after_the_files_it_diagnoses():
     """The claim the verdict above rests on, pinned to the code that makes it.
 
-    Reorder `write_pack` so the summary lands first and the reasoning inverts
-    silently: a crashed build would then look exactly like an old pipeline,
-    and the tool would send somebody to refresh files that are current.
+    Reorder `pack_files` so the summary is built first and the reasoning
+    inverts silently: a crashed build would then look exactly like an old
+    pipeline, and the tool would send somebody to refresh files that are
+    current. `write_knowledge` holds the same order for the write itself, and
+    `test_agent_builder` pins that half.
     """
     import inspect
 
     from pipeline.report import agent_pack
 
-    source = inspect.getsource(agent_pack.write_pack)
+    source = inspect.getsource(agent_pack.pack_files)
     summary_at = source.index("SUMMARY_NAME")
     for name in ("BREAKDOWN_NAME", "PERIODS_CSV_NAME"):
         assert source.index(name) < summary_at, (

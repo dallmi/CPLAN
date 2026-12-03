@@ -152,21 +152,22 @@ On Windows, double-click `agentpack.cmd`. It takes the same period flags as
 `report.cmd`; running both with the same flags is what makes them two
 renderings of one report rather than two reports.
 
-The artefacts land in the OneDrive CPLAN folder — `Projekte/CPLAN/Input`, the
-same one the Power Automate export arrives in — so the pack can be uploaded
-from any machine that syncs it. Nothing in the pipeline deletes from there, and
-no file the pack writes matches an input glob, so the two sets sit side by side.
-Without that folder they land in `pipeline/output/agent-pack/` instead
-(gitignored — they carry production figures).
+The pack is built in memory and written only where it is read — there is no
+folder of copies in between, so there is no second vintage of a figure for
+anyone to upload by mistake. Every run writes one copy of each thing:
 
-| | |
+| Where | What |
 |---|---|
-| `pack/` | four `.txt` and four `.csv` — up to six `.csv` where a pack export was synced and the data date falls inside the plan: what the skill archive is built from, and the readable copy of what the agent holds. **Not uploaded** — see below |
-| `cplan-skill.zip` | the same content as a skill package, `SKILL.md` at the archive root |
-| `chart-standards-skill.zip` | the visual rules as a second skill. No data files, so it is rebuilt identically every run — upload it once and again only when the rules change |
-| `evaluation.csv` | the same questions as an importable test set. Safe to upload: an evaluation set is never grounded on |
-| `agent-instructions.md` | the whole agent prompt. Paste into Instructions after one find-and-replace of `<ORGANISATION>` |
-| `checklist.md` | questions with computed answers, half of them pre-computed in the pack and half not. **Not for uploading** — an agent that can read the answer key passes without computing anything |
+| the agent's own folder (`CPLAN/agent` in the synced library) | the knowledge files `01`–`18` — see [The same pack for Agent Builder](#the-same-pack-for-agent-builder) |
+| `<out>/agent-builder/` | what is pasted or read: `instructions.md`, `description.txt`, `starter-prompts.md`, `README.txt`, and `checklist.md` — questions with computed answers. **Never uploaded**: an agent that can read the answer key passes without computing anything |
+| `<out>/skills/` | only with `--skills` (`agentpack.cmd -Skills`), for a surface that takes skills: `cplan-skill.zip` (the data, `SKILL.md` at the root), `chart-standards-skill.zip` and `cplan-dashboards-skill.zip` (rules and boards, rebuilt identically every run), `agent-instructions.md` (the Studio prompt, one find-and-replace of `<ORGANISATION>`), `evaluation.csv` (safe to import: never grounded on) and `checklist.md` |
+
+`<out>` is `--out-dir` (`-OutDir` on the launchers), else the `CPLAN_OUT_DIR`
+environment variable, else OneDrive's `Projekte/CPLAN/Output` — created beside
+`Input` only when `Input` exists, which proves the folder really syncs — else
+`pipeline/output/` (gitignored: production figures). A named folder must exist;
+a mistyped one stops the run before it reads anything. `Input` holds the
+exports and nothing else.
 
 **The pack's scope is wider than the workbook's.** The report is a planning
 instrument and drops what nobody plans against — priority 4, and rows tagged
@@ -181,8 +182,9 @@ because it is visible from both ends: every row in `05-activities.csv` carries
 workbook exactly, and `01-summary.txt` states how many rows the difference
 covers. A silent divergence would be a wrong number that looks right.
 
-The data reaches the agent through the skill, not through a knowledge source.
-`pack/` was one until two probes showed it was never reached for: a needle
+On the skill surface the data reaches the agent through the skill, not
+through a knowledge source. A `pack/` folder was one until two probes showed it
+was never reached for: a needle
 question found its row by reading the file — and caught that the tracking ID in
 the question was missing a letter — and a counting question answered by
 examining all 1,385 rows, which is the one thing chunked retrieval cannot do.
@@ -328,13 +330,13 @@ attention* counts the combined field.
 Publishing through Copilot Studio needs registration and review. Agent Builder
 in Microsoft 365 Copilot needs neither — an agent built there is shared with
 named people, or exported as a ZIP for an administrator, the day it is
-finished. `agentpack.cmd` writes that delivery too, from the same run, into
-`Projekte/CPLAN/Output/agent-builder` (`pipeline/output/agent-builder/` without
-OneDrive). `README.txt` in that folder is the four steps in order.
+finished. `agentpack.cmd` writes that delivery: the knowledge files into the
+agent's own folder, and the files to paste into `<out>/agent-builder/`.
+`README.txt` in that folder is the four steps in order.
 
-Both deliveries come from one command deliberately. Two commands would let one
-be rebuilt and the other forgotten, and two packs built on two days are two
-vintages of one figure with nothing on either folder saying so.
+Both come from one command deliberately. A prompt pasted from one day beside
+knowledge from another can name a file the agent does not hold, with nothing
+on either folder saying so.
 
 The surface holds 8,000 characters of Instructions and **no skill packages at
 all**, so the two skills have nowhere to go: `11-reading-guide.txt` and
@@ -344,10 +346,9 @@ those two, the board files `13`–`15-*.txt`, the Week Ahead contract and tool
 (`18-board-draw.txt`, always last), and the data files — **fifteen** sources
 where no optional data file was written, **eighteen** with `07-packs.csv`,
 `09-week-roster.csv` and `10-week-ahead.csv`, against a limit of twenty. Every
-count is real: those three files are optional, and the folder is uploaded
-whole whichever were produced. Re-upload the whole folder after this change:
-the files moved up one number, and the run removes the old numbers from the
-upload folder and the mirror.
+count is real: those three files are optional, and the folder is grounded on
+whole whichever were produced. When the numbering moves, the run removes the
+old numbers from the folder it writes.
 
 **Week Ahead in the agent.** A question about what executives, GEB/GEB-1 or
 the board are doing in the coming four weeks is answered with the Week Ahead
@@ -360,17 +361,20 @@ writes the page's workbook for the same filter. The browser test holds that
 workbook to the page's download byte for byte. Before relying on it, run the
 checks in [`docs/week-ahead-agent-live-check.md`](docs/week-ahead-agent-live-check.md).
 Design: [`docs/superpowers/specs/2026-11-30-week-ahead-in-the-agent-design.md`](docs/superpowers/specs/2026-11-30-week-ahead-in-the-agent-design.md).
-`00-README.txt` stays out for the reason the skill archive leaves it out, and
 `checklist.md` stays out because an agent that can read the answer key passes
 without computing anything.
 
-##### The upload folder mirrors itself
+##### The knowledge is written where the agent reads it
 
-The knowledge files also land in the agent's **own** folder in the same run, so
-the copy that used to close this delivery no longer has to be made by hand. A
-hand copy is a step that can be skipped, and a skipped one is invisible: the
-folder still looks full, and the agent answers this month's questions from last
-month's pack.
+The knowledge files are written straight into the agent's **own** folder, and
+nowhere else. They used to be written to an upload folder and a pack folder
+and then copied: three synced copies of one figure, any of which could fall
+behind while still looking full.
+
+Everything is built before anything is written, so a run that fails leaves the
+agent yesterday's complete set rather than half of today's. Each file is
+written under a hidden temporary name and renamed into place, so the sync
+never carries half a file, and `01-summary.txt` is written last.
 
 That folder is not named in this repository, because it cannot be. It sits in a
 synced document library, under a tenant and a site that differ per machine, per
@@ -380,16 +384,23 @@ Explorer is the whole instruction. `-AgentDir` names one instead, and so does
 `CPLAN_AGENT_DIR`; two candidate folders and none is written to, because the
 wrong knowledge in the right place is not visible from either.
 
-Only the numbered knowledge files are mirrored — never `checklist.md`, never
-`instructions.md`. Everything in that folder is grounded on, exactly as in
-`upload/`. Numbered files an earlier run left behind are removed, and that half
+Only the numbered knowledge files are written there — never `checklist.md`,
+never `instructions.md`: everything in that folder is grounded on. Numbered
+files an earlier run left behind are removed, and that half
 cannot be skipped: the numbering shifts whenever a file is added — the boards
 moved from `09`–`11` to `10`–`12` when the chart rules became a knowledge file,
 and to `12`–`13` when the week roster joined the data files — so copying alone
 leaves the previous run's board beside this run's, both retrievable and both
-looking current. Anything else in the folder is left
-alone. A folder that was named and is not there ends the run with exit code
-`3`: the pack was written, and only the mirror was not.
+looking current. The same sweep removes an optional file this run did not
+produce, so a failed Week Ahead step cannot leave yesterday's rows under
+today's summary. Anything else in the folder is left alone.
+
+With no such folder anywhere, the knowledge files go to
+`<out>/agent-builder/upload/` instead, for a hand upload. A folder that was
+named and is not there, or two candidates, write no knowledge at all and end
+the run with exit code `3`: the pack was built and the paste-in files written,
+and only the agent's folder was not. A machine that used `upload/` before it
+had an agent folder is told that the old folder is no longer written.
 
 The prompt is a separate hand-written literal rather than the Studio one with
 sections removed: which rules survive a compression to 8,000 characters is an
@@ -432,15 +443,24 @@ PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --skip-coming-up
 
 # Leave the agent pack out
 PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --skip-agent-pack
+
+# Deliver the coming-up page and the agent-builder files under another folder
+PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --out-dir /path/to/folder
 ```
+
+`--out-dir` (`refresh.cmd -OutDir`, or `CPLAN_OUT_DIR` for every command at
+once) moves what the run delivers to people, each in its own subfolder; the
+folder must exist. It is meant for a scheduler that wants a run's deliveries
+somewhere else. The working data of steps 1–3 stays where the pipeline reads
+it, and the agent's knowledge folder is not moved by it.
 
 The fourth step writes the coming-up page (below). Like the standalone export
 it never fails the refresh: it reads the CSV exports, not the database, so the
 refresh has done its job before it starts.
 
 The fifth step rebuilds the agent pack (`agentpack.cmd` without arguments:
-the period in `CONFIG`, the Week Ahead data, the mirror into the agent's
-folder), so the agent's "next week" is as fresh as the page's. It never fails
+the period in `CONFIG`, the Week Ahead data, the knowledge written into the
+agent's folder), so the agent's "next week" is as fresh as the page's. It never fails
 the refresh either; `refresh.cmd -NoAgentPack` skips it.
 
 ### Coming-up page
@@ -458,9 +478,10 @@ PYTHONPATH=. .venv/bin/python -m pipeline.scripts.report_coming_up --today 2026-
 ```
 
 On Windows the daily refresh writes it; `comingup.cmd` writes it on its own
-(`-Today`, `-NoOpen`, `-GebMembers`, `-InputDir`, `-Out` pass through). It is
-always `CPLAN_coming-up.html`, in the OneDrive CPLAN `Output/coming-up/` folder
-when the CPLAN `Input` folder exists, and in `pipeline/output/reports/`
+(`-Today`, `-NoOpen`, `-GebMembers`, `-InputDir`, `-Out`, `-OutDir` pass
+through). It is always `CPLAN_coming-up.html`, in `<out>/coming-up/` — the
+same output folder as the agent pack, so OneDrive's CPLAN `Output/coming-up/`
+when the CPLAN `Input` folder exists and `pipeline/output/coming-up/`
 otherwise. The rows are rendered on the server, so a copy opened where scripts
 are blocked still shows the complete list. Activities that share a
 communication pack collapse into one event row with their supporting
@@ -690,9 +711,14 @@ Expected files:
 | `pipeline/output/communications.parquet` | Combined data as Parquet |
 | `pipeline/output/communications.json` | JSON for the HTML dashboard |
 | `pipeline/dashboard/index.html` | HTML dashboard (loads Parquet via HTTP — needs a local web server) |
-| `pipeline/output/reports/*.xlsx` | Calendar reports — this folder holds nothing else |
+| `pipeline/output/reports/` | Calendar reports, the tracking-ID check and the rendered boards; the portal lists the `.xlsx` files |
 | `pipeline/output/cplan_dashboard_standalone.html` | Standalone dashboard — Parquet + meta.json embedded as base64, runs from `file://` by double-click (CDN libs still require internet) |
 | `pipeline/output/cplan_studio_standalone.html` | Standalone planning studio — read-only, database-fed, fully offline (no CDN at all) |
-| `<OneDrive>/Projekte/CPLAN/Output/agent-builder/upload/` | Agent Builder knowledge — fifteen to eighteen files, depending on which optional data files were written; uploaded whole |
-| `<OneDrive>/Projekte/CPLAN/Output/agent-builder/instructions.md` | Agent Builder Instructions — pasted, after one find-and-replace |
-| `<synced library>/CPLAN/agent/` | the same knowledge files, mirrored into the folder the agent is fed from — created by hand once, kept current by every run |
+| `<synced library>/CPLAN/agent/` | Agent Builder knowledge — fifteen to eighteen files, depending on which optional data files were written; the folder the agent is fed from, created by hand once and written by every run. The only copy |
+| `<out>/agent-builder/` | Agent Builder Instructions, Description, starter prompts, README and answer key — pasted or read, never uploaded. `upload/` inside it only on a machine with no agent folder |
+| `<out>/coming-up/CPLAN_coming-up.html` | The coming-up page |
+| `<out>/skills/` | Skill archives, Studio prompt and evaluation set — only with `--skills` |
+
+`<out>` is `--out-dir` / `-OutDir`, else `CPLAN_OUT_DIR`, else
+`<OneDrive>/Projekte/CPLAN/Output` (when `Input` exists), else
+`pipeline/output/`. Nothing is ever written into `Input`.

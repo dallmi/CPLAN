@@ -17,6 +17,7 @@ saying which pack it is.
 """
 
 import csv
+import io
 import json
 from datetime import date, timedelta
 
@@ -99,15 +100,27 @@ def _iso_year(week):
     return monday.isocalendar()[0]
 
 
-def write_csv(data, path):
-    """Write the CSV; returns the number of data rows written."""
+def csv_text(data):
+    """The CSV as text, and the number of data rows in it.
+
+    Text rather than a file because the agent pack builds every knowledge file
+    before it writes any of them; see `agent_pack.pack_files`.
+    """
     out = rows(data)
     if not out:
         out = [{**{column: "" for column in COLUMNS},
                 "export_date": data["export_date"], "generated": data["generated"],
                 "levels_available": 1 if data["levels_available"] else 0}]
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=COLUMNS)
+    writer.writeheader()
+    writer.writerows(out)
+    return buffer.getvalue(), len(out)
+
+
+def write_csv(data, path):
+    """Write the CSV; returns the number of data rows written."""
+    text, count = csv_text(data)
     with open(path, "w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=COLUMNS)
-        writer.writeheader()
-        writer.writerows(out)
-    return len(out)
+        handle.write(text)
+    return count

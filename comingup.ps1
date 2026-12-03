@@ -13,7 +13,8 @@ Usage (from the repo root, or just double-click comingup.cmd):
   .\comingup.ps1                         # write it, then open it
   .\comingup.ps1 -NoOpen                 # write it, leave it closed
   .\comingup.ps1 -Today 2026-12-02       # as if run on that day
-  .\comingup.ps1 -Out C:\tmp\page.html   # somewhere else
+  .\comingup.ps1 -Out C:\tmp\page.html   # this exact file
+  .\comingup.ps1 -OutDir C:\tmp\out      # under C:\tmp\out\coming-up (must exist)
   .\comingup.ps1 -InputDir C:\tmp\csv    # read from here instead of OneDrive
   .\comingup.ps1 -GebMembers C:\tmp\geb-members.csv  # split GEB / GEB-1
 
@@ -25,6 +26,7 @@ param(
     [switch]$NoOpen,
     [string]$Today,
     [string]$Out,
+    [string]$OutDir,
     [string]$InputDir,
     [string]$GebMembers
 )
@@ -54,6 +56,10 @@ if (-not $python) {
 }
 Write-Host "Using Python: $python" -ForegroundColor DarkGray
 
+# Resolved against the folder the launcher was started from, before it moves to
+# the repository; Combine keeps an absolute path as it is.
+if ($OutDir) { $outDirPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine((Get-Location).Path, $OutDir)) }
+
 Push-Location $root
 $env:PYTHONPATH = "."
 # Python writes a pipe in the ANSI code page on Windows unless told otherwise,
@@ -66,6 +72,7 @@ try {
     $args = @("-m", "pipeline.scripts.report_coming_up")
     if ($Today) { $args += @("--today", $Today) }
     if ($Out) { $args += @("--out", $Out) }
+    if ($OutDir) { $args += @("--out-dir", $outDirPath) }
     if ($InputDir) { $args += @("--input-dir", $InputDir) }
     if ($GebMembers) { $args += @("--geb-members", $GebMembers) }
 

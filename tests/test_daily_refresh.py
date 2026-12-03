@@ -32,13 +32,13 @@ def _stub_sync(monkeypatch, calls):
     monkeypatch.setattr(daily_refresh, "sync_parquet", fake_sync_parquet)
     monkeypatch.setattr(daily_refresh, "run_standalone_step", fake_run_standalone_step)
 
-    def fake_run_coming_up_step():
+    def fake_run_coming_up_step(out_dir=None):
         calls.append("coming_up")
         return True
 
     monkeypatch.setattr(daily_refresh, "run_coming_up_step", fake_run_coming_up_step)
 
-    def fake_run_agent_pack_step():
+    def fake_run_agent_pack_step(out_dir=None):
         calls.append("agent_pack")
         return True
 
@@ -383,3 +383,41 @@ def test_a_nonzero_agent_pack_counts_as_skipped(monkeypatch, capsys):
 
     assert daily_refresh.run_agent_pack_step() is False
     assert "Agent pack skipped" in capsys.readouterr().out
+
+
+# --- --out-dir: where steps 4 and 5 deliver ----------------------------------
+
+def test_out_dir_reaches_both_delivery_steps(monkeypatch, tmp_path):
+    """One flag moves both deliveries; that is what a scheduler sets."""
+    seen = []
+    _stub_sync(monkeypatch, [])
+    monkeypatch.setattr(daily_refresh, "run_pipeline_step", lambda: True)
+    monkeypatch.setattr(daily_refresh, "run_coming_up_step",
+                        lambda out_dir=None: seen.append(("coming_up", out_dir)) or True)
+    monkeypatch.setattr(daily_refresh, "run_agent_pack_step",
+                        lambda out_dir=None: seen.append(("agent_pack", out_dir)) or True)
+
+    daily_refresh.main(["--out-dir", str(tmp_path)])
+
+    assert seen == [("coming_up", tmp_path), ("agent_pack", tmp_path)]
+
+
+def test_a_missing_out_dir_stops_the_refresh_before_step_one(monkeypatch, tmp_path):
+    """Steps 4 and 5 survive any failure, so a typo found there would read as
+    two skipped steps at the end of a run that otherwise looks clean."""
+    calls = []
+    _stub_sync(monkeypatch, calls)
+    monkeypatch.setattr(daily_refresh, "run_pipeline_step", lambda: calls.append("pipeline") or True)
+
+    with pytest.raises(SystemExit):
+        daily_refresh.main(["--out-dir", str(tmp_path / "typo")])
+    assert calls == []
+
+
+def test_the_agent_pack_step_passes_the_out_dir_on(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr("pipeline.scripts.build_agent_pack.main",
+                        lambda argv=None: seen.append(argv) or 0, raising=True)
+
+    assert daily_refresh.run_agent_pack_step(tmp_path) is True
+    assert seen == [["--out-dir", str(tmp_path)]]

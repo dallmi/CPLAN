@@ -32,11 +32,12 @@ them rather than in a runbook.
 
 Reads only. Writes nothing but the optional --csv.
 
-Reads the pack the agent actually reads: the mirrored upload set first, then
-the folder the build writes to, and the checkout folder last. That order
-matters -- the checkout folder still holds whatever the last local build left
-in it, and a months-old pack parses exactly like today's, so a report against
-it looks entirely healthy while describing nothing anybody uses.
+Reads the pack the agent actually reads: its own knowledge folder first, then
+the hand-upload folder a build writes when it finds none, and the checkout's
+copy of that folder last. That order matters -- the checkout folder still
+holds whatever the last local build left in it, and a months-old pack parses
+exactly like today's, so a report against it looks entirely healthy while
+describing nothing anybody uses.
 
 Usage (from the repo root, or just double-click boardfill.cmd):
     python -m pipeline.scripts.check_board_fill
@@ -59,18 +60,19 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from pipeline.report import agent_pack, dashboard_contract, dashboard_skill  # noqa: E402
+from pipeline.report import (agent_builder, agent_pack, dashboard_contract,  # noqa: E402
+                             dashboard_skill)
 from pipeline.scripts import build_agent_pack  # noqa: E402
 from pipeline.report.metrics import REPORTED_FIELDS  # noqa: E402
 
-# Where a build writes is not where the pack is read from, and neither is the
-# folder under the checkout. `build_agent_pack` already resolves both -- the
-# synced folder the pack lands in, and the mirror the agent's knowledge is
-# uploaded from -- so they are asked rather than restated here. The checkout
-# folder is last, because it is only ever the fallback for a machine with no
-# sync, and it keeps whatever the last local build left in it: a working pack,
-# months old, that parses exactly like this morning's.
-BUILD_PACK = _REPO_ROOT / "pipeline" / "output" / "agent-pack" / "pack"
+# The knowledge files are written straight into the agent's own folder, and
+# only into the hand-upload folder where a build found none. `build_agent_pack`
+# already resolves both, so they are asked rather than restated here. The
+# checkout folder is last, because it is only ever the fallback for a machine
+# with no sync, and it keeps whatever the last local build left in it: a
+# working pack, months old, that parses exactly like this morning's.
+BUILD_PACK = (_REPO_ROOT / "pipeline" / "output" / "agent-builder"
+              / agent_builder.UPLOAD_DIRNAME)
 
 
 def pack_candidates():
@@ -84,9 +86,15 @@ def pack_candidates():
     if named:
         yield Path(named), build_agent_pack.AGENT_DIR_ENV
     for path in build_agent_pack.find_agent_dirs():
-        yield path, "the mirror the agent reads"
-    yield (build_agent_pack.resolve_output_dir() / agent_pack.PACK_DIRNAME,
-           "where the build writes")
+        yield path, "the folder the agent reads"
+    try:
+        # Asked without creating anything: this tool only reads.
+        root = build_agent_pack.resolve_output_root(create=False)
+    except build_agent_pack.OutputRootError:
+        root = None  # a named output folder that is gone holds no pack either
+    if root is not None:
+        yield (root / build_agent_pack.BUILDER_DIRNAME / agent_builder.UPLOAD_DIRNAME,
+               "where the build writes")
     yield BUILD_PACK, "the local build folder"
 
 
@@ -437,7 +445,7 @@ def stale_pack_note(pack_dir):
     note = (f"This pack is missing {', '.join(missing)}, which every build "
             "writes. ")
     if (pack_dir / agent_pack.SUMMARY_NAME).exists():
-        # `write_pack` writes the summary last, after the files reported
+        # `write_knowledge` writes the summary last, after the files reported
         # missing above, so a pack holding the summary ran to the end and did
         # not stop partway. That leaves two, and the date decides between
         # them -- which is why it is printed in the header. Naming only the

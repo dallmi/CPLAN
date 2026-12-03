@@ -250,3 +250,23 @@ def load_fixture_scope(directory, config, membership=None, with_packs=False):
         write_pack_csv(directory)
         pack_load = load_packs(find_input_files(directory))
     return build_scope(load_activities(files), config, membership, pack_load)
+
+
+def write_pack(scope, config, out_dir, generated=None, report_config=None):
+    """The pack on disk, for tests that read its files: `out_dir/pack/` plus
+    the skill delivery beside it. Returns the pack folder.
+
+    Production never writes this folder -- the files go straight into the
+    agent's knowledge folder, and the skill delivery only on request -- but a
+    folder is still the easiest thing to read a file back from, and every
+    file here is the exact text production writes.
+    """
+    from pipeline.report import agent_pack
+
+    files = agent_pack.pack_files(scope, config, generated=generated,
+                                  report_config=report_config)
+    pack_dir = Path(out_dir) / "pack"
+    pack_dir.mkdir(parents=True, exist_ok=True)
+    agent_pack.write_files(files, pack_dir)
+    agent_pack.write_skills(files, scope, config, Path(out_dir))
+    return pack_dir

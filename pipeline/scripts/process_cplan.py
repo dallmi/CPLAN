@@ -49,10 +49,16 @@ DB_PATH = PIPELINE_DIR / "data" / "cplan.db"
 # Relative path inside OneDrive to the Power Automate output folder
 ONEDRIVE_INPUT_DIR = Path("Projekte") / "CPLAN" / "Input"
 
-# The agent-builder delivery is not an input to anything and is never read
-# back, so it does not belong beside the export. `Input` is the folder the
-# pipeline reads from; this one is a set of files a person uploads by hand.
+# What the pipeline delivers is not an input to anything and is never read
+# back, so none of it belongs beside the export. `Input` is the folder the
+# pipeline reads from and holds the exports alone; everything a person opens,
+# pastes or uploads lands under this one -- see `resolve_output_root`.
 ONEDRIVE_OUTPUT_DIR = Path("Projekte") / "CPLAN" / "Output"
+
+# Where the deliveries go when the operator says so: by `--out-dir` on the
+# command that writes them, or by this variable for every command at once --
+# which is how a scheduler points a whole job somewhere else with one setting.
+OUTPUT_ROOT_ENV = "CPLAN_OUT_DIR"
 
 # Known input files and their glob patterns
 INPUT_FILES = {
@@ -202,6 +208,43 @@ def find_input_dir():
     LOCAL_INPUT_DIR.mkdir(parents=True, exist_ok=True)
     log(f"Using local fallback: {LOCAL_INPUT_DIR}")
     return LOCAL_INPUT_DIR
+
+
+class OutputRootError(Exception):
+    """A named output folder that is not there."""
+
+
+def resolve_output_root(explicit=None, create=True):
+    """The folder every delivery is written under, each in its own subfolder.
+
+    Named first -- `explicit`, then `CPLAN_OUT_DIR` -- and a named folder must
+    already exist. A typo would otherwise conjure a folder nobody looks in and
+    report the run as clean; a scheduler that names one has created it.
+
+    Unnamed, it is OneDrive's CPLAN `Output` when the CPLAN `Input` folder
+    exists: Input is the evidence that the folder really syncs, so a sibling
+    of it is safe to create. Without that evidence nothing is conjured and
+    the checkout's `pipeline/output` is used. `create=False` is for a reader
+    that only wants to know where a delivery would be.
+    """
+    named = explicit or os.environ.get(OUTPUT_ROOT_ENV, "").strip() or None
+    if named:
+        root = Path(named).expanduser()
+        if not root.is_dir():
+            raise OutputRootError(
+                f"The output folder {root} does not exist. Create it, or name another "
+                f"one (--out-dir / {OUTPUT_ROOT_ENV}).")
+        return root
+    onedrive_root = find_onedrive_root()
+    if onedrive_root:
+        if (onedrive_root / ONEDRIVE_INPUT_DIR).exists():
+            target = onedrive_root / ONEDRIVE_OUTPUT_DIR
+            if create:
+                target.mkdir(parents=True, exist_ok=True)
+            return target
+        log(f"OneDrive root found ({onedrive_root}) but {ONEDRIVE_INPUT_DIR} does not exist, "
+            f"so {ONEDRIVE_OUTPUT_DIR} is not created either")
+    return OUTPUT_DIR
 
 
 def find_input_files(input_dir):

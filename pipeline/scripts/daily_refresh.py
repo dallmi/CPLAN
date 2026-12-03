@@ -26,6 +26,11 @@ Usage:
     python -m pipeline.scripts.daily_refresh --skip-standalone  # no standalone export
     python -m pipeline.scripts.daily_refresh --skip-coming-up   # no coming-up page
     python -m pipeline.scripts.daily_refresh --skip-agent-pack  # no agent pack
+    python -m pipeline.scripts.daily_refresh --out-dir X:\\out   # deliveries under X:\\out
+
+`--out-dir` (or `CPLAN_OUT_DIR`) moves what steps 4 and 5 deliver -- the
+coming-up page, the agent-builder files -- under one folder, each in its own
+subfolder. The working data of steps 1-3 stays where the pipeline reads it.
 """
 
 from __future__ import annotations
@@ -144,7 +149,7 @@ def run_standalone_step(settings_path: Path) -> bool:
     return True
 
 
-def run_coming_up_step() -> bool:
+def run_coming_up_step(out_dir: Path | None = None) -> bool:
     """Write the leadership coming-up page from the CSV exports. Never fatal.
 
     It reads the exports, not the database, so it runs under `--skip-pipeline`
@@ -159,7 +164,7 @@ def run_coming_up_step() -> bool:
     try:
         from pipeline.scripts import report_coming_up
 
-        result = report_coming_up.build()
+        result = report_coming_up.build(out_dir=out_dir)
     except Exception as exc:  # noqa: BLE001 - deliberately broad; see docstring
         print(f"Coming-up page skipped: {type(exc).__name__}: {exc}")
         print("The database is up to date regardless; rerun with comingup.cmd, or")
@@ -175,7 +180,7 @@ def run_coming_up_step() -> bool:
     return True
 
 
-def run_agent_pack_step() -> bool:
+def run_agent_pack_step(out_dir: Path | None = None) -> bool:
     """Rebuild the agent pack and mirror it into the agent's folder. Never fatal.
 
     Like step 4 it reads the exports, not the database. A pack that cannot be
@@ -187,7 +192,7 @@ def run_agent_pack_step() -> bool:
     try:
         from pipeline.scripts import build_agent_pack
 
-        code = build_agent_pack.main([])
+        code = build_agent_pack.main(["--out-dir", str(out_dir)] if out_dir else [])
     except Exception as exc:  # noqa: BLE001 - deliberately broad; see docstring
         print(f"Agent pack skipped: {type(exc).__name__}: {exc}")
         print("The database and the page are up to date regardless; rerun with agentpack.cmd, or")
@@ -225,11 +230,25 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Skip rebuilding the agent pack (and its Week Ahead data).",
     )
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help=("Folder the coming-up page and the agent-builder files go under "
+              "(default: CPLAN_OUT_DIR, else OneDrive's CPLAN Output, else "
+              "pipeline/output). Must exist."),
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> None:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    # Checked before step 1 rather than inside steps 4 and 5, which survive any
+    # failure: a mistyped folder there would be reported as two skipped steps
+    # at the end of a run that otherwise looks clean.
+    if args.out_dir is not None and not args.out_dir.is_dir():
+        parser.error(f"--out-dir {args.out_dir} does not exist")
 
     if args.skip_pipeline:
         print("Skipping snapshot pipeline (--skip-pipeline); syncing the existing parquet snapshot only.")
@@ -240,9 +259,9 @@ def main(argv: list[str] | None = None) -> None:
     if not args.skip_standalone:
         run_standalone_step(args.settings)
     if not args.skip_coming_up:
-        run_coming_up_step()
+        run_coming_up_step(args.out_dir)
     if not args.skip_agent_pack:
-        run_agent_pack_step()
+        run_agent_pack_step(args.out_dir)
     print()
     print("Daily refresh complete.")
 

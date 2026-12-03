@@ -74,8 +74,13 @@ def test_export_date_is_the_newest_file(tmp_path):
 
 
 def test_page_dir_is_created_only_beside_a_real_input_folder(tmp_path, monkeypatch):
-    monkeypatch.setattr(report_coming_up, "find_onedrive_root", lambda: tmp_path)
-    assert report_coming_up.resolve_page_dir() == report_coming_up.LOCAL_OUTPUT_DIR
+    from pipeline.scripts import process_cplan
+
+    local = tmp_path / "checkout-output"
+    monkeypatch.delenv(process_cplan.OUTPUT_ROOT_ENV, raising=False)
+    monkeypatch.setattr(process_cplan, "find_onedrive_root", lambda: tmp_path)
+    monkeypatch.setattr(process_cplan, "OUTPUT_DIR", local)
+    assert report_coming_up.resolve_page_dir() == local / report_coming_up.PAGE_DIRNAME
     assert not (tmp_path / "Projekte" / "CPLAN" / "Output").exists()
     (tmp_path / "Projekte" / "CPLAN" / "Input").mkdir(parents=True)
     target = report_coming_up.resolve_page_dir()
@@ -202,3 +207,16 @@ def test_page_data_is_what_the_page_is_built_from(csv_dir):
 
 def test_page_data_is_none_without_usable_exports(tmp_path):
     assert report_coming_up.page_data(today=FRIDAY, input_dir=tmp_path) is None
+
+
+def test_the_page_goes_under_a_named_output_folder(tmp_path, monkeypatch):
+    """`--out-dir` and `CPLAN_OUT_DIR` move the page with every other delivery,
+    into its own subfolder; a named folder that is not there is an error."""
+    from pipeline.scripts import process_cplan
+
+    monkeypatch.delenv(process_cplan.OUTPUT_ROOT_ENV, raising=False)
+    assert report_coming_up.resolve_page_dir(str(tmp_path)) == tmp_path / "coming-up"
+    monkeypatch.setenv(process_cplan.OUTPUT_ROOT_ENV, str(tmp_path))
+    assert report_coming_up.resolve_page_dir() == tmp_path / "coming-up"
+    with pytest.raises(process_cplan.OutputRootError):
+        report_coming_up.resolve_page_dir(str(tmp_path / "typo"))

@@ -131,7 +131,9 @@ def iso_date(text):
         raise argparse.ArgumentTypeError(f"expected a date as YYYY-MM-DD, got {text!r}")
 
 
-def build_parser():
+def build_parser(out_option=True):
+    """The report's flags. `out_option=False` leaves out `--out`, which names a
+    workbook here, for a command that shares the rest but writes a folder."""
     parser = argparse.ArgumentParser(description="Generate the calendar .xlsx report")
     parser.add_argument("--year", type=int, default=None,
                         help="Cover one calendar year (shorthand for --from YYYY-01-01 --to YYYY-12-31)")
@@ -141,8 +143,9 @@ def build_parser():
                         help="Cover activities starting on or before this date (YYYY-MM-DD)")
     parser.add_argument("--all", dest="all_dates", action="store_true",
                         help="Cover every dated activity, ignoring the period in CONFIG")
-    parser.add_argument("--out", type=str, default=None,
-                        help="Output path (default: pipeline/output/reports/CPLAN_calendar_<period>_<date>.xlsx)")
+    if out_option:
+        parser.add_argument("--out", type=str, default=None,
+                            help="Output path (default: pipeline/output/reports/CPLAN_calendar_<period>_<date>.xlsx)")
     parser.add_argument("--input-dir", type=str, default=None,
                         help="Read the CSV exports from here instead of discovering OneDrive")
     parser.add_argument(

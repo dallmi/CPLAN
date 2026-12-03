@@ -7,7 +7,7 @@ place a rule can live outside the prompt is a knowledge file, which is
 retrieved rather than loaded.
 
 So this module is not a smaller `agent_pack`. The data files are the same
-files, from the same run -- `agent_pack` writes them and this module delivers
+files, from the same run -- `agent_pack` builds them and this module delivers
 them. What differs is everything around them, and the difference has one
 governing rule: what is wrong on sight goes in the prompt, and what merely
 guides goes in a document. If the document is missed the agent draws an ugly
@@ -15,7 +15,6 @@ chart; if the palette were in it, the agent would draw an off-brand one.
 """
 
 import re
-import shutil
 
 from pipeline.report import (agent_pack, board_bundle, dashboard_contract,
                             dashboard_skill, week_ahead_bundle)
@@ -118,11 +117,9 @@ in the panels you cannot see.
 """
 
 
-# The seven the skill archive carries, in the order they are numbered. `00-README`
-# is left out for the reason the archive leaves it out: it explains the pack to
-# a person, and the reading guide does that job for the agent. `07-packs.csv`
-# is last of the data files and, unlike the other six, optional -- the copy
-# loop below skips it when no pack export was synced.
+# The data files the agent is grounded on, in the order they are numbered.
+# The three in `OPTIONAL_DATA_FILES` are carried only when the run produced
+# them; `knowledge_files` skips them rather than crashing.
 UPLOAD_DATA_FILES = (
     agent_pack.SUMMARY_NAME,
     agent_pack.GLOSSARY_NAME,
@@ -136,7 +133,7 @@ UPLOAD_DATA_FILES = (
     agent_pack.WEEK_AHEAD_CSV_NAME,
 )
 
-# The files a run may legitimately not produce, and which the copy loop
+# The files a run may legitimately not produce, and which `knowledge_files`
 # therefore skips rather than crashing on. Everything else in
 # `UPLOAD_DATA_FILES` is required, and a guard over those would turn a failed
 # write upstream into a quietly incomplete upload folder.
@@ -695,8 +692,7 @@ An image failing one of these is redrawn, not explained.
 README_TEXT = f"""CPLAN agent, Agent Builder delivery
 ===================================
 
-Four things to do, in this order. Nothing here is uploaded except the contents
-of {UPLOAD_DIRNAME}\\.
+Four things to do, in this order. Nothing in this folder is uploaded.
 
 1. Instructions
    Open {INSTRUCTIONS_NAME}, replace every {agent_pack.ORGANISATION_PLACEHOLDER} with the organisation's
@@ -709,11 +705,16 @@ of {UPLOAD_DIRNAME}\\.
    Paste {DESCRIPTION_NAME} into the Description field. No replacement needed.
 
 3. Knowledge
-   Remove every numbered file the agent already holds first: the numbering
-   moves when a file is added, and old copies beside new ones either push the
-   agent past its 20-file limit or leave two versions of one rule.
-   Then upload every file in {UPLOAD_DIRNAME}\\ -- all of them, and nothing else. The folder
-   is the instruction: what is in it is what the agent is grounded on.
+   The run writes the knowledge files straight into the agent's own folder
+   (CPLAN\\agent in the synced library), so for a folder-backed knowledge
+   source there is nothing to do. The run says where it wrote them.
+   Only where it found no such folder does it write them to {UPLOAD_DIRNAME}\\ beside
+   this file instead. Then remove every numbered file the agent already holds
+   first: the numbering moves when a file is added, and old copies beside new
+   ones either push the agent past its 20-file limit or leave two versions of
+   one rule. Then upload every file in {UPLOAD_DIRNAME}\\ -- all of them, and nothing
+   else. The folder is the instruction: what is in it is what the agent is
+   grounded on.
 
 4. Starter prompts
    {STARTER_PROMPTS_NAME} holds five, one per line. Add each as its own starter
@@ -723,99 +724,125 @@ of {UPLOAD_DIRNAME}\\.
 with their computed answers, for checking the agent by hand once it is built.
 An agent that can read it passes every question without computing anything.
 
-Rebuild both deliveries together with agentpack.cmd. The pack next door and
-this folder are two renderings of one run; uploading one built on a different
-day than the other hands the agent two vintages of the same figure.
+Rebuild with agentpack.cmd, or let the daily refresh do it. This folder and the
+knowledge files come from one run; a prompt pasted from one day beside
+knowledge from another can name a file the agent does not hold.
 """
 
 
-def write_builder_pack(pack_dir, out_dir, scope=None, config=None):
-    """The delivery Agent Builder takes, from the pack `agent_pack` just wrote.
+def knowledge_files(files):
+    """Everything the agent is grounded on, as `{name: text}`, numbered 01-18.
 
-    `pack_dir` is the source of every data file, copied rather than
-    regenerated: regenerating would mean a second pass over the same scope, and
-    two passes are two chances to differ. A copy can only be wrong by being
-    stale, which the shared run already rules out.
+    `files` is the pack `agent_pack.pack_files` built, plus the Week Ahead CSV
+    when there is one. Its data files are carried as they are rather than
+    rebuilt: a second pass over the same scope would be a second chance to
+    differ.
 
-    The upload folder is the instruction. An operator uploading knowledge
-    uploads a folder, so anything sitting in it becomes knowledge whether or
-    not it should -- which is why the answer key and the README are written
-    outside it, beside the file that is pasted rather than uploaded.
-
-    `scope` and `config` are needed only for the checklist. They are optional
-    so that refreshing the upload set needs nothing but the pack it is built
-    from.
+    The knowledge folder is the instruction. Whatever sits in it is grounded
+    on, which is why the answer key and the operator's README are never in
+    this set and are written beside the paste-in files instead.
     """
-    out_dir.mkdir(parents=True, exist_ok=True)
-    upload_dir = out_dir / UPLOAD_DIRNAME
-    upload_dir.mkdir(parents=True, exist_ok=True)
-
-    # The pack file is absent when no pack export was synced. Copying it
-    # unconditionally would turn a missing optional input into a crash in the
-    # delivery step, one stage after the run that tolerated it.
+    knowledge = {}
+    # The optional files are absent when no pack export was synced, when the
+    # data date misses the plan's weeks, or when the Week Ahead step had
+    # nothing. Carrying them unconditionally would
+    # turn a missing optional input into a crash in the delivery step, one
+    # stage after the run that tolerated it.
     #
-    # Only that one name is guarded. The other six are required, and a guard
-    # over them would turn a failed write upstream into a quietly incomplete
-    # upload folder -- which is uploaded whole and grounded on, with nothing on
-    # the surface saying a file is missing. A crash here is the cheap failure.
-    with_packs = (pack_dir / agent_pack.PACKS_CSV_NAME).exists()
-    written = set()
+    # Only those names are guarded. The other seven are required, and a guard
+    # over them would turn a lost file upstream into a quietly incomplete
+    # knowledge set -- grounded on whole, with nothing on the surface saying a
+    # file is missing. A `KeyError` here is the cheap failure.
     for name in UPLOAD_DATA_FILES:
-        if name in OPTIONAL_DATA_FILES and not (pack_dir / name).exists():
+        if name in OPTIONAL_DATA_FILES and name not in files:
             continue
-        shutil.copyfile(pack_dir / name, upload_dir / name)
-        written.add(name)
-    # The guide is written per run, so it follows the folder the way SKILL.md
+        knowledge[name] = files[name]
+    with_packs = agent_pack.PACKS_CSV_NAME in files
+    # The guide is written per run, so it follows the set the way SKILL.md
     # does next door: its Packs section explains a file and a column that only
     # a pack export produces, and a knowledge file describing a document the
     # agent does not hold is answered from whatever it does hold.
-    (upload_dir / READING_GUIDE_NAME).write_text(reading_guide_text(with_packs),
-                                                 encoding="utf-8")
-    (upload_dir / CHART_STANDARDS_NAME).write_text(CHART_STANDARDS_TEXT,
-                                                   encoding="utf-8")
+    knowledge[READING_GUIDE_NAME] = reading_guide_text(with_packs)
+    knowledge[CHART_STANDARDS_NAME] = CHART_STANDARDS_TEXT
     for key, name in BOARD_FILE_NAMES.items():
-        (upload_dir / name).write_text(
-            BOARD_RULES_TEXT + dashboard_skill.BOARDS[key], encoding="utf-8")
+        knowledge[name] = BOARD_RULES_TEXT + dashboard_skill.BOARDS[key]
     # The contract carries no board rules. Nothing in it is drawn, so the rules
     # about red elements and tile colours would be eleven hundred characters of
     # advice against a mistake this file cannot produce.
     for key, name in CONTRACT_FILE_NAMES.items():
-        (upload_dir / name).write_text(
-            dashboard_contract.CONTRACTS[key], encoding="utf-8")
+        knowledge[name] = dashboard_contract.CONTRACTS[key]
     # Assembled from the modules on every run, so an edit to a threshold cannot
     # reach the page and miss the picture.
-    (upload_dir / BUNDLE_FILE_NAME).write_text(board_bundle.build(),
-                                               encoding="utf-8")
-    (upload_dir / WEEK_AHEAD_CONTRACT_NAME).write_text(WEEK_AHEAD_CONTRACT_TEXT,
-                                                       encoding="utf-8")
-    (upload_dir / WEEK_AHEAD_TOOL_NAME).write_text(week_ahead_bundle.build(),
-                                                   encoding="utf-8")
-    written.update({READING_GUIDE_NAME, CHART_STANDARDS_NAME,
-                    *BOARD_FILE_NAMES.values(), *CONTRACT_FILE_NAMES.values(),
-                    BUNDLE_FILE_NAME, WEEK_AHEAD_CONTRACT_NAME, WEEK_AHEAD_TOOL_NAME})
+    knowledge[BUNDLE_FILE_NAME] = board_bundle.build()
+    knowledge[WEEK_AHEAD_CONTRACT_NAME] = WEEK_AHEAD_CONTRACT_TEXT
+    knowledge[WEEK_AHEAD_TOOL_NAME] = week_ahead_bundle.build()
+    return knowledge
 
-    # Sweep what this run did not write. `mirror_upload` has done this for the
-    # mirror all along and its docstring names the reason; the folder the
-    # operator actually uploads from was never swept, which is the half that
-    # matters more -- most machines have no mirror configured.
-    #
-    # The numbering shifts every time a data file is added: the boards went
-    # 09-11, then 10-12, then 11-13. Writing this run's names over the last
-    # run's leaves both sets side by side, so the operator uploads what he
-    # sees, twelve files arrive as fourteen, and two of them are the same
-    # rules under a number the prompt no longer names. It also spends
-    # knowledge slots on a surface that allows twenty.
-    #
-    # `MIRRORED_NAME` and nothing else: a note or a screenshot the operator
-    # keeps in that folder is his, and this run has no business deleting it.
-    for path in sorted(upload_dir.iterdir()):
-        if (path.is_file() and path.name not in written
-                and MIRRORED_NAME.match(path.name)):
+
+# Every file the knowledge set holds is numbered, and nothing else the folder
+# holds is. That is what makes the set removable without a manifest: a file of
+# this shape in the folder came from an earlier run of this same step, and a
+# file of any other shape was put there by the operator.
+MIRRORED_NAME = re.compile(r"^\d{2}-.+\.(txt|csv)$")
+# What `agent_pack.write_files` leaves behind if a run dies between writing a
+# file and renaming it into place. Ours by shape, like the numbered files.
+_TEMPORARY_NAME = re.compile(r"^\.\d{2}-.+\.tmp$")
+
+
+def write_knowledge(knowledge, target):
+    """This run's knowledge set, in the folder the agent is fed from.
+
+    Every file is built before this is called, so a run that fails, fails
+    before the first file reaches `target` and the agent keeps yesterday's
+    complete set. Each file is then written whole or not at all
+    (`agent_pack.write_files`), the summary last, so a folder holding today's
+    summary holds today's data beside it.
+
+    Superseded files are removed, and that half cannot be skipped. The
+    numbering shifts whenever a file is added -- the boards moved from 09-11 to
+    10-12 when the chart rules became a knowledge file -- so writing alone
+    leaves the previous run's board sitting beside this run's, both
+    retrievable and both looking current. The same sweep removes an optional
+    file this run did not produce, so a Week Ahead step that failed today
+    cannot leave yesterday's rows behind under today's summary. Only
+    `MIRRORED_NAME` is removed; a note or a screenshot the operator keeps in
+    that folder is left alone.
+
+    Never creates `target`. A folder conjured inside a sync that is not really
+    set up takes the knowledge nowhere while looking like it worked -- which
+    is why this is handed a folder that already exists.
+
+    Returns `(written, removed)`, both as sorted file names, so the run can
+    say what it did to a folder the operator is not looking at.
+    """
+    if not target.is_dir():
+        raise FileNotFoundError(f"knowledge folder {target} does not exist")
+    summary = agent_pack.SUMMARY_NAME
+    ordered = {name: text for name, text in knowledge.items() if name != summary}
+    if summary in knowledge:
+        ordered[summary] = knowledge[summary]
+    written = agent_pack.write_files(ordered, target)
+
+    current = set(written)
+    removed = []
+    for path in sorted(target.iterdir()):
+        if not path.is_file() or path.name in current:
+            continue
+        if MIRRORED_NAME.match(path.name) or _TEMPORARY_NAME.match(path.name):
             path.unlink()
+            removed.append(path.name)
+    return sorted(written), removed
 
-    # Beside the upload folder, never inside it: an agent grounded on its own
-    # instructions reads them as data, quotes them back as findings, and the
-    # rules stop being rules.
+
+def write_paste_items(out_dir, scope=None, config=None):
+    """What the operator pastes or reads, never what the agent is grounded on.
+
+    Beside the knowledge, never inside it: an agent grounded on its own
+    instructions reads them as data, quotes them back as findings, and the
+    rules stop being rules. `scope` and `config` are needed only for the
+    checklist.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / INSTRUCTIONS_NAME).write_text(INSTRUCTIONS_TEXT, encoding="utf-8")
     (out_dir / DESCRIPTION_NAME).write_text(DESCRIPTION_TEXT, encoding="utf-8")
     (out_dir / STARTER_PROMPTS_NAME).write_text(STARTER_PROMPTS_TEXT,
@@ -824,53 +851,3 @@ def write_builder_pack(pack_dir, out_dir, scope=None, config=None):
     if scope is not None and config is not None:
         (out_dir / agent_pack.CHECKLIST_NAME).write_text(
             agent_pack.checklist_text(scope, config), encoding="utf-8")
-    return upload_dir
-
-
-# Every file the upload folder holds is numbered, and nothing else this mirror
-# meets is. That is what makes the set removable without a manifest: a file of
-# this shape in the destination came from an earlier run of this same step, and
-# a file of any other shape was put there by the operator.
-MIRRORED_NAME = re.compile(r"^\d{2}-.+\.(txt|csv)$")
-
-
-def mirror_upload(upload_dir, target):
-    """This run's upload set, in the folder the agent is really fed from.
-
-    `upload_dir` is written where the pipeline can write -- a OneDrive Output
-    folder, or the checkout. The agent is fed from wherever its knowledge is
-    synced, which is a different folder chosen by whoever set the agent up, and
-    the two were joined by a manual copy. A copy outside the run is a copy that
-    can be forgotten, and forgetting it produces exactly the failure this
-    module already names in another form: two vintages of one figure, with
-    nothing on either folder saying which is which.
-
-    Superseded files are removed, and that half cannot be skipped. The
-    numbering shifts whenever a file is added -- the boards moved from 09-11 to
-    10-12 when the chart rules became a knowledge file -- so copying alone
-    leaves the previous run's board sitting beside this run's, both retrievable
-    and both looking current. Only `MIRRORED_NAME` is removed; a note or a
-    screenshot the operator keeps in that folder is left alone.
-
-    Never creates `target`. A folder conjured inside a sync that is not really
-    set up takes the upload set nowhere while looking like it worked, which is
-    the rule the resolvers in `build_agent_pack` follow for the same reason --
-    and why this one is handed a folder that already exists.
-
-    Returns `(copied, removed)`, both as sorted file names, so the run can say
-    what it did to a folder the operator is not looking at.
-    """
-    copied = []
-    for path in sorted(upload_dir.iterdir()):
-        if path.is_file():
-            shutil.copyfile(path, target / path.name)
-            copied.append(path.name)
-
-    current = set(copied)
-    removed = []
-    for path in sorted(target.iterdir()):
-        if (path.is_file() and path.name not in current
-                and MIRRORED_NAME.match(path.name)):
-            path.unlink()
-            removed.append(path.name)
-    return copied, removed

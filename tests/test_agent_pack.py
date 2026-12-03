@@ -21,7 +21,7 @@ from pipeline.report import agent_pack, dashboard_contract, dashboard_skill, met
 from pipeline.report.calendar_sheet import LABEL_COL, _split_for
 from pipeline.report.config import AUDIENCE_BAND_ORDER, ReportConfig
 from pipeline.scripts.report_calendar import build_workbook
-from tests.report_fixtures import load_fixture_scope
+from tests.report_fixtures import load_fixture_scope, write_pack
 
 
 def _config(**overrides):
@@ -46,7 +46,7 @@ def _pack(tmp_path, **overrides):
     """
     scope, config = _scope(tmp_path, **overrides)
     out_dir = tmp_path / "out"
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config), out_dir)
+    pack_dir = write_pack(scope, agent_pack.pack_config(config), out_dir)
     return pack_dir, out_dir, scope, config
 
 
@@ -70,7 +70,7 @@ def test_the_pack_tells_the_agent_some_activities_are_absent(tmp_path):
     scope, config = _scope(tmp_path)
     scope = dataclasses.replace(scope, hidden_excluded=3)
 
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config),
+    pack_dir = write_pack(scope, agent_pack.pack_config(config),
                                      tmp_path / "out")
     text = _pack_text(pack_dir)
 
@@ -88,7 +88,7 @@ def test_a_pack_with_nothing_hidden_says_nothing_about_exclusions(tmp_path):
     """A standing warning nobody needs is a warning that stops being read."""
     scope, config = _scope(tmp_path)
 
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config),
+    pack_dir = write_pack(scope, agent_pack.pack_config(config),
                                      tmp_path / "out")
 
     assert "not for general circulation" not in _pack_text(pack_dir)
@@ -225,7 +225,7 @@ def test_the_horizon_splits_where_the_vintage_says(tmp_path):
     from datetime import date as _date, timedelta
     scope, config = _scope(tmp_path)
     generated = _date(2025, 6, 30)
-    pack_dir = agent_pack.write_pack(scope, config, tmp_path / "out",
+    pack_dir = write_pack(scope, config, tmp_path / "out",
                                      generated=generated)
     pairs = _summary_pairs((pack_dir / agent_pack.SUMMARY_NAME)
                            .read_text(encoding="utf-8"))
@@ -283,7 +283,7 @@ def test_the_horizon_puts_the_boundary_dates_in_the_right_bucket(tmp_path):
     frame.loc[on_day_30, "start_date"] = pd.Timestamp(boundary_30, tz=tz)
     scope.frame = frame
 
-    pack_dir = agent_pack.write_pack(scope, config, tmp_path / "out",
+    pack_dir = write_pack(scope, config, tmp_path / "out",
                                      generated=generated)
     pairs = _summary_pairs((pack_dir / agent_pack.SUMMARY_NAME)
                            .read_text(encoding="utf-8"))
@@ -500,7 +500,7 @@ def test_the_pack_breaks_down_by_priority_and_lead_team(tmp_path):
     assert "priority" not in config.breakdown_fields
     assert "lead_team" not in config.breakdown_fields
 
-    pack_dir = agent_pack.write_pack(scope, packed, tmp_path / "out")
+    pack_dir = write_pack(scope, packed, tmp_path / "out")
     blocks = {row["block"] for row in _breakdowns(pack_dir)}
     assert {"priority", "lead_team"} <= blocks
     calendar_blocks = {row["block"] for row in _calendar(pack_dir)}
@@ -515,7 +515,7 @@ def test_priority_and_lead_team_do_not_overlap(tmp_path):
     overlapping would make an honest sum look untrustworthy.
     """
     scope, config = _scope(tmp_path)
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config),
+    pack_dir = write_pack(scope, agent_pack.pack_config(config),
                                      tmp_path / "out")
     for row in _breakdowns(pack_dir):
         if row["block"] in ("priority", "lead_team"):
@@ -528,7 +528,7 @@ def test_short_notice_is_a_measure_and_agrees_with_the_metrics(tmp_path):
     """
     scope, config = _scope(tmp_path)
     packed = agent_pack.pack_config(config)
-    pack_dir = agent_pack.write_pack(scope, packed, tmp_path / "out")
+    pack_dir = write_pack(scope, packed, tmp_path / "out")
     assert "short_notice" in agent_pack.BREAKDOWN_MEASURES
 
     rows = _breakdowns(pack_dir)
@@ -1066,7 +1066,7 @@ def test_no_cell_in_the_pack_is_a_formula(tmp_path):
 def test_the_prose_files_are_txt_because_md_is_not_crawled(tmp_path):
     pack_dir, _, _, _ = _pack(tmp_path)
     assert not list(pack_dir.glob("*.md"))
-    for name in (agent_pack.README_NAME, agent_pack.SUMMARY_NAME,
+    for name in (agent_pack.SUMMARY_NAME,
                  agent_pack.GLOSSARY_NAME, agent_pack.QUALITY_NAME):
         assert (pack_dir / name).suffix == ".txt"
 
@@ -1218,8 +1218,8 @@ def test_the_pack_says_when_it_was_generated(tmp_path):
     scope, config = _scope(tmp_path)
     stamp = date(2026, 3, 17)
     out_dir = tmp_path / "out"
-    pack_dir = agent_pack.write_pack(scope, config, out_dir, generated=stamp)
-    for name in (agent_pack.README_NAME, agent_pack.SUMMARY_NAME):
+    pack_dir = write_pack(scope, config, out_dir, generated=stamp)
+    for name in (agent_pack.SUMMARY_NAME,):
         text = (pack_dir / name).read_text(encoding="utf-8")
         assert "2026-03-17" in text, f"{name} does not say when it was generated"
     instructions = (out_dir / agent_pack.INSTRUCTIONS_NAME).read_text(encoding="utf-8")
@@ -1732,7 +1732,7 @@ def test_the_pack_keeps_what_the_workbook_plans_past_and_says_so(tmp_path):
     wide_scope, wide_config = _scope(tmp_path)
     assert agent_pack.pack_config(report_config).exclude_priorities == ()
     out_dir = tmp_path / "wide"
-    pack_dir = agent_pack.write_pack(wide_scope, wide_config, out_dir,
+    pack_dir = write_pack(wide_scope, wide_config, out_dir,
                                      report_config=report_config)
 
     with (pack_dir / agent_pack.ACTIVITIES_CSV_NAME).open(encoding="utf-8") as handle:
@@ -1751,7 +1751,7 @@ def test_the_pack_keeps_what_the_workbook_plans_past_and_says_so(tmp_path):
 
     # Without a report config nothing changes, which is what keeps every other
     # caller -- and the workbook's own Activities sheet -- untouched.
-    plain_dir = agent_pack.write_pack(wide_scope, wide_config, tmp_path / "plain")
+    plain_dir = write_pack(wide_scope, wide_config, tmp_path / "plain")
     with (plain_dir / agent_pack.ACTIVITIES_CSV_NAME).open(encoding="utf-8") as handle:
         assert "in_report" not in (csv.DictReader(handle).fieldnames or [])
 
@@ -1777,7 +1777,7 @@ def test_the_pack_carries_nothing_written_only_for_an_index(tmp_path):
     assert not [n for n in written if n.endswith(".xlsx")], (
         f"a workbook is being written for a reader that no longer exists: {written}")
     assert not hasattr(agent_pack, "ACTIVITIES_XLSX_NAME")
-    assert written == ["00-README.txt", "01-summary.txt", "02-glossary.txt",
+    assert written == ["01-summary.txt", "02-glossary.txt",
                        "03-data-quality.txt", "04-calendar.csv", "05-activities.csv",
                        "06-breakdowns.csv", "07-packs.csv", "08-periods.csv"]
 
@@ -1849,7 +1849,7 @@ def test_the_pack_counts_the_activity_whose_field_was_never_filled(tmp_path):
     than only in a commit message.
     """
     scope, config = _chained_scope(tmp_path)
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config),
+    pack_dir = write_pack(scope, agent_pack.pack_config(config),
                                      tmp_path / "out")
     row = {r["Pack ID"]: r for r in _packs_file(pack_dir)}["CP-100"]
 
@@ -1868,7 +1868,7 @@ def test_the_activity_row_says_where_its_pack_came_from(tmp_path):
     first is true.
     """
     scope, config = _chained_scope(tmp_path)
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config),
+    pack_dir = write_pack(scope, agent_pack.pack_config(config),
                                      tmp_path / "out")
     with (pack_dir / agent_pack.ACTIVITIES_CSV_NAME).open(encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
@@ -1902,7 +1902,7 @@ def test_a_pack_counts_the_activities_its_tracking_ids_name(tmp_path):
     frame["tracking_pack_id"] = "CP-100"
     scope = dataclasses.replace(scope, frame=frame)
 
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config),
+    pack_dir = write_pack(scope, agent_pack.pack_config(config),
                                      tmp_path / "out")
     row = {r["Pack ID"]: r for r in _packs_file(pack_dir)}["CP-100"]
 
@@ -1920,7 +1920,7 @@ def test_the_pack_file_splits_its_own_identifier(tmp_path):
     manual step that produced "110 here, 5 there" with no way to see why.
     """
     scope, config = _scope(tmp_path, with_packs=True)
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config),
+    pack_dir = write_pack(scope, agent_pack.pack_config(config),
                                      tmp_path / "out")
     row = {r["Pack ID"]: r for r in _packs_file(pack_dir)}["CP-100"]
 
@@ -1936,7 +1936,7 @@ def test_the_pack_file_holds_the_pack_nobody_planned_against(tmp_path):
     nothing planned" is the question that only a row per pack can answer.
     """
     scope, config = _scope(tmp_path, with_packs=True)
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config),
+    pack_dir = write_pack(scope, agent_pack.pack_config(config),
                                      tmp_path / "out")
     rows = {row["Pack ID"]: row for row in _packs_file(pack_dir)}
 
@@ -1953,7 +1953,7 @@ def test_the_two_activity_counts_are_not_the_same_number(tmp_path):
     """
     scope, config = _scope(tmp_path, with_packs=True,
                            date_from=date(2025, 1, 1), date_to=date(2025, 3, 31))
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config),
+    pack_dir = write_pack(scope, agent_pack.pack_config(config),
                                      tmp_path / "out")
     row = {r["Pack ID"]: r for r in _packs_file(pack_dir)}["CP-100"]
     assert int(row["activities_total"]) > int(row["activities_in_scope"])
@@ -1974,30 +1974,30 @@ def test_in_report_actually_discriminates_survivors_from_the_excluded(tmp_path):
     scope, config = _scope(tmp_path, with_packs=True)
     wide_config = agent_pack.pack_config(config)
 
-    kept_dir = agent_pack.write_pack(scope, wide_config, tmp_path / "kept",
+    kept_dir = write_pack(scope, wide_config, tmp_path / "kept",
                                      report_config=_config())
     kept_row = {r["Pack ID"]: r for r in _packs_file(kept_dir)}["CP-100"]
     assert kept_row["in_report"] == "Yes", "CP-100's activities are not excluded here"
 
-    dropped_dir = agent_pack.write_pack(
+    dropped_dir = write_pack(
         scope, wide_config, tmp_path / "dropped",
         report_config=_config(exclude_objectives=("Objective",)))
     dropped_row = {r["Pack ID"]: r for r in _packs_file(dropped_dir)}["CP-100"]
     assert dropped_row["in_report"] == "No", "every one of CP-100's activities is excluded here"
 
-    plain_dir = agent_pack.write_pack(scope, wide_config, tmp_path / "plain")
+    plain_dir = write_pack(scope, wide_config, tmp_path / "plain")
     plain_row = {r["Pack ID"]: r for r in _packs_file(plain_dir)}["CP-100"]
     assert plain_row["in_report"] == "", "no report_config means no verdict to state"
 
 
 def test_without_a_pack_export_the_file_is_not_written(tmp_path):
-    """A missing optional input leaves today's pack exactly as it was --
-    exactly `00`-`06`, the same seven-minus-one files as before this task.
+    """A missing optional input leaves the pack exactly as it would be
+    without the pack list: every file but `07-packs.csv`.
     """
     pack_dir, _, _, _ = _pack(tmp_path)
     assert not (pack_dir / agent_pack.PACKS_CSV_NAME).exists()
     written = sorted(p.name for p in pack_dir.iterdir())
-    assert written == ["00-README.txt", "01-summary.txt", "02-glossary.txt",
+    assert written == ["01-summary.txt", "02-glossary.txt",
                        "03-data-quality.txt", "04-calendar.csv", "05-activities.csv",
                        "06-breakdowns.csv", "08-periods.csv"]
 
@@ -2023,7 +2023,7 @@ def test_the_skill_archive_carries_the_pack_file_once_one_is_synced(tmp_path):
     """
     scope, config = _scope(tmp_path, with_packs=True)
     out_dir = tmp_path / "out"
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config), out_dir)
+    pack_dir = write_pack(scope, agent_pack.pack_config(config), out_dir)
     with zipfile.ZipFile(out_dir / agent_pack.SKILL_ZIP_NAME) as archive:
         assert agent_pack.PACKS_CSV_NAME in archive.namelist()
         assert (archive.read(agent_pack.PACKS_CSV_NAME)
@@ -2044,7 +2044,7 @@ def test_data_quality_separates_packs_in_the_list_from_packs_seen(tmp_path):
     `_summary_pairs`, which only parses the summary's "label: value" shape.
     """
     scope, config = _scope(tmp_path, with_packs=True)
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config),
+    pack_dir = write_pack(scope, agent_pack.pack_config(config),
                                      tmp_path / "out")
     text = (pack_dir / agent_pack.QUALITY_NAME).read_text(encoding="utf-8")
 
@@ -2067,39 +2067,65 @@ def test_data_quality_omits_the_pack_list_figures_without_a_list(tmp_path):
         assert label not in text
 
 
-def test_the_pack_is_written_where_it_can_be_uploaded_from(tmp_path, monkeypatch):
-    """The pack is the one artefact that has to leave the machine.
+def test_nothing_is_delivered_into_the_input_folder(tmp_path, monkeypatch):
+    """`Input` holds the exports and nothing else; every delivery is under `Output`.
 
-    It is uploaded to the agent by hand, and a folder inside a git checkout is
-    unsynced and unfindable from anywhere else -- so it lands in the OneDrive
-    folder the source CSVs already arrive in. Never created, only used when it
-    is there: a path conjured inside a OneDrive that is not really set up syncs
-    nowhere while looking to the operator like it worked.
+    The pack used to land beside the exports, answer key included, as a
+    second copy of what the agent's own folder held. `Output` is created only
+    where `Input` proves the sync is real, and without that proof nothing is
+    conjured and the checkout is used.
     """
-    import pipeline.scripts.build_agent_pack as build
+    from pipeline.scripts import process_cplan
 
+    monkeypatch.delenv(process_cplan.OUTPUT_ROOT_ENV, raising=False)
     onedrive = tmp_path / "OneDrive - Example"
-    monkeypatch.setattr(build, "find_onedrive_root", lambda: onedrive)
+    monkeypatch.setattr(process_cplan, "find_onedrive_root", lambda: onedrive)
 
-    assert build.resolve_output_dir() == build.LOCAL_OUTPUT_DIR, (
+    assert process_cplan.resolve_output_root() == process_cplan.OUTPUT_DIR, (
         "a OneDrive without the CPLAN folder should fall back, not be created")
-    assert not (onedrive / build.ONEDRIVE_INPUT_DIR).exists()
+    assert not (onedrive / process_cplan.ONEDRIVE_OUTPUT_DIR).exists()
 
-    (onedrive / build.ONEDRIVE_INPUT_DIR).mkdir(parents=True)
-    assert build.resolve_output_dir() == onedrive / build.ONEDRIVE_INPUT_DIR
+    (onedrive / process_cplan.ONEDRIVE_INPUT_DIR).mkdir(parents=True)
+    root = process_cplan.resolve_output_root()
+    assert root == onedrive / process_cplan.ONEDRIVE_OUTPUT_DIR
+    assert root != onedrive / process_cplan.ONEDRIVE_INPUT_DIR
+    assert root.is_dir()
 
-    monkeypatch.setattr(build, "find_onedrive_root", lambda: None)
-    assert build.resolve_output_dir() == build.LOCAL_OUTPUT_DIR
+    monkeypatch.setattr(process_cplan, "find_onedrive_root", lambda: None)
+    assert process_cplan.resolve_output_root() == process_cplan.OUTPUT_DIR
+
+
+def test_a_named_output_folder_wins_and_must_exist(tmp_path, monkeypatch):
+    """The flag first, then the variable a scheduler sets; never conjured.
+
+    A typo in a named folder would otherwise create a folder nobody looks in
+    and report a clean run, so a named folder that is not there is an error.
+    """
+    from pipeline.scripts import process_cplan
+
+    monkeypatch.setattr(process_cplan, "find_onedrive_root", lambda: None)
+    by_env = tmp_path / "by-env"
+    by_flag = tmp_path / "by-flag"
+    by_env.mkdir()
+    by_flag.mkdir()
+    monkeypatch.setenv(process_cplan.OUTPUT_ROOT_ENV, str(by_env))
+    assert process_cplan.resolve_output_root() == by_env
+    assert process_cplan.resolve_output_root(str(by_flag)) == by_flag
+
+    missing = tmp_path / "typo"
+    with pytest.raises(process_cplan.OutputRootError):
+        process_cplan.resolve_output_root(str(missing))
+    assert not missing.exists(), "a named folder was conjured"
 
 
 def test_the_pack_cannot_be_mistaken_for_its_own_input(tmp_path):
-    """Output and input now share a folder, so the names must not overlap.
+    """No delivered name may match an input glob.
 
-    Nothing in the pipeline deletes from there and the input globs are all
-    specific, so today the two sets sit side by side harmlessly. The failure
-    this guards against is a later rename -- a pack file called
-    `CommunicationPacks.csv` would be read back in as source data on the next
-    run, and the run would succeed, which is the worst way for it to go wrong.
+    The deliveries no longer share a folder with the exports by default, but
+    `--out-dir` can point anywhere, including there. The failure this guards
+    against is a later rename -- a pack file called `CommunicationPacks.csv`
+    would be read back in as source data on the next run, and the run would
+    succeed, which is the worst way for it to go wrong.
     """
     import fnmatch
 
@@ -2177,7 +2203,7 @@ def test_a_question_answered_anywhere_shipped_is_graded_a_control(tmp_path):
     """
     scope, config = _scope(tmp_path)
     packed = agent_pack.pack_config(config)
-    pack_dir = agent_pack.write_pack(scope, packed, tmp_path / "out")
+    pack_dir = write_pack(scope, packed, tmp_path / "out")
     statements = _pack_statements(pack_dir)
 
     found_a_control = False
@@ -2243,8 +2269,8 @@ def test_the_pack_is_rewritten_in_place(tmp_path):
     """
     scope, config = _scope(tmp_path)
     out_dir = tmp_path / "out"
-    first = sorted(p.name for p in agent_pack.write_pack(scope, config, out_dir).iterdir())
-    second = sorted(p.name for p in agent_pack.write_pack(scope, config, out_dir).iterdir())
+    first = sorted(p.name for p in write_pack(scope, config, out_dir).iterdir())
+    second = sorted(p.name for p in write_pack(scope, config, out_dir).iterdir())
     assert first == second
 
 
@@ -2401,12 +2427,11 @@ def test_boards_cite_only_measures_the_breakdowns_file_writes(tmp_path):
 def test_every_pack_file_is_named_by_the_things_that_index_it(tmp_path):
     """A file no table of contents names is a file the agent never opens.
 
-    Four documents route the agent to the pack -- the README inside it, the
-    skill manifest, the instructions, and the archive's own file list -- and
-    each is maintained by hand.
+    Three documents route the agent to the pack -- the skill manifest, the
+    instructions, and the archive's own file list -- and each is maintained
+    by hand.
     """
-    pack_dir, out_dir, _, _ = _pack(tmp_path)
-    readme = (pack_dir / agent_pack.README_NAME).read_text(encoding="utf-8")
+    _, out_dir, _, _ = _pack(tmp_path)
     instructions = (out_dir / agent_pack.INSTRUCTIONS_NAME).read_text(encoding="utf-8")
     with zipfile.ZipFile(out_dir / agent_pack.SKILL_ZIP_NAME) as archive:
         manifest = archive.read("SKILL.md").decode("utf-8")
@@ -2414,39 +2439,12 @@ def test_every_pack_file_is_named_by_the_things_that_index_it(tmp_path):
     for name in (agent_pack.SUMMARY_NAME, agent_pack.GLOSSARY_NAME,
                  agent_pack.QUALITY_NAME, agent_pack.CALENDAR_NAME,
                  agent_pack.BREAKDOWN_NAME, agent_pack.ACTIVITIES_CSV_NAME):
-        assert name in readme, f"the README does not list {name}"
         assert name in manifest, f"the skill manifest does not list {name}"
         assert name in instructions, f"the instructions do not list {name}"
 
 
-# Every numbered pack file, wherever it is named in prose. Upper case allowed
-# because `00-README.txt` is one of them.
+# Every numbered pack file, wherever it is named in prose.
 _PACK_FILE_NAME = re.compile(r"\d\d-[A-Za-z-]+\.(?:txt|csv)")
-
-
-@pytest.mark.parametrize("with_packs", [False, True])
-def test_the_packs_readme_names_every_file_beside_it_and_no_others(tmp_path, with_packs):
-    """The table of contents follows the folder, in both directions.
-
-    Naming a file that is not there sends a reader looking for it and, when
-    the reader is an agent, gets the miss answered from somewhere else.
-    Leaving one out is how `06-breakdowns.csv` shipped unmentioned once, and
-    how `07-packs.csv` -- the only answer to "which packs have nothing
-    planned" -- shipped unmentioned a release later.
-
-    Both states are real: the pack export is optional, so the file list is
-    six names on one machine and seven on another, and the README has to be
-    right on both.
-    """
-    pack_dir, _, _, _ = _pack(tmp_path / f"state-{with_packs}", with_packs=with_packs)
-    readme = (pack_dir / agent_pack.README_NAME).read_text(encoding="utf-8")
-
-    named = set(_PACK_FILE_NAME.findall(readme))
-    written = {path.name for path in pack_dir.iterdir()}
-    assert named == written, (
-        f"the README names {sorted(named - written)} that the folder does not hold, "
-        f"and omits {sorted(written - named)} that it does")
-    assert (agent_pack.PACKS_CSV_NAME in named) is with_packs
 
 
 @pytest.mark.parametrize("with_packs", [False, True])
@@ -2479,14 +2477,15 @@ def test_a_missing_required_file_fails_the_archive_rather_than_shrinking_it(tmp_
 
     Over all seven names, a write that failed upstream would produce a
     complete-looking archive with a file missing -- uploaded, grounded on,
-    and wrong about a figure nobody can trace. A `FileNotFoundError` while
-    packing is the cheapest place for that to surface.
+    and wrong about a figure nobody can trace. A `KeyError` while packing is
+    the cheapest place for that to surface.
     """
-    pack_dir, out_dir, _, _ = _pack(tmp_path)
-    (pack_dir / agent_pack.ACTIVITIES_CSV_NAME).unlink()
+    scope, config = _scope(tmp_path)
+    files = agent_pack.pack_files(scope, agent_pack.pack_config(config))
+    del files[agent_pack.ACTIVITIES_CSV_NAME]
 
-    with pytest.raises(FileNotFoundError):
-        agent_pack._write_skill_zip(pack_dir, out_dir / "second-skill.zip")
+    with pytest.raises(KeyError):
+        agent_pack._write_skill_zip(files, tmp_path / "second-skill.zip")
 
 
 def test_the_glossary_says_a_median_never_combines(tmp_path):
@@ -2568,7 +2567,7 @@ def _pack_with_members(tmp_path, *names, **overrides):
     config = _replace(config, breakdown_fields=tuple(fields))
     scope = load_fixture_scope(tmp_path / "csv", config, membership=_members(*names))
     out_dir = tmp_path / "out"
-    pack_dir = agent_pack.write_pack(scope, config, out_dir)
+    pack_dir = write_pack(scope, config, out_dir)
     return pack_dir, out_dir, scope, config
 
 
@@ -2904,7 +2903,7 @@ def test_a_very_long_run_states_its_span_instead_of_every_week(tmp_path):
     frame.loc[index, "end_day"] = date(2025, 12, 10)
     scope.frame = frame
 
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config),
+    pack_dir = write_pack(scope, agent_pack.pack_config(config),
                                      tmp_path / "out")
     row = next(r for r in _activities(pack_dir) if r["Tracking ID"] == "IC-0021")
 
@@ -2962,7 +2961,7 @@ def test_a_week_nothing_starts_in_still_gets_a_row_when_something_runs(tmp_path)
     frame.loc[index, "end_date"] = pd.Timestamp(date(2025, 5, 28), tz=tz)
     frame.loc[index, "end_day"] = date(2025, 5, 28)
     scope.frame = frame
-    pack_dir = agent_pack.write_pack(scope, agent_pack.pack_config(config),
+    pack_dir = write_pack(scope, agent_pack.pack_config(config),
                                      tmp_path / "out")
 
     week = _total_week(pack_dir, "W20")
@@ -3003,7 +3002,7 @@ def _roster(pack_dir):
 
 def _roster_pack(tmp_path, generated=ROSTER_ANCHOR, **overrides):
     scope, config = _scope(tmp_path, **overrides)
-    return agent_pack.write_pack(scope, agent_pack.pack_config(config),
+    return write_pack(scope, agent_pack.pack_config(config),
                                  tmp_path / "out", generated=generated)
 
 
@@ -3244,7 +3243,7 @@ def test_an_activity_running_past_the_last_start_keeps_its_later_weeks(tmp_path)
         screen(1, "Runs into the following week", "2026-08-10", "2026-08-21"),
         screen(2, "Starts last and runs longest", "2026-08-18", "2026-09-01"),
     ])
-    pack_dir = agent_pack.write_pack(scope, config, tmp_path / "out",
+    pack_dir = write_pack(scope, config, tmp_path / "out",
                                      generated=date(2026, 8, 18))
 
     row = next(r for r in _activities(pack_dir) if r["Tracking ID"].endswith("0012-ESC"))
@@ -3297,7 +3296,7 @@ def _board_pack(tmp_path):
         fields.extend(split_fields(members)) if field == "executives" else fields.append(field)
     config = _replace(config, breakdown_fields=tuple(fields))
     scope = load_fixture_scope(tmp_path / "csv", config, membership=members)
-    pack_dir = agent_pack.write_pack(scope, config, tmp_path / "out")
+    pack_dir = write_pack(scope, config, tmp_path / "out")
     return pack_dir, scope
 
 
