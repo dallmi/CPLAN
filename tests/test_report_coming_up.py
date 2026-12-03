@@ -133,9 +133,8 @@ def test_without_levels_there_is_no_level_filter(data):
 
 def test_the_footer_names_hidden_rows(data):
     page = _render(data)
-    assert ("2 rows in the whole export are marked not for general circulation and were "
-            "removed before filtering; how many of them involve GEB/GEB-1 in this horizon "
-            "cannot be known.") in page
+    assert ("<dt>Restricted</dt><dd>2 rows marked not for general circulation were removed "
+            "from the whole export. How many involve GEB/GEB-1 is unknown.</dd>") in page
     assert "activities not for general circulation are excluded" not in page
     none_hidden = copy.deepcopy(data)
     none_hidden["hidden_excluded"] = 0
@@ -279,8 +278,8 @@ def test_an_event_title_with_markup_stays_text(data):
 
 
 def test_the_coverage_line_is_in_the_footer(data):
-    assert ("9 of 31 GEB/GEB-1 activities belong to an event. The rest are shown on their "
-            "own: they are not part of an event in this horizon.") in _render(data)
+    assert ("<dt>In events</dt><dd>9 of 31 GEB/GEB-1 activities; "
+            "the rest stand alone.</dd>") in _render(data)
 
 
 def test_validate_catches_a_supporting_activity_without_an_event(data):
@@ -452,9 +451,9 @@ def test_the_footer_names_series_and_does_not_call_them_unlinked(data):
     tagged = copy.deepcopy(data)
     tagged["coverage"]["series"] = [["Client letter series 2026", 347]]
     page = _render(tagged)
-    assert "Not grouped, a series running 347 days: Client letter series 2026." in page
+    assert "<dt>Series</dt><dd>Not grouped: Client letter series 2026, running 347 days.</dd>" in page
     assert "no pack links them to anything else" not in page
-    assert "not part of an event" in page
+    assert "the rest stand alone" in page
 
 
 def test_the_drawer_data_carries_the_series(data):

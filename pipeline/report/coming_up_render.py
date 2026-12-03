@@ -492,31 +492,33 @@ def build_view(data):
         })
 
     gaps = sum(1 for a in leaders if a["completeness"] < 100)
-    footer = []
-    coverage = data.get("coverage")
-    if coverage:
-        footer.append(f"{coverage['geb_in_events']} of {coverage['geb_total']} GEB/GEB-1 "
-                      "activities belong to an event. The rest are shown on their own: they are "
-                      "not part of an event in this horizon.")
-        for title, days in coverage.get("series", []):
-            span = "with no end date" if days is None else f"running {days} days"
-            footer.append(f"Not grouped, a series {span}: {title}.")
-        for title, count in coverage.get("packs_over_cap", []):
-            footer.append(f"Not grouped, too large for one row: {title} "
-                          f"({count} activities in this horizon).")
+    # What the page leaves out, one short line a term -- a reader scans the
+    # terms and reads only the line they care about.
+    footer = [("Social posts", "Planned in Sprinklr, not part of this source.")]
     if data["hidden_excluded"]:
         # The count is taken on load, across every file, date and activity --
         # before the leadership filter and the horizon. Stating it as a fact
         # about this view would tell a leadership reader that many of *their*
         # activities are hidden, which nothing here can know.
         n = data["hidden_excluded"]
-        footer.append(f"{_plural(n, 'row', 'rows')} in the whole export "
-                      f"{'is' if n == 1 else 'are'} marked not for general circulation and "
-                      f"{'was' if n == 1 else 'were'} removed before filtering; how many of them "
-                      "involve GEB/GEB-1 in this horizon cannot be known.")
+        footer.append(("Restricted", f"{_plural(n, 'row', 'rows')} marked not for general "
+                       f"circulation {'was' if n == 1 else 'were'} removed from the whole export. "
+                       "How many involve GEB/GEB-1 is unknown."))
+    if gaps:
+        footer.append(("Incomplete", f"{_plural(gaps, 'activity', 'activities')} "
+                       f"{'has' if gaps == 1 else 'have'} incomplete planning data, "
+                       "marked “Data %”."))
+    coverage = data.get("coverage")
+    if coverage:
+        footer.append(("In events", f"{coverage['geb_in_events']} of {coverage['geb_total']} "
+                       "GEB/GEB-1 activities; the rest stand alone."))
+        for title, days in coverage.get("series", []):
+            span = "no end date" if days is None else f"running {days} days"
+            footer.append(("Series", f"Not grouped: {title}, {span}."))
+        for title, count in coverage.get("packs_over_cap", []):
+            footer.append(("Too large", f"Not grouped: {title}, {count} activities."))
     if not levels_available:
-        footer.append("GEB and GEB-1 cannot be told apart without the member list; "
-                      "every entry shows GEB/GEB-1.")
+        footer.append(("Levels", "GEB and GEB-1 cannot be told apart without the member list."))
     age = int(data.get("export_age_days") or 0)
 
     calendar = _calendar_view(data, leaders, weeks, phrase)
@@ -535,11 +537,6 @@ def build_view(data):
                                    f"{generated.year}, {generated:%H:%M}"),
             "tiles_caption": esc(f"Focus: {phrase}, {weekday_day_month(_d(weeks[0]['first_day']))}"
                                  f" – {weekday_day_month(_d(weeks[0]['last_day']))}."),
-            "gap_line": esc(
-                f"{_plural(gaps, 'activity', 'activities')} in this view "
-                f"{'has' if gaps == 1 else 'have'} incomplete planning data (marked "
-                "“Data %”). Details are thinner there, not the activity less important."
-                if gaps else "Every activity in this view has complete planning data."),
             "detail_json": esc(json.dumps(
                 {"activities": {a["key"]: _detail(a) for a in activities}, "events": events},
                 ensure_ascii=False, sort_keys=True)),
@@ -561,7 +558,7 @@ def build_view(data):
                           "label": esc(f"{e['name']} · {e['level']} ({e['count']})" if e["level"]
                                        else f"{e['name']} ({e['count']})")}
                          for e in data.get("executives", [])],
-        "footer_lines": [esc(line) for line in footer],
+        "footer_lines": [(esc(term), esc(line)) for term, line in footer],
     }
 
 
@@ -675,6 +672,6 @@ def render(view, *, template_path=None):
             "days": days,
         }))
     scalars["weeks"] = "\n".join(rendered_weeks)
-    scalars["footer_lines"] = "\n".join(_one(rows, "footer_line", {"text": line})
-                                        for line in view["footer_lines"])
+    scalars["footer_lines"] = "\n".join(_one(rows, "footer_line", {"term": term, "text": line})
+                                        for term, line in view["footer_lines"])
     return substitute(page, scalars, where="page")

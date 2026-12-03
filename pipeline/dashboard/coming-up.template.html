@@ -531,9 +531,10 @@
   <div class="about" id="about-content" hidden>
     <section>
       <h3>Not visible here</h3>
-      <p>Social media posts planned in Sprinklr are not part of this source.</p>
-      <p>{{ gap_line }}</p>
+      <!-- What the page leaves out, a term and one short line each. -->
+      <dl class="terms">
 {{ footer_lines }}
+      </dl>
     </section>
     <section>
       <h3>Terms</h3>
@@ -1556,5 +1557,5 @@
 <button class="later-item" data-key="{{ key }}" data-type="{{ type_attr }}" data-pri="{{ pri }}" data-levels="{{ levels }}" data-day="{{ day }}" data-support="0" data-people="{{ people }}"><b>{{ when }}</b>{{ title }}</button>
 
 [footer_line]
-      <p>{{ text }}</p>
+        <dt>{{ term }}</dt><dd>{{ text }}</dd>
 -->

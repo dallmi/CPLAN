@@ -355,7 +355,8 @@ def test_the_notes_on_the_data_open_in_the_panel_not_on_the_page(page):
     assert "Sprinklr" in body and "Communication planning system" in body
     # The terms are a list to look up, not a paragraph to read.
     terms = page.eval_on_selector_all("#dr-body .terms dt", "els => els.map(e => e.textContent)")
-    assert terms[:5] == ["Event", "Series", "Supporting", "Short notice", "Reach"]
+    assert terms[:5] == ["Social posts", "Restricted", "Incomplete", "In events", "Event"]
+    assert terms[5:8] == ["Series", "Supporting", "Short notice"]
     assert "Every entry is a plan" not in body
     assert page.is_hidden("#dr-prev") and page.is_hidden("#dr-next")
     page.keyboard.press("Escape")
