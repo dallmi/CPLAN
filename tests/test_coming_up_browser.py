@@ -45,6 +45,26 @@ def _open(page):
     page.messages.clear()
 
 
+def _pick(page, group, value):
+    """Tick one value in a filter of the bar, as a reader does, and close it."""
+    page.click(f"#f-{group} .cp-trigger")
+    boxes = page.locator(f"#f-{group} input[type=checkbox]")
+    # Found by value in script, so a name with quotes needs no selector escaping.
+    index = boxes.evaluate_all("(bs, v) => bs.findIndex(b => b.value === v)", value)
+    assert index >= 0, f"{value!r} is not offered under {group}"
+    boxes.nth(index).check()
+    page.keyboard.press("Escape")
+    assert page.locator(f"#f-{group} .cp-pop").is_hidden()
+
+
+def _chosen(page, group):
+    return page.eval_on_selector_all(f"#f-{group} input:checked", "bs => bs.map(b => b.value)")
+
+
+def _clear(page):
+    page.click("#chip-clear")
+
+
 def _week_state(page):
     return page.eval_on_selector_all(
         ".week", "ws => ws.map(w => [w.classList.contains('open'), w.querySelector('.wk-sum').textContent])")
@@ -86,13 +106,16 @@ def test_print_opens_every_week_and_restores_afterwards(page):
     assert [open_ for open_, _ in _week_state(page)] == [True, False, False, False]
 
 
-def test_a_chip_filters_rows_tiles_and_counts(page):
+def test_a_filter_narrows_rows_tiles_and_counts(page):
     _open(page)
-    page.click('.chip[data-value="External"]')
+    assert page.locator("#chip-clear").count() == 0
+    _pick(page, "type", "External")
     visible = page.eval_on_selector_all(".row", "rs => rs.filter(r => !r.hidden).map(r => r.dataset.type)")
     assert visible and set(visible) == {"External"}
     assert page.text_content('[data-tile="internal"]') == "0"
-    assert page.locator("#reset:not([hidden])").count() == 1
+    assert page.locator("#chip-clear").count() == 1
+    assert "Type: External" in page.text_content("#filter-chips")
+    assert page.inner_text("#f-type .cp-count") == "(1)"
 
 
 def test_the_drawer_words_lead_time_on_edge_values(page, tmp_path):
@@ -257,7 +280,7 @@ def _visible_leaders(page):
 
 def test_choosing_an_executive_filters_rows_events_and_tiles(page):
     _open(page)
-    page.select_option("#exec", "Group CFO")
+    _pick(page, "person", "Group CFO")
     people = _visible_leaders(page)
     assert people and all("Group CFO" in p for p in people)
     assert page.text_content('[data-tile="count"]') == "1"
@@ -269,28 +292,82 @@ def test_choosing_an_executive_filters_rows_events_and_tiles(page):
     assert "Group CFO" in page.text_content("#print-filters")
 
 
-def test_reset_clears_the_executive(page):
+def test_clear_all_clears_the_executive(page):
     _open(page)
-    page.select_option("#exec", "Group CFO")
-    page.click("#reset")
-    assert page.eval_on_selector("#exec", "s => s.value") == ""
+    _pick(page, "person", "Group CFO")
+    _clear(page)
+    assert _chosen(page, "person") == []
     assert len(_visible_leaders(page)) == 31
 
 
-def test_an_executive_and_a_chip_can_leave_nothing(page):
+def test_removing_a_chip_drops_only_its_filter(page):
     _open(page)
-    page.select_option("#exec", "Group CFO")
-    page.click('.chip[data-group="pri"][data-value="4"]')
+    _pick(page, "person", "Group CFO")
+    _pick(page, "type", "External")
+    page.click('#filter-chips .x[data-g="type"]')
+    assert _chosen(page, "person") == ["Group CFO"] and _chosen(page, "type") == []
+    people = _visible_leaders(page)
+    assert people and all("Group CFO" in p for p in people)
+
+
+def test_two_executives_show_the_activities_of_either(page):
+    _open(page)
+    _pick(page, "person", "Group CFO")
+    one = len(_visible_leaders(page))
+    _pick(page, "person", "Group CEO")
+    people = _visible_leaders(page)
+    assert len(people) > one
+    assert all("Group CFO" in p or "Group CEO" in p for p in people)
+    assert "executive Group CFO, Group CEO" in page.text_content("#print-filters")
+
+
+def test_an_advanced_filter_narrows_the_list(page):
+    _open(page)
+    assert page.locator("#filter-adv").is_hidden()
+    page.click("#adv-toggle")
+    _pick(page, "region", "APAC")
+    regions = page.evaluate("""() => {
+        const detail = JSON.parse(document.getElementById('board-data').textContent).activities;
+        return [...document.querySelectorAll('.row')].filter(r => !r.hidden && r.dataset.support === '0')
+          .map(r => detail[r.dataset.key].region); }""")
+    assert regions and set(regions) == {"APAC"}
+    assert page.inner_text("#adv-count") == "(1)"
+    assert "region APAC" in page.text_content("#print-filters")
+
+
+def test_a_filter_counts_what_each_value_would_show(page):
+    _open(page)
+    _pick(page, "type", "External")
+    page.click("#f-person .cp-trigger")
+    counts = page.eval_on_selector_all(
+        "#f-person .cp-opt", "os => Object.fromEntries(os.map(o => [o.querySelector('input').value, +o.querySelector('.n').textContent]))")
+    page.keyboard.press("Escape")
+    _pick(page, "person", "Group CFO")
+    assert len(_visible_leaders(page)) == counts["Group CFO"]
+
+
+def test_the_detail_panel_closes_from_the_cross_at_the_top(page):
+    _open(page)
+    page.locator(".row").first.click()
+    assert page.locator("#drawer.on").count() == 1
+    page.click("#dr-x")
+    assert page.locator("#drawer.on").count() == 0
+
+
+def test_an_executive_and_a_priority_can_leave_nothing(page):
+    _open(page)
+    _pick(page, "person", "Group CFO")
+    _pick(page, "pri", "4")
     assert _visible_leaders(page) == []
     assert page.text_content('[data-tile="count"]') == "0"
-    page.click("#reset")
-    assert page.eval_on_selector("#exec", "s => s.value") == ""
+    _clear(page)
+    assert _chosen(page, "person") == [] and _chosen(page, "pri") == []
     assert len(_visible_leaders(page)) == 31
 
 
-def test_the_bod_chip_filters_to_the_board(page):
+def test_the_bod_level_filters_to_the_board(page):
     _open(page)
-    page.click('.chip[data-group="lvl"][data-value="BoD"]')
+    _pick(page, "lvl", "BoD")
     people = _visible_leaders(page)
     assert people == [["Chairman", "Group CEO"]]
 
@@ -307,7 +384,7 @@ def test_an_executive_with_an_odd_name_can_be_chosen(page, tmp_path):
             if e["name"] == "Group CFO":
                 e["name"] = odd
     _variant(page, tmp_path, rename)
-    page.select_option("#exec", odd)
+    _pick(page, "person", odd)
     people = _visible_leaders(page)
     assert people and all(odd in p for p in people)
     assert page.text_content('[data-tile="count"]') == "1"
@@ -334,9 +411,10 @@ def test_a_series_activity_explains_itself_in_the_drawer(page, tmp_path):
 
 def _download(page, tmp_path, period):
     from openpyxl import load_workbook
-    page.select_option("#xlsx-period", period)
+    page.click("#xlsx")
     with page.expect_download() as info:
-        page.click("#xlsx")
+        page.click(f'#xlsx-pop .menu-item[data-period="{period}"]')
+    assert page.locator("#xlsx-pop").is_hidden()
     download = info.value
     target = tmp_path / download.suggested_filename
     download.save_as(target)
@@ -380,7 +458,7 @@ def test_the_excel_export_of_all_weeks_follows_the_filters(page, tmp_path):
     full = wb.active.max_row - HEAD
     assert full == _expected_rows(page, ".week")
     assert wb.active["A2"].value.startswith("Unfiltered")
-    page.select_option("#exec", "Group CFO")
+    _pick(page, "person", "Group CFO")
     _, narrowed = _download(page, tmp_path / "cfo", "all")
     executives = [narrowed.active.cell(r, 4).value for r in range(FIRST, narrowed.active.max_row + 1)]
     assert 0 < len(executives) < full
@@ -410,7 +488,7 @@ def test_the_one_pager_shows_only_the_focus_week(page):
         assert _shown(page, '.week:not(.focus)') == 0
         assert _shown(page, ".event-head") == 1
         assert _shown(page, '.event[data-event="eACF"] .ev-children .row') == 3
-        assert _shown(page, ".strip") == 0 and _shown(page, ".controls .group") == 0
+        assert _shown(page, ".strip") == 0 and _shown(page, ".filter-bar .cp") == 0
         assert _shown(page, ".tiles") == 1
     finally:
         page.emulate_media(media="screen")
@@ -540,20 +618,20 @@ def test_the_calendar_tab_replaces_the_list(page):
     assert page.messages == []
 
 
-def test_the_calendar_follows_a_chip(page):
+def test_the_calendar_follows_a_filter(page):
     _cal(page)
     before = page.locator(".cal-exec:visible").count()
-    page.click('.chip[data-value="External"]')
+    _pick(page, "type", "External")
     assert page.locator('.pcell.int:visible').count() == 0
     assert page.locator(".cal-exec:visible").count() < before
     assert page.locator('#cal thead th[data-day="2026-11-30"] small').inner_text() == "1 activity"
-    page.click("#reset")
+    _clear(page)
     assert page.locator(".cal-exec:visible").count() == before
 
 
 def test_the_calendar_follows_the_executive_filter(page):
     _cal(page)
-    page.select_option("#exec", "Group CEO")
+    _pick(page, "person", "Group CEO")
     assert page.locator(".cal-exec:visible").count() == 1
     assert page.locator(".grp:visible").count() == 1
 
@@ -601,10 +679,8 @@ def _apply(page, setup):
     if setup is None:
         return
     kind, target, value = setup
-    if kind == "select":
-        page.select_option(target, value)
-    elif kind == "chip":
-        page.click(f'.chip[data-group="{target}"][data-value="{value}"]')
+    if kind == "pick":
+        _pick(page, target, value)
     else:
         page.fill(target, value)
     page.wait_for_timeout(300)
@@ -619,9 +695,9 @@ def _parts(path):
 @pytest.mark.parametrize("period,setup,filters", [
     ("focus", None, {}),
     ("all", None, {}),
-    ("all", ("select", "#exec", "Group CFO"), {"executive": "Group CFO"}),
-    ("all", ("chip", "pri", "1"), {"priority": [1]}),
-    ("all", ("chip", "lvl", "GEB-1"), {"level": ["GEB-1"]}),
+    ("all", ("pick", "person", "Group CFO"), {"executive": "Group CFO"}),
+    ("all", ("pick", "pri", "1"), {"priority": [1]}),
+    ("all", ("pick", "lvl", "GEB-1"), {"level": ["GEB-1"]}),
     ("focus", ("fill", "#q", "Asia client forum press release"),
      {"search": "Asia client forum press release"}),
     ("all", ("fill", "#q", "no such activity anywhere"), {"search": "no such activity anywhere"}),

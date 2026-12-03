@@ -17,20 +17,31 @@
   body { margin: 0; background: var(--white); color: var(--black); font-family: var(--font); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
   button { font-family: inherit; font-size: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
   [hidden] { display: none !important; }
-  .page { max-width: 1280px; margin: 0 auto; padding: 40px 48px 64px; }
+  .page { max-width: 1280px; margin: 0 auto; padding: 8px 48px 64px; }
 
-  .head { display: flex; justify-content: space-between; gap: 48px; align-items: flex-start; }
-  .head-left { display: flex; gap: 18px; }
-  .head-bar { width: 5px; background: var(--primary); flex: none; }
-  .eyebrow { font-size: 12px; font-weight: 600; color: var(--grey-5); }
-  h1 { font-size: 40px; font-weight: 300; line-height: 1.1; letter-spacing: -0.015em; margin: 6px 0 8px; }
-  .subtitle { font-size: 14px; color: var(--grey-4); max-width: 64ch; }
-  .meta { display: grid; gap: 6px; font-size: 12.5px; justify-items: end; white-space: nowrap; }
-  .meta span:first-child { color: var(--grey-4); margin-right: 12px; }
+  /* The top bar: title, freshness and the actions on one line, the filters
+     under it. It stays on screen while the list scrolls, so what is filtered
+     is always in view. */
+  .topbar { position: sticky; top: 0; z-index: 10; background: var(--white); border-bottom: 1px solid var(--grey-1); }
+  .topbar-in { max-width: 1280px; margin: 0 auto; padding: 0 48px; }
+  .head { display: flex; justify-content: space-between; gap: 32px; align-items: center; padding: 14px 0 12px; }
+  .head-left { border-left: 3px solid var(--primary); padding-left: 12px; }
+  h1 { font-size: 22px; font-weight: 300; line-height: 1.15; margin: 0; white-space: nowrap; }
+  h1 b { font-weight: 600; }
+  .subtitle { font-size: 12.5px; color: var(--grey-4); margin-top: 2px; }
+  .head-right { display: flex; align-items: center; gap: 18px; }
+  .meta { display: flex; gap: 14px; font-size: 12px; white-space: nowrap; }
+  .meta span:first-child { color: var(--grey-4); margin-right: 5px; }
   .meta b { color: var(--grey-6); font-weight: 600; }
   .meta b.stale { color: var(--bronze-2); }
+  .meta .m-base, .meta .m-gen { display: none; }
+  .actions .btn { white-space: nowrap; }
+  /* The export menu opens under its button, right-aligned with the page edge. */
+  .cp-pop.menu { left: auto; right: 0; min-width: 190px; padding: 4px 0; }
+  .menu-item { display: block; width: 100%; padding: 6px 12px; font-size: 13px; color: var(--grey-6); white-space: nowrap; }
+  .menu-item:hover, .menu-item:focus-visible { background: var(--surface); color: var(--black); outline: none; }
 
-  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 36px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 28px; }
   .tile { border-top: 1px solid var(--black); padding-top: 10px; }
   .tile-label { font-size: 12.5px; color: var(--grey-5); }
   .tile-value { font-size: 36px; font-weight: 300; line-height: 1.15; margin-top: 2px; }
@@ -62,31 +73,68 @@
   .strip-note { display: flex; justify-content: space-between; gap: 24px; font-size: 11px; color: var(--grey-4); margin-top: 8px; }
   .legend i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); margin-right: 5px; vertical-align: 1px; }
 
-  .controls { display: none; position: sticky; top: 0; z-index: 5; background: var(--white); border-bottom: 1px solid var(--grey-1); margin-top: 36px; padding: 12px 0; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .js .controls { display: flex; }
-  .search { position: relative; flex: 1 1 280px; max-width: 340px; }
-  .search input { width: 100%; font-family: inherit; font-size: 13.5px; padding: 8px 30px 8px 10px; border: 1px solid var(--grey-3); border-radius: 2px; background: var(--white); color: var(--black); }
+  .actions { display: flex; gap: 6px; align-items: center; }
+  .btn { font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--grey-1); border-radius: 2px; color: var(--grey-6); background: var(--white); }
+  .btn:hover { background: var(--surface); border-color: var(--grey-3); }
+
+  /* The filter bar: search, the four filters read most, the rest under
+     Advanced, and the active filters as removable chips underneath. */
+  .filter-bar { display: none; flex-wrap: wrap; align-items: center; gap: 8px 8px; padding: 10px 0 10px; border-top: 1px solid var(--surface); }
+  .js .filter-bar { display: flex; }
+  .fb-label { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--grey-4); margin-right: 4px; }
+  .search { position: relative; flex: 0 1 300px; }
+  .search input { width: 100%; font-family: inherit; font-size: 13px; padding: 6px 30px 6px 10px; border: 1px solid var(--grey-1); border-radius: 2px; background: var(--white); color: var(--black); }
+  .search input:hover { border-color: var(--grey-3); }
   .search input:focus { outline: 2px solid var(--black); outline-offset: -1px; }
-  .search kbd { position: absolute; right: 8px; top: 7px; font-family: inherit; font-size: 11px; color: var(--grey-4); border: 1px solid var(--grey-1); padding: 0 5px; border-radius: 2px; }
-  .group { display: flex; gap: 4px; align-items: center; }
-  .group-label { font-size: 11.5px; color: var(--grey-4); margin-right: 4px; }
-  .chip { font-size: 12.5px; padding: 4px 9px; border: 1px solid var(--grey-1); border-radius: 2px; color: var(--grey-5); background: var(--white); }
-  .chip:hover { border-color: var(--grey-3); color: var(--black); }
-  .chip.on { background: var(--grey-6); border-color: var(--grey-6); color: var(--white); }
-  .chip .n { color: var(--grey-3); margin-left: 4px; }
-  .chip.on .n { color: var(--grey-2); }
-  .exec { font-family: inherit; font-size: 12.5px; padding: 4px 6px; border: 1px solid var(--grey-1); border-radius: 2px; background: var(--white); color: var(--grey-6); max-width: 260px; }
-  .exec:focus { outline: 2px solid var(--black); outline-offset: -1px; }
-  .actions { margin-left: auto; display: flex; gap: 6px; }
-  .btn { font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--grey-1); border-radius: 2px; color: var(--grey-6); }
-  .btn:hover { background: var(--surface); }
-  .reset { font-size: 12.5px; color: var(--info); padding: 5px 4px; }
+  .search kbd { position: absolute; right: 8px; top: 6px; font-family: inherit; font-size: 11px; color: var(--grey-4); border: 1px solid var(--grey-1); padding: 0 5px; border-radius: 2px; }
+  .filter-adv { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; padding-top: 8px; border-top: 1px dashed var(--grey-1); }
+  .filter-adv[hidden] { display: none !important; }
+  .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+  .filter-chips:empty { display: none; }
+
+  /* A filter: a button that opens a checklist. Black, not red, marks a filter
+     in use: red on this page means share price sensitive. */
+  .cp { position: relative; }
+  .cp-trigger { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--grey-1); border-radius: 2px; background: var(--white); color: var(--grey-6); }
+  .cp-trigger:hover { background: var(--surface); border-color: var(--grey-3); }
+  .cp-trigger.open { border-color: var(--black); }
+  .cp-trigger.has-sel { border-color: var(--grey-6); color: var(--black); font-weight: 600; }
+  .cp-count { font-size: 11.5px; color: var(--grey-4); font-weight: 400; }
+  .cp-caret { width: 6px; height: 6px; border-right: 1.5px solid var(--grey-4); border-bottom: 1.5px solid var(--grey-4); transform: rotate(45deg); margin: -3px 0 0 4px; transition: transform .15s; }
+  .cp-trigger.open .cp-caret { transform: rotate(225deg); margin-top: 3px; }
+  .cp-pop { position: absolute; top: calc(100% + 3px); left: 0; z-index: 12; min-width: 250px; max-width: 340px; background: var(--white); border: 1px solid var(--grey-1); border-radius: 2px; box-shadow: 0 2px 8px rgba(0, 0, 0, .10); display: flex; flex-direction: column; max-height: 380px; }
+  .cp-pop[hidden] { display: none !important; }
+  .cp-search { margin: 8px 8px 4px; font-family: inherit; font-size: 12.5px; padding: 5px 8px; border: 1px solid var(--grey-1); border-radius: 2px; }
+  .cp-search:focus { outline: 2px solid var(--black); outline-offset: -1px; }
+  .cp-actions { display: flex; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--grey-1); background: var(--row-alt); }
+  .cp-action { font-size: 11.5px; padding: 2px 8px; border: 1px solid var(--grey-1); border-radius: 2px; background: var(--white); color: var(--grey-5); }
+  .cp-action:hover { color: var(--black); border-color: var(--grey-3); }
+  .cp-list { overflow-y: auto; padding: 4px 0; }
+  .cp-group { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--grey-3); padding: 8px 10px 2px; }
+  .cp-opt { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 13px; cursor: pointer; user-select: none; }
+  .cp-opt:hover { background: var(--surface); }
+  .cp-opt input { margin: 0; accent-color: var(--grey-6); cursor: pointer; }
+  .cp-opt .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cp-opt .n { font-size: 11.5px; color: var(--grey-4); }
+  .cp-opt.empty .t { color: var(--grey-3); }
+  .cp-opt[hidden] { display: none; }
+  .cp-hint { font-size: 11px; color: var(--grey-4); padding: 6px 10px 8px; border-top: 1px solid var(--surface); }
+  .adv-toggle[aria-expanded="true"] .cp-caret { transform: rotate(225deg); margin-top: 3px; }
+
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 2px 4px 2px 8px; background: var(--surface); border: 1px solid var(--grey-1); border-radius: 2px; color: var(--grey-6); }
+  .chip b { font-weight: 600; color: var(--grey-5); }
+  .chip .x { font-size: 13px; line-height: 1; color: var(--grey-4); padding: 1px 4px; border-radius: 2px; }
+  .chip .x:hover { color: var(--black); background: var(--white); }
+  .chip-clear { font-size: 12px; color: var(--info); padding: 2px 4px; }
+  .chip-clear:hover { text-decoration: underline; }
+  .fb-result { font-size: 12px; color: var(--grey-5); margin-right: 4px; }
   .print-filters { display: none; }
 
   /* Two views of the same activities: the list by day, and a calendar with one
      row per executive. Without script both stay on the page, one after the other. */
-  .tabs { display: none; gap: 4px; margin-top: 24px; border-bottom: 1px solid var(--grey-1); }
+  .tabs { display: none; gap: 4px; margin-top: 24px; border-bottom: 1px solid var(--grey-1); align-items: flex-end; }
   .js .tabs { display: flex; }
+  .tabs #expand { margin: 0 0 8px auto; }
   .tab { padding: 8px 18px 9px; border-top: 3px solid transparent; font-size: 14px; font-weight: 600; color: var(--grey-5); }
   .tab span { display: block; font-size: 12px; font-weight: 400; color: var(--grey-4); }
   .tab:hover { background: var(--surface-alt); }
@@ -153,7 +201,7 @@
   .week.open .wk-body { display: block; }
   .nomatch, .wk-empty { font-size: 13px; color: var(--grey-4); padding: 8px 0 18px 236px; }
 
-  .day { display: grid; grid-template-columns: 220px 1fr; gap: 16px; border-top: 1px solid var(--surface); padding: 8px 0; scroll-margin-top: 80px; }
+  .day { display: grid; grid-template-columns: 220px 1fr; gap: 16px; border-top: 1px solid var(--surface); padding: 8px 0; scroll-margin-top: 150px; }
   .day-label { font-size: 13px; color: var(--grey-6); padding-top: 7px; }
   .day-label b { font-weight: 600; margin-right: 4px; }
   .day-none { font-size: 12.5px; color: var(--grey-3); padding: 7px 0; }
@@ -228,6 +276,9 @@
   .dr-nav button { border: 1px solid var(--grey-1); border-radius: 2px; padding: 2px 8px; font-size: 12px; color: var(--grey-6); }
   .dr-nav button:hover:not(:disabled) { background: var(--surface); }
   .dr-nav button:disabled { color: var(--grey-2); cursor: default; }
+  /* The close cross: where the eye goes first, beside the Close button at the foot. */
+  .dr-nav .dr-x { border-color: transparent; margin-left: 6px; padding: 0 6px; font-size: 20px; line-height: 1; color: var(--grey-5); }
+  .dr-nav .dr-x:hover { color: var(--black); background: var(--surface); }
   .dr-title { font-size: 22px; font-weight: 300; line-height: 1.25; margin: 10px 0 6px; }
   .dr-when { font-size: 13px; color: var(--grey-6); }
   .dr-flags { margin-top: 8px; }
@@ -252,9 +303,14 @@
     @page { size: A4 portrait; margin: 12mm; }
     body { font-size: 11px; }
     .page { padding: 0; max-width: none; }
-    h1 { font-size: 28px; }
-    .js .controls { display: block; position: static; border: 0; padding: 0; margin-top: 14px; }
-    .controls .search, .controls .group, .controls .actions, .controls .reset, .drawer, .scrim, .chev, .wk-toggle, .arrow, .cols-head { display: none !important; }
+    h1 { font-size: 24px; }
+    .topbar { position: static; border: 0; }
+    .topbar-in { padding: 0; }
+    .head { padding: 0; }
+    .meta { flex-direction: column; align-items: flex-end; gap: 2px; }
+    .meta .m-base, .meta .m-gen { display: block; }
+    .js .filter-bar { display: block; border: 0; padding: 6px 0 0; }
+    .filter-bar > :not(.print-filters), .actions, .drawer, .scrim, .chev, .wk-toggle, .arrow, .cols-head, .tabs #expand { display: none !important; }
     .print-filters { display: block; font-size: 11px; color: var(--grey-5); }
     .tiles { margin-top: 18px; gap: 18px; }
     .tile-value { font-size: 24px; }
@@ -297,7 +353,7 @@
     .onepager body { font-size: 9.5px; }
     .onepager .page { padding: 0; }
     .onepager h1 { font-size: 20px; margin: 2px 0 2px; }
-    .onepager .subtitle, .onepager .eyebrow { font-size: 9px; }
+    .onepager .subtitle { font-size: 9px; }
     .onepager .meta { font-size: 9px; gap: 2px; }
     .onepager .tiles { margin-top: 10px; gap: 12px; }
     .onepager .tile { padding-top: 4px; }
@@ -306,7 +362,7 @@
     .onepager .section-title, .onepager .section-q, .onepager .strip, .onepager .strip-note,
     .onepager .week:not(.focus), .onepager .foot, .onepager .cols-head { display: none !important; }
     .onepager .ev-children .row { grid-template-columns: 106px minmax(0, 1fr) 44px 42px 128px; padding-left: 12px; }
-    .onepager .controls { margin-top: 8px; }
+    .onepager .filter-bar { padding-top: 4px; }
     .onepager .week-head { padding: 6px 0 4px; grid-template-columns: 210px 1fr; }
     .onepager .wk-title { font-size: 12px; white-space: nowrap; }
     .onepager .wk-title .tag { font-size: 8px; padding: 1px 5px; }
@@ -332,24 +388,55 @@
 </style>
 </head>
 <body>
-<div class="page">
-
+<div class="topbar" id="topbar">
+ <div class="topbar-in">
   <header class="head">
     <div class="head-left">
-      <div class="head-bar"></div>
-      <div>
-        <div class="eyebrow">Corporate Communications · Leadership outlook</div>
-        <h1>Week Ahead</h1>
-        <div class="subtitle">Communication activities involving GEB and GEB-1 members. The week ahead in detail, the three weeks after it at a glance.</div>
+      <h1><b>Week Ahead</b></h1>
+      <div class="subtitle">Leadership communications · GEB and GEB-1 · next week in detail, three more at a glance</div>
+    </div>
+    <div class="head-right">
+      <div class="meta">
+        <div><span>Horizon</span><b>{{ horizon_label }}</b></div>
+        <div><span>Data as of</span><b class="{{ asof_class }}">{{ asof_label }}{{ asof_note }}</b></div>
+        <div class="m-gen"><span>Generated</span><b>{{ generated_label }}</b></div>
+        <div class="m-base"><span>Base</span><b>GEB/GEB-1 involved · all priorities</b></div>
+      </div>
+      <div class="actions">
+        <div class="cp" id="xlsx-menu"><button type="button" class="cp-trigger" id="xlsx" aria-haspopup="true" aria-expanded="false">Export to Excel <span class="cp-caret"></span></button><div class="cp-pop menu" id="xlsx-pop" role="menu" hidden><button type="button" class="menu-item" role="menuitem" data-period="focus">{{ focus_option }}</button><button type="button" class="menu-item" role="menuitem" data-period="all">All four weeks</button></div></div>
+        <button class="btn" id="print">Print</button>
+        <button class="btn" id="onepager" title="Next week on one A4 page; choose Save as PDF in the print dialog">One-pager PDF</button>
       </div>
     </div>
-    <div class="meta">
-      <div><span>Horizon</span><b>{{ horizon_label }}</b></div>
-      <div><span>Data as of</span><b class="{{ asof_class }}">{{ asof_label }}{{ asof_note }}</b></div>
-      <div><span>Generated</span><b>{{ generated_label }}</b></div>
-      <div><span>Base</span><b>GEB/GEB-1 involved · all priorities</b></div>
-    </div>
   </header>
+
+  <div class="filter-bar" id="filter-bar">
+    <span class="fb-label">Filter</span>
+    <div class="search">
+      <input id="q" type="search" placeholder="Search activity, executive, team, channel..." aria-label="Search" autocomplete="off">
+      <kbd>/</kbd>
+    </div>
+    <div class="cp" id="f-person"></div>
+    <div class="cp" id="f-lvl"></div>
+    <div class="cp" id="f-type"></div>
+    <div class="cp" id="f-pri"></div>
+    <button type="button" class="cp-trigger adv-toggle" id="adv-toggle" aria-expanded="false" aria-controls="filter-adv">Advanced <span class="cp-count" id="adv-count"></span><span class="cp-caret"></span></button>
+    <div class="filter-adv" id="filter-adv" hidden>
+      <span class="fb-label">Advanced</span>
+      <div class="cp" id="f-div"></div>
+      <div class="cp" id="f-region"></div>
+      <div class="cp" id="f-team"></div>
+      <div class="cp" id="f-channel"></div>
+    </div>
+    <div class="filter-chips" id="filter-chips"></div>
+    <div class="print-filters" id="print-filters">Unfiltered: every GEB/GEB-1 activity in the horizon.</div>
+  </div>
+ </div>
+</div>
+{{ level_group }}
+{{ exec_group }}
+
+<div class="page">
 
   <section class="tiles" aria-label="The focus week at a glance">
 {{ tiles }}
@@ -369,26 +456,7 @@
   <div class="tabs" role="tablist" id="tabs">
     <button class="tab" role="tab" id="tab-list" data-view="list" aria-selected="true" aria-controls="v-list">List<span>All four weeks, day by day</span></button>
     <button class="tab" role="tab" id="tab-cal" data-view="cal" aria-selected="false" aria-controls="v-cal">Calendar<span>Who is on when, next week</span></button>
-  </div>
-
-  <div class="controls" id="controls">
-    <div class="search">
-      <input id="q" type="search" placeholder="Search activity, executive, team, channel..." aria-label="Search" autocomplete="off">
-      <kbd>/</kbd>
-    </div>
-    <div class="group" id="g-type"><span class="group-label">Type</span><button class="chip" data-group="type" data-value="Internal" aria-pressed="false">Internal<span class="n"></span></button><button class="chip" data-group="type" data-value="External" aria-pressed="false">External<span class="n"></span></button></div>
-    <div class="group" id="g-pri"><span class="group-label">Priority</span><button class="chip" data-group="pri" data-value="1" aria-pressed="false" title="Share price sensitive">P1<span class="n"></span></button><button class="chip" data-group="pri" data-value="2" aria-pressed="false" title="Business gap critical">P2<span class="n"></span></button><button class="chip" data-group="pri" data-value="3" aria-pressed="false" title="Standard">P3<span class="n"></span></button><button class="chip" data-group="pri" data-value="4" aria-pressed="false" title="Deprioritised">P4<span class="n"></span></button></div>
-{{ level_group }}
-{{ exec_group }}
-    <button class="reset" id="reset" hidden>Reset filters</button>
-    <div class="actions">
-      <button class="btn" id="expand">Expand all weeks</button>
-      <select id="xlsx-period" class="exec" autocomplete="off" aria-label="Period to export"><option value="focus">{{ focus_option }}</option><option value="all">All four weeks</option></select>
-      <button class="btn" id="xlsx">Export to Excel</button>
-      <button class="btn" id="print">Print</button>
-      <button class="btn" id="onepager" title="Next week on one A4 page; choose Save as PDF in the print dialog">One-pager (PDF)</button>
-    </div>
-    <div class="print-filters" id="print-filters">Unfiltered: every GEB/GEB-1 activity in the horizon.</div>
+    <button class="btn" id="expand">Expand all weeks</button>
   </div>
 
   <div id="v-list" role="tabpanel" aria-labelledby="tab-list">
@@ -440,7 +508,7 @@
   <div class="dr-head">
     <div class="dr-top">
       <span id="dr-id"></span>
-      <span class="dr-nav"><button id="dr-prev" aria-label="Previous activity">&#8249; Previous</button><button id="dr-next" aria-label="Next activity">Next &#8250;</button></span>
+      <span class="dr-nav"><button id="dr-prev" aria-label="Previous activity">&#8249; Previous</button><button id="dr-next" aria-label="Next activity">Next &#8250;</button><button class="dr-x" id="dr-x" aria-label="Close" title="Close (Esc)">&#215;</button></span>
     </div>
     <div class="dr-title" id="dr-title"></div>
     <div class="dr-when" id="dr-when"></div>
@@ -489,30 +557,40 @@
 
   // `shut` / `evShut`: a week or event the reader folded while a search had
   // opened it. Search reopens it only on the next change of the search text.
-  var state = { person: "", q: "", type: {}, pri: {}, lvl: {}, open: {}, autoOpen: {}, shut: {}, ev: {}, evAuto: {}, evShut: {}, printing: false };
+  // Every filter is a set of values: within a filter any value may match, and
+  // every filter in use must match.
+  var GROUPS = ["person", "lvl", "type", "pri", "div", "region", "team", "channel"];
+  var ADVANCED = ["div", "region", "team", "channel"];
+  var state = { q: "", open: {}, autoOpen: {}, shut: {}, ev: {}, evAuto: {}, evShut: {}, printing: false };
+  GROUPS.forEach(function (g) { state[g] = {}; });
   weeks.forEach(function (w) { state.open[w.dataset.week] = w.classList.contains("focus"); });
 
   function selected(group) { return Object.keys(state[group]).filter(function (v) { return state[group][v]; }); }
-  function filtersActive() { return !!state.q || !!state.person || ["type", "pri", "lvl"].some(function (g) { return selected(g).length > 0; }); }
+  function filtersActive() { return !!state.q || GROUPS.some(function (g) { return selected(g).length > 0; }); }
   var people = {};
   function peopleOf(row) {
     var k = row.dataset.key;
     if (!people[k]) people[k] = JSON.parse(row.dataset.people || "[]");
     return people[k];
   }
+  function one(v) { return v ? [v] : []; }
+  var VALUES = {
+    person: peopleOf,
+    lvl: function (r) { return (r.dataset.levels || "").split(" ").filter(Boolean); },
+    type: function (r) { return one(r.dataset.type); },
+    pri: function (r) { return one(r.dataset.pri); },
+    div: function (r) { var d = DETAIL[r.dataset.key].divisions; return d ? d.split(/\s*,\s*/) : []; },
+    region: function (r) { return one(DETAIL[r.dataset.key].region); },
+    team: function (r) { return one(DETAIL[r.dataset.key].lead_team); },
+    channel: function (r) { return one(DETAIL[r.dataset.key].channel); }
+  };
+  function matches(row, g) { var s = state[g]; return VALUES[g](row).some(function (v) { return s[v]; }); }
   function passes(row, except) {
     var k = row.dataset.key;
-    if (state.person && except !== "person" && peopleOf(row).indexOf(state.person) < 0) return false;
     if (state.q && !state.q.toLowerCase().split(/\s+/).filter(Boolean).every(function (t) { return hay[k].indexOf(t) >= 0; })) return false;
-    var tests = {
-      type: function (v) { return row.dataset.type === v; },
-      pri: function (v) { return row.dataset.pri === v; },
-      lvl: function (v) { return (" " + row.dataset.levels + " ").indexOf(" " + v + " ") >= 0; }
-    };
-    for (var g in tests) {
-      if (g === except) continue;
-      var sel = selected(g);
-      if (sel.length && !sel.some(tests[g])) return false;
+    for (var i = 0; i < GROUPS.length; i++) {
+      var g = GROUPS[i];
+      if (g !== except && selected(g).length && !matches(row, g)) return false;
     }
     return true;
   }
@@ -612,7 +690,7 @@
     document.querySelector(".tile.p1").classList.toggle("zero", !p1n);
     tile("short", fk.filter(function (a) { return a.short_notice; }).length);
     $("tiles-caption").dataset.base = $("tiles-caption").dataset.base || $("tiles-caption").textContent;
-    $("tiles-caption").textContent = $("tiles-caption").dataset.base + (active ? " Figures follow the filters below." : "");
+    $("tiles-caption").textContent = $("tiles-caption").dataset.base + (active ? " Figures follow the filters above." : "");
 
     var counts = {}, p1days = {}, max = 1;
     Object.keys(visible).forEach(function (k) { var a = DETAIL[k]; counts[a.day] = (counts[a.day] || 0) + 1; if (a.priority === 1) p1days[a.day] = true; });
@@ -629,23 +707,146 @@
       s.querySelector(".sw-count").textContent = plural(n, "activity", "activities");
     });
 
-    all(".chip").forEach(function (c) {
-      var g = c.dataset.group, v = c.dataset.value;
-      var probe = { type: function (r) { return r.dataset.type === v; }, pri: function (r) { return r.dataset.pri === v; },
-        lvl: function (r) { return (" " + r.dataset.levels + " ").indexOf(" " + v + " ") >= 0; } }[g];
-      c.querySelector(".n").textContent = rows.filter(function (r) { return isLeader(r) && passes(r, g) && probe(r); }).length;
-      c.classList.toggle("on", !!state[g][v]);
-      c.setAttribute("aria-pressed", state[g][v] ? "true" : "false");
-    });
+    pickers.forEach(function (p) { p.update(); });
+    renderChips(Object.keys(visible).length);
     updateCalendar(active);
-    $("reset").hidden = !active;
     var allOpen = weeks.every(function (w) { return w.classList.contains("open"); });
     $("expand").textContent = allOpen ? "Collapse to the focus week" : "Expand all weeks";
     var parts = [];
     if (state.q) parts.push('search "' + state.q + '"');
-    if (state.person) parts.push("executive " + state.person);
-    ["type", "pri", "lvl"].forEach(function (g) { var s = selected(g); if (s.length) parts.push(s.map(function (v) { return g === "pri" ? "P" + v : v; }).join(", ")); });
+    // The agent's tool words its workbook's filter line the same way, in this order.
+    ["person", "type", "pri", "lvl"].concat(ADVANCED).forEach(function (g) {
+      var s = selected(g); if (!s.length) return;
+      var text = s.map(function (v) { return g === "pri" ? "P" + v : v; }).join(", ");
+      parts.push(PREFIX[g] ? PREFIX[g] + " " + text : text);
+    });
     $("print-filters").textContent = parts.length ? "Filtered: " + parts.join("; ") + ". Not every activity in the horizon is shown." : "Unfiltered: every GEB/GEB-1 activity in the horizon.";
+  }
+
+  // --- The filter bar -------------------------------------------------------
+  var LABEL = { person: "Executive", lvl: "Level", type: "Type", pri: "Priority",
+    div: "Division", region: "Region", team: "Lead team", channel: "Channel" };
+  var PREFIX = { person: "executive", div: "division", region: "region", team: "lead team", channel: "channel" };
+  var PRI_NAME = { "1": "Share price sensitive", "2": "Business gap critical", "3": "Standard", "4": "Deprioritised" };
+  Object.keys(DETAIL).forEach(function (k) { var a = DETAIL[k]; if (a.priority && a.priority_label) PRI_NAME[String(a.priority)] = a.priority_label; });
+  var leaders = rows.filter(isLeader);
+  function distinct(g) {
+    var seen = {};
+    leaders.forEach(function (r) { VALUES[g](r).forEach(function (v) { seen[v] = 1; }); });
+    return Object.keys(seen).sort(function (a, b) { return a.localeCompare(b); });
+  }
+  function fromSource(id) { return all("#" + id + " span").map(function (i) { return i.dataset.value; }); }
+  var LEVELS = fromSource("src-lvl");
+  var levelOf = {};
+  Object.keys(DETAIL).forEach(function (k) { DETAIL[k].people.forEach(function (p) { if (p.level) levelOf[p.name] = p.level; }); });
+  function personOptions() {
+    // Grouped by level, in the order the levels are listed; within a level,
+    // the renderer's order (most involved first).
+    var names = fromSource("src-person"), order = LEVELS.concat([""]);
+    return order.map(function (l) {
+      return { group: l || (LEVELS.length ? "Other" : ""), items: names.filter(function (n) { return (levelOf[n] || "") === l || (!l && LEVELS.indexOf(levelOf[n] || "") < 0); })
+        .map(function (n) { return { v: n, t: n }; }) };
+    }).filter(function (gr) { return gr.items.length; });
+  }
+  function plain(values, text) { return [{ group: "", items: values.map(function (v) { return { v: v, t: text ? text(v) : v }; }) }]; }
+
+  var pickers = [];
+  function Picker(g, groups, opts) {
+    var root = $("f-" + g); opts = opts || {};
+    var n = groups.reduce(function (t, gr) { return t + gr.items.length; }, 0);
+    if (!root || n < 2) { if (root) root.hidden = true; this.update = function () {}; return; }
+    this.g = g;
+    root.innerHTML = '<button type="button" class="cp-trigger" aria-haspopup="true" aria-expanded="false">' + LABEL[g] +
+      ' <span class="cp-count"></span><span class="cp-caret"></span></button>' +
+      '<div class="cp-pop" role="dialog" aria-label="' + LABEL[g] + '" hidden>' +
+      (opts.search ? '<input type="search" class="cp-search" placeholder="Search ' + LABEL[g].toLowerCase() + '..." autocomplete="off">' : "") +
+      '<div class="cp-actions"><button type="button" class="cp-action" data-act="all">Select all</button><button type="button" class="cp-action" data-act="none">Clear</button></div>' +
+      '<div class="cp-list">' + groups.map(function (gr) {
+        return (gr.group ? '<div class="cp-group">' + esc(gr.group) + "</div>" : "") + gr.items.map(function (o) {
+          return '<label class="cp-opt"><input type="checkbox" value="' + esc(o.v) + '"><span class="t" title="' + esc(o.t) + '">' + esc(o.t) + '</span><span class="n"></span></label>';
+        }).join("");
+      }).join("") + "</div>" +
+      (opts.hint ? '<div class="cp-hint">' + opts.hint + "</div>" : "") + "</div>";
+    var self = this, trigger = root.querySelector(".cp-trigger"), pop = root.querySelector(".cp-pop"), search = root.querySelector(".cp-search");
+    var boxes = all("input[type=checkbox]", root);
+    this.root = root; this.pop = pop; this.trigger = trigger;
+    this.toggle = function (on) {
+      on = typeof on === "boolean" ? on : pop.hidden;
+      if (on) pickers.forEach(function (p) { if (p !== self && p.toggle) p.toggle(false); });
+      pop.hidden = !on; trigger.classList.toggle("open", on); trigger.setAttribute("aria-expanded", on ? "true" : "false");
+      if (on) (search || boxes[0]).focus();
+    };
+    trigger.onclick = function (e) { e.stopPropagation(); self.toggle(); };
+    pop.onclick = function (e) { e.stopPropagation(); };
+    boxes.forEach(function (b) { b.onchange = function () { state[g][b.value] = b.checked; apply(); }; });
+    all(".cp-action", root).forEach(function (b) {
+      b.onclick = function () {
+        // "Select all" takes what the search box leaves in the list.
+        boxes.forEach(function (x) { if (b.dataset.act === "none") state[g][x.value] = false; else if (!x.closest(".cp-opt").hidden) state[g][x.value] = true; });
+        apply();
+      };
+    });
+    if (search) search.oninput = function () {
+      var t = search.value.trim().toLowerCase();
+      boxes.forEach(function (x) { x.closest(".cp-opt").hidden = !!t && x.value.toLowerCase().indexOf(t) < 0; });
+      all(".cp-group", root).forEach(function (h) {
+        var el = h.nextElementSibling, any = false;
+        while (el && !el.classList.contains("cp-group")) { if (!el.hidden) any = true; el = el.nextElementSibling; }
+        h.hidden = !any;
+      });
+    };
+    this.update = function () {
+      var s = selected(g).length;
+      trigger.classList.toggle("has-sel", s > 0);
+      trigger.querySelector(".cp-count").textContent = s ? "(" + s + ")" : "";
+      // Each value's count: what the other filters leave, with this value chosen.
+      var base = leaders.filter(function (r) { return passes(r, g); });
+      boxes.forEach(function (x) {
+        var c = base.filter(function (r) { return VALUES[g](r).indexOf(x.value) >= 0; }).length;
+        x.checked = !!state[g][x.value];
+        x.nextElementSibling.nextElementSibling.textContent = c;
+        x.closest(".cp-opt").classList.toggle("empty", !c);
+      });
+    };
+    pickers.push(this);
+  }
+  new Picker("person", personOptions(), { search: true, hint: "An activity with several executives shows when any chosen one is on it." });
+  new Picker("lvl", plain(LEVELS));
+  new Picker("type", plain(["Internal", "External"].filter(function (v) { return distinct("type").indexOf(v) >= 0; })));
+  new Picker("pri", plain(distinct("pri").filter(function (v) { return PRI_NAME[v]; }).sort(), function (v) { return "P" + v + " · " + PRI_NAME[v]; }));
+  new Picker("div", plain(distinct("div")), { search: true });
+  new Picker("region", plain(distinct("region")));
+  new Picker("team", plain(distinct("team")), { search: true });
+  new Picker("channel", plain(distinct("channel")), { search: true });
+  if (ADVANCED.every(function (g) { return $("f-" + g).hidden; })) $("adv-toggle").hidden = true;
+  $("adv-toggle").onclick = function () {
+    var open = $("filter-adv").hidden;
+    $("filter-adv").hidden = !open; this.setAttribute("aria-expanded", open ? "true" : "false");
+  };
+  document.addEventListener("click", function () { pickers.forEach(function (p) { if (p.toggle) p.toggle(false); }); });
+
+  function clearAll() { state.q = ""; $("q").value = ""; GROUPS.forEach(function (g) { state[g] = {}; }); apply(); }
+  function renderChips(shown) {
+    var host = $("filter-chips"), html = [];
+    if (state.q) html.push('<span class="chip"><b>Search:</b> “' + esc(state.q) + '”<button type="button" class="x" data-g="q" aria-label="Remove search">&#215;</button></span>');
+    GROUPS.forEach(function (g) {
+      var s = selected(g); if (!s.length) return;
+      var text = s.length > 2 ? s.length + " selected" : s.map(function (v) { return g === "pri" ? "P" + v : v; }).join(", ");
+      html.push('<span class="chip" title="' + esc(s.join(", ")) + '"><b>' + LABEL[g] + ":</b> " + esc(text) +
+        '<button type="button" class="x" data-g="' + g + '" aria-label="Remove ' + LABEL[g] + ' filter">&#215;</button></span>');
+    });
+    var adv = ADVANCED.reduce(function (t, g) { return t + selected(g).length; }, 0);
+    $("adv-count").textContent = adv ? "(" + adv + ")" : "";
+    $("adv-toggle").classList.toggle("has-sel", adv > 0);
+    if (html.length) {
+      html.unshift('<span class="fb-result">' + plural(shown, "activity", "activities") + " match</span>");
+      html.push('<button type="button" class="chip-clear" id="chip-clear">Clear all</button>');
+    }
+    host.innerHTML = html.join("");
+    all(".x", host).forEach(function (x) {
+      x.onclick = function () { if (x.dataset.g === "q") { state.q = ""; $("q").value = ""; } else state[x.dataset.g] = {}; apply(); };
+    });
+    if ($("chip-clear")) $("chip-clear").onclick = clearAll;
   }
 
   // The calendar follows the same filters as the list: a cell is hidden when
@@ -654,8 +855,9 @@
   var laterOpen = {};
   function updateCalendar(active) {
     var perDay = {};
-    // With one executive chosen, a shared activity stays out of the other rows.
-    pcells.forEach(function (c) { c.hidden = !passes(c) || !!(state.person && c.closest("tr").dataset.exec !== state.person); });
+    // With executives chosen, a shared activity stays out of the other rows.
+    var chosen = selected("person").length > 0;
+    pcells.forEach(function (c) { c.hidden = !passes(c) || (chosen && !state.person[c.closest("tr").dataset.exec]); });
     all("td[data-day] .pcell").forEach(function (c) {
       if (!c.hidden) { perDay[c.dataset.day] = perDay[c.dataset.day] || {}; perDay[c.dataset.day][c.dataset.key] = true; }
     });
@@ -844,18 +1046,10 @@
     e.querySelector(".ev-open").onclick = function () { openEvent(e.dataset.event); };
   });
   all(".sd").forEach(function (b) { b.onclick = function () { jumpToDay(b.dataset.day); }; });
-  all(".chip").forEach(function (c) { c.onclick = function () { var g = c.dataset.group, v = c.dataset.value; state[g][v] = !state[g][v]; apply(); }; });
   var q = $("q"), timer;
+  // A browser may restore the search text on reload; the filter starts from what is shown.
+  state.q = q.value.trim();
   q.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { state.q = q.value.trim(); state.shut = {}; state.evShut = {}; apply(); }, 120); });
-  var execSelect = $("exec");
-  // A browser may restore a selection on reload; the filter starts from what is shown.
-  if (execSelect) state.person = execSelect.value;
-  if (execSelect) execSelect.addEventListener("change", function () { state.person = execSelect.value; apply(); });
-  $("reset").onclick = function () {
-    state.q = ""; q.value = ""; state.type = {}; state.pri = {}; state.lvl = {};
-    state.person = ""; if (execSelect) execSelect.value = "";
-    apply();
-  };
   $("expand").onclick = function () {
     var allOpen = weeks.every(function (w) { return w.classList.contains("open"); });
     weeks.forEach(function (w) { state.open[w.dataset.week] = allOpen ? w.classList.contains("focus") : true; });
@@ -933,8 +1127,8 @@
       "Data as of " + metaValue("Data as of") + " · generated " + metaValue("Generated") + " · " +
         plural(activities, "activity", "activities") + (events ? ", " + plural(events, "event", "events") : "")];
   }
-  function exportXlsx() {
-    var focusOnly = $("xlsx-period").value === "focus";
+  function exportXlsx(period) {
+    var focusOnly = period === "focus";
     var chosen = focusOnly ? weeks.filter(function (w) { return w.classList.contains("focus"); }) : weeks;
     var out = [];
     chosen.forEach(function (w) {
@@ -970,13 +1164,28 @@
     link.click();
     setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 0);
   }
-  $("xlsx").onclick = exportXlsx;
+  // Export: a small menu, one entry per period, so the period is chosen and
+  // the file written in one click.
+  function xlsxMenu(on) {
+    $("xlsx-pop").hidden = !on; $("xlsx").classList.toggle("open", on);
+    $("xlsx").setAttribute("aria-expanded", on ? "true" : "false");
+    if (on) $("xlsx-pop").querySelector(".menu-item").focus();
+  }
+  $("xlsx").onclick = function (e) { e.stopPropagation(); pickers.forEach(function (p) { if (p.toggle) p.toggle(false); }); xlsxMenu($("xlsx-pop").hidden); };
+  $("xlsx-pop").onclick = function (e) { e.stopPropagation(); };
+  all("#xlsx-pop .menu-item").forEach(function (b) { b.onclick = function () { xlsxMenu(false); exportXlsx(b.dataset.period); }; });
+  document.addEventListener("click", function () { xlsxMenu(false); });
   $("dr-close").onclick = closeDrawer;
+  $("dr-x").onclick = closeDrawer;
   $("scrim").onclick = closeDrawer;
   $("dr-prev").onclick = function () { step(-1); };
   $("dr-next").onclick = function () { step(1); };
   document.addEventListener("keydown", function (e) {
     if (current !== null && e.key === "Escape") { closeDrawer(); return; }
+    if (!$("xlsx-pop").hidden && e.key === "Escape") { xlsxMenu(false); $("xlsx").focus(); return; }
+    var openPicker = pickers.filter(function (p) { return p.pop && !p.pop.hidden; })[0];
+    if (openPicker && e.key === "Escape") { openPicker.toggle(false); openPicker.trigger.focus(); return; }
+    if (e.key === "/" && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
     if (current !== null && (e.key === "ArrowDown" || e.key === "j")) { e.preventDefault(); step(1); return; }
     if (current !== null && (e.key === "ArrowUp" || e.key === "k")) { e.preventDefault(); step(-1); return; }
     if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); q.select(); }
@@ -1032,16 +1241,16 @@
 <span class="{{ weekend }}">{{ initial }}<br>{{ number }}</span>
 
 [level_group]
-    <div class="group" id="g-lvl"><span class="group-label">Level</span>{{ chips }}</div>
+<div id="src-lvl" hidden>{{ chips }}</div>
 
 [level_chip]
-<button class="chip" data-group="lvl" data-value="{{ value }}" aria-pressed="false">{{ label }}<span class="n"></span></button>
+<span data-value="{{ value }}">{{ label }}</span>
 
 [exec_group]
-    <div class="group" id="g-exec"><label class="group-label" for="exec">Executive</label><select id="exec" class="exec" autocomplete="off"><option value="">All executives</option>{{ options }}</select></div>
+<div id="src-person" hidden>{{ options }}</div>
 
 [exec_option]
-<option value="{{ value }}">{{ label }}</option>
+<span data-value="{{ value }}">{{ label }}</span>
 
 [week]
     <section class="week open{{ focus }}" data-week="{{ index }}" data-iso="{{ iso_week }}" data-isoyear="{{ iso_year }}">

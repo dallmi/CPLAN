@@ -126,9 +126,9 @@ def test_without_levels_there_is_no_level_filter(data):
         for person in activity["people"]:
             person["level"] = ""
     page = _render(flat)
-    assert 'id="g-lvl"' not in page
+    assert 'id="src-lvl"' not in page
     assert "GEB and GEB-1 cannot be told apart" in page
-    assert 'id="g-lvl"' in _render(data)
+    assert 'id="src-lvl"' in _render(data)
 
 
 def test_the_footer_names_hidden_rows(data):
@@ -357,22 +357,25 @@ def test_the_event_details_control_is_its_own_button(data):
 
 # --- board level and executive filter -----------------------------------------
 
-def test_the_bod_chip_appears_only_with_board_data(data):
-    assert 'data-group="lvl" data-value="BoD"' in _render(data)
+def _levels(page):
+    return re.findall(r'<span data-value="([^"]*)">', re.search(r'<div id="src-lvl" hidden>(.*?)</div>', page).group(1))
+
+
+def test_the_bod_level_appears_only_with_board_data(data):
+    assert "BoD" in _levels(_render(data))
     plain = copy.deepcopy(data)
     plain["levels"] = ["GEB", "GEB-1"]
-    page = _render(plain)
-    assert 'data-value="BoD"' not in page and 'data-group="lvl" data-value="GEB"' in page
+    assert _levels(_render(plain)) == ["GEB", "GEB-1"]
 
 
-def test_the_executive_dropdown_lists_every_executive_with_counts(data):
+def test_the_executive_filter_lists_every_executive_with_counts(data):
+    # The page builds the Executive list from this hidden source, in its order.
     page = _render(data)
-    select = re.search(r'<select id="exec".*?</select>', page, re.DOTALL).group(0)
-    options = re.findall(r'<option value="([^"]*)">([^<]*)</option>', select)
-    assert options[0] == ("", "All executives")
-    assert options[1] == ("Chairman", "Chairman · BoD (1)")
-    assert options[2] == ("Group CEO", "Group CEO · GEB (7)")
-    assert len(options) == 1 + len(data["executives"])
+    source = re.search(r'<div id="src-person" hidden>(.*?)</div>', page).group(0)
+    options = re.findall(r'<span data-value="([^"]*)">([^<]*)</span>', source)
+    assert options[0] == ("Chairman", "Chairman · BoD (1)")
+    assert options[1] == ("Group CEO", "Group CEO · GEB (7)")
+    assert len(options) == len(data["executives"])
 
 
 def test_rows_carry_their_people(data):
@@ -393,7 +396,7 @@ def test_a_name_with_quotes_stays_inert(data):
     assert "<i>x</i>" not in page
     attr = re.search(r'data-key="a0"[^>]*data-people="([^"]*)"', page).group(1)
     assert json.loads(html.unescape(attr)) == [odd]
-    assert f'<option value="{html.escape(odd, quote=True)}">' in page
+    assert f'<span data-value="{html.escape(odd, quote=True)}">' in page
 
 
 def test_without_levels_the_dropdown_shows_names_only(data):
@@ -402,11 +405,15 @@ def test_without_levels_the_dropdown_shows_names_only(data):
     for e in plain["executives"]:
         e["level"] = ""
     page = _render(plain)
-    assert '<option value="Group CEO">Group CEO (7)</option>' in page
+    assert '<span data-value="Group CEO">Group CEO (7)</span>' in page
 
 
-def test_the_executive_dropdown_is_not_restored_by_the_browser(data):
-    assert '<select id="exec" class="exec" autocomplete="off">' in _render(data)
+def test_no_filter_is_a_form_control_the_browser_could_restore(data):
+    # The filters are checkboxes the page builds itself and the export period
+    # is a menu: a reload cannot bring back a choice the page does not show.
+    page = _render(data)
+    assert "<select" not in page
+    assert '<input id="q" type="search"' in page and 'autocomplete="off"' in page
 
 
 
@@ -502,7 +509,7 @@ def _cal_rows(page):
 
 def test_the_page_is_called_week_ahead(data):
     page = _render(data)
-    assert "<h1>Week Ahead</h1>" in page
+    assert "<h1><b>Week Ahead</b></h1>" in page
     assert "<title>Week Ahead -" in page
 
 

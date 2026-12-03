@@ -498,14 +498,21 @@ communication pack collapse into one event row with their supporting
 activities (same pack, no GEB/GEB-1 member) underneath; the figures count
 GEB/GEB-1 activities only. A pack running more than 8 weeks is a series rather
 than a moment: its activities stay single rows with a "Series" tag, and an event
-shows only in the weeks where it has a GEB/GEB-1 activity. An executive dropdown filters to one person by name
-(board first, then GEB, then GEB-1, each by number of activities), together
-with the chips and the search.
+shows only in the weeks where it has a GEB/GEB-1 activity.
+
+The filters sit in a bar at the top of the page that stays in view while the
+list scrolls: a search box, then Executive, Level, Type and Priority, and under
+**Advanced** Division, Region, Lead team and Channel. Each filter is a list of
+checkboxes with a count beside every value. Within one filter any ticked value
+may match; every filter in use must match. Executive lists the board first,
+then GEB, then GEB-1, each by number of activities, and takes more than one
+name. The filters in use show as chips under the bar, each removable on its
+own, with **Clear all** beside them.
 
 Two exports, both in the browser and offline:
 
-- **Export to Excel** writes what the page shows, for next week or all four
-  weeks, with the current filters applied. Events are collapsible groups, and
+- **Export to Excel** opens a small menu, next week or all four weeks, and
+  writes what the page shows for that period, with the current filters applied. Events are collapsible groups, and
   dates are real date cells. The writer is the studio's own
   `pipeline/studio/xlsx.js`, inlined into the page.
 - **One-pager (PDF)** prints next week on one A4 page, with each event and its
