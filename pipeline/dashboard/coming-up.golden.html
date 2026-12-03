@@ -51,27 +51,34 @@
   .tile.p1.zero .tile-value { color: var(--black); }
   .tiles-caption { font-size: 11px; color: var(--grey-4); margin-top: 10px; }
 
-  .section-title { font-size: 16px; font-weight: 600; margin: 40px 0 2px; }
-  .section-q { font-size: 12.5px; color: var(--grey-4); margin-bottom: 14px; }
-  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  .sw { padding: 10px 10px 8px; }
-  .sw.focus { background: var(--surface); }
-  .sw-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; align-items: end; height: 92px; border-bottom: 1px solid var(--black); }
-  .sd { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
-  .sd:disabled { cursor: default; }
-  .sd .cnt { font-size: 11px; color: var(--grey-5); margin-bottom: 2px; min-height: 15px; }
-  .sd .bar { width: 70%; max-width: 22px; background: var(--grey-3); }
-  .sw.focus .sd .bar { background: var(--grey-6); }
-  .sd .p1dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); margin-bottom: 3px; }
-  .sd .p1dot.off { visibility: hidden; height: 0; margin: 0; }
-  .sd:not(:disabled):hover .bar { background: var(--black); }
-  .sw-dates { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 4px; }
-  .sw-dates span { text-align: center; font-size: 10.5px; color: var(--grey-4); line-height: 1.25; }
-  .sw-dates span.we { color: var(--grey-2); }
-  .sw-label { font-size: 12px; margin-top: 6px; color: var(--grey-6); }
-  .sw-label b { font-weight: 600; }
-  .strip-note { display: flex; justify-content: space-between; gap: 24px; font-size: 11px; color: var(--grey-4); margin-top: 8px; }
+  /* The next four weeks as one slim row of days: a darker day has more
+     activities, a red corner dot marks a share-price-sensitive one. It answers
+     where leadership communication clusters, and a click jumps to the day. */
+  .strip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; margin: 26px 0 8px; }
+  .strip-title { font-size: 13px; font-weight: 600; color: var(--black); }
+  .strip-title span { font-weight: 400; color: var(--grey-4); margin-left: 8px; }
+  .legend { font-size: 11px; color: var(--grey-4); white-space: nowrap; display: flex; gap: 14px; align-items: center; }
   .legend i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); margin-right: 5px; vertical-align: 1px; }
+  .legend .scale { display: inline-flex; gap: 2px; margin: 0 5px; vertical-align: -1px; }
+  .legend .scale b { width: 10px; height: 10px; border: 1px solid var(--grey-1); }
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .sw-label { font-size: 11.5px; color: var(--grey-5); margin-bottom: 3px; white-space: nowrap; }
+  .sw-label b { font-weight: 600; color: var(--grey-6); }
+  .sw.focus .sw-label b { color: var(--black); }
+  .sw-days, .sw-dates { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .sd { position: relative; height: 24px; border: 1px solid var(--surface); background: var(--white); font-size: 11px; color: var(--grey-6); text-align: center; }
+  .sd:disabled { cursor: default; }
+  .sd .cnt { line-height: 22px; }
+  .sd[data-shade="1"] { background: var(--surface); border-color: var(--surface); }
+  .sd[data-shade="2"] { background: var(--grey-1); border-color: var(--grey-1); }
+  .sd[data-shade="3"] { background: var(--grey-3); border-color: var(--grey-3); color: var(--white); }
+  .sd[data-shade="4"] { background: var(--grey-6); border-color: var(--grey-6); color: var(--white); }
+  .sd:not(:disabled):hover, .sd:focus-visible { outline: 2px solid var(--black); outline-offset: -1px; }
+  .sd .p1dot { position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 1px var(--white); }
+  .sd .p1dot.off { display: none; }
+  .sw-dates span { text-align: center; font-size: 10px; color: var(--grey-4); line-height: 1.4; margin-top: 1px; }
+  .sw-dates span.we { color: var(--grey-2); }
+  .strip-note { font-size: 11px; color: var(--grey-4); margin-top: 6px; }
 
   .actions { display: flex; gap: 6px; align-items: center; }
   .btn { font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--grey-1); border-radius: 2px; color: var(--grey-6); background: var(--white); }
@@ -314,9 +321,7 @@
     .print-filters { display: block; font-size: 11px; color: var(--grey-5); }
     .tiles { margin-top: 18px; gap: 18px; }
     .tile-value { font-size: 24px; }
-    .section-title { margin-top: 20px; }
-    .sw-days { height: 60px; }
-    .sw.focus { background: none; outline: 1px solid var(--grey-1); }
+    .strip-head { margin-top: 16px; }
     .wk-top { display: none !important; }
     .wk-body { display: block !important; }
     .ev-children { display: block !important; }
@@ -359,7 +364,7 @@
     .onepager .tile { padding-top: 4px; }
     .onepager .tile-label, .onepager .tile-sub, .onepager .tiles-caption { font-size: 8.5px; }
     .onepager .tile-value { font-size: 18px; }
-    .onepager .section-title, .onepager .section-q, .onepager .strip, .onepager .strip-note,
+    .onepager .strip-head, .onepager .strip, .onepager .strip-note,
     .onepager .week:not(.focus), .onepager .foot, .onepager .cols-head { display: none !important; }
     .onepager .ev-children .row { grid-template-columns: 106px minmax(0, 1fr) 44px 42px 128px; padding-left: 12px; }
     .onepager .filter-bar { padding-top: 4px; }
@@ -446,66 +451,65 @@
   </section>
   <div class="tiles-caption" id="tiles-caption">Focus: next week, Mon 30 Nov – Sun 6 Dec.</div>
 
-  <div class="section-title">The next four weeks</div>
-  <div class="section-q">Where does leadership communication cluster? Click a day to jump to it.</div>
+  <div class="strip-head">
+    <div class="strip-title">The next four weeks<span>Where does leadership communication cluster? Click a day to jump to it.</span></div>
+    <div class="legend"><span>Fewer<span class="scale"><b></b><b style="background: var(--surface)"></b><b style="background: var(--grey-1)"></b><b style="background: var(--grey-3)"></b><b style="background: var(--grey-6)"></b></span>more activities</span><span><i></i>Share price sensitive</span></div>
+  </div>
   <div class="strip" id="strip">
     <div class="sw focus">
-      <div class="sw-days">
-        <button class="sd" data-day="2026-11-30" aria-label="Mon 30 Nov: 2 activities"><span class="cnt">2</span><span class="p1dot"></span><span class="bar" style="height: 39px"></span></button>
-        <button class="sd" data-day="2026-12-01" aria-label="Tue 1 Dec: 3 activities"><span class="cnt">3</span><span class="p1dot"></span><span class="bar" style="height: 58px"></span></button>
-        <button class="sd" data-day="2026-12-02" aria-label="Wed 2 Dec: 3 activities"><span class="cnt">3</span><span class="p1dot off"></span><span class="bar" style="height: 58px"></span></button>
-        <button class="sd" data-day="2026-12-03" aria-label="Thu 3 Dec: 3 activities"><span class="cnt">3</span><span class="p1dot"></span><span class="bar" style="height: 58px"></span></button>
-        <button class="sd" data-day="2026-12-04" aria-label="Fri 4 Dec: 3 activities"><span class="cnt">3</span><span class="p1dot off"></span><span class="bar" style="height: 58px"></span></button>
-        <button class="sd" data-day="2026-12-05" aria-label="Sat 5 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span><span class="bar" style="height: 0px"></span></button>
-        <button class="sd" data-day="2026-12-06" aria-label="Sun 6 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span><span class="bar" style="height: 0px"></span></button>
-      </div>
-      <div class="sw-dates"><span class="">M<br>30</span><span class="">T<br>1</span><span class="">W<br>2</span><span class="">T<br>3</span><span class="">F<br>4</span><span class="we">S<br>5</span><span class="we">S<br>6</span></div>
       <div class="sw-label"><b>Week 49</b> · <span class="sw-count">14 activities</span> · next week</div>
+      <div class="sw-days">
+        <button class="sd" data-day="2026-11-30" aria-label="Mon 30 Nov: 2 activities"><span class="cnt">2</span><span class="p1dot"></span></button>
+        <button class="sd" data-day="2026-12-01" aria-label="Tue 1 Dec: 3 activities"><span class="cnt">3</span><span class="p1dot"></span></button>
+        <button class="sd" data-day="2026-12-02" aria-label="Wed 2 Dec: 3 activities"><span class="cnt">3</span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-03" aria-label="Thu 3 Dec: 3 activities"><span class="cnt">3</span><span class="p1dot"></span></button>
+        <button class="sd" data-day="2026-12-04" aria-label="Fri 4 Dec: 3 activities"><span class="cnt">3</span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-05" aria-label="Sat 5 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-06" aria-label="Sun 6 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span></button>
+      </div>
+      <div class="sw-dates"><span class="">M 30</span><span class="">T 1</span><span class="">W 2</span><span class="">T 3</span><span class="">F 4</span><span class="we">S 5</span><span class="we">S 6</span></div>
     </div>
     <div class="sw">
-      <div class="sw-days">
-        <button class="sd" data-day="2026-12-07" aria-label="Mon 7 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span><span class="bar" style="height: 19px"></span></button>
-        <button class="sd" data-day="2026-12-08" aria-label="Tue 8 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span><span class="bar" style="height: 19px"></span></button>
-        <button class="sd" data-day="2026-12-09" aria-label="Wed 9 Dec: 2 activities"><span class="cnt">2</span><span class="p1dot off"></span><span class="bar" style="height: 39px"></span></button>
-        <button class="sd" data-day="2026-12-10" aria-label="Thu 10 Dec: 3 activities"><span class="cnt">3</span><span class="p1dot"></span><span class="bar" style="height: 58px"></span></button>
-        <button class="sd" data-day="2026-12-11" aria-label="Fri 11 Dec: 2 activities"><span class="cnt">2</span><span class="p1dot off"></span><span class="bar" style="height: 39px"></span></button>
-        <button class="sd" data-day="2026-12-12" aria-label="Sat 12 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span><span class="bar" style="height: 0px"></span></button>
-        <button class="sd" data-day="2026-12-13" aria-label="Sun 13 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span><span class="bar" style="height: 0px"></span></button>
-      </div>
-      <div class="sw-dates"><span class="">M<br>7</span><span class="">T<br>8</span><span class="">W<br>9</span><span class="">T<br>10</span><span class="">F<br>11</span><span class="we">S<br>12</span><span class="we">S<br>13</span></div>
       <div class="sw-label"><b>Week 50</b> · <span class="sw-count">9 activities</span></div>
+      <div class="sw-days">
+        <button class="sd" data-day="2026-12-07" aria-label="Mon 7 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-08" aria-label="Tue 8 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-09" aria-label="Wed 9 Dec: 2 activities"><span class="cnt">2</span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-10" aria-label="Thu 10 Dec: 3 activities"><span class="cnt">3</span><span class="p1dot"></span></button>
+        <button class="sd" data-day="2026-12-11" aria-label="Fri 11 Dec: 2 activities"><span class="cnt">2</span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-12" aria-label="Sat 12 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-13" aria-label="Sun 13 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span></button>
+      </div>
+      <div class="sw-dates"><span class="">M 7</span><span class="">T 8</span><span class="">W 9</span><span class="">T 10</span><span class="">F 11</span><span class="we">S 12</span><span class="we">S 13</span></div>
     </div>
     <div class="sw">
-      <div class="sw-days">
-        <button class="sd" data-day="2026-12-14" aria-label="Mon 14 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span><span class="bar" style="height: 19px"></span></button>
-        <button class="sd" data-day="2026-12-15" aria-label="Tue 15 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span><span class="bar" style="height: 19px"></span></button>
-        <button class="sd" data-day="2026-12-16" aria-label="Wed 16 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot"></span><span class="bar" style="height: 19px"></span></button>
-        <button class="sd" data-day="2026-12-17" aria-label="Thu 17 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span><span class="bar" style="height: 19px"></span></button>
-        <button class="sd" data-day="2026-12-18" aria-label="Fri 18 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span><span class="bar" style="height: 19px"></span></button>
-        <button class="sd" data-day="2026-12-19" aria-label="Sat 19 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span><span class="bar" style="height: 0px"></span></button>
-        <button class="sd" data-day="2026-12-20" aria-label="Sun 20 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span><span class="bar" style="height: 0px"></span></button>
-      </div>
-      <div class="sw-dates"><span class="">M<br>14</span><span class="">T<br>15</span><span class="">W<br>16</span><span class="">T<br>17</span><span class="">F<br>18</span><span class="we">S<br>19</span><span class="we">S<br>20</span></div>
       <div class="sw-label"><b>Week 51</b> · <span class="sw-count">5 activities</span></div>
+      <div class="sw-days">
+        <button class="sd" data-day="2026-12-14" aria-label="Mon 14 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-15" aria-label="Tue 15 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-16" aria-label="Wed 16 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot"></span></button>
+        <button class="sd" data-day="2026-12-17" aria-label="Thu 17 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-18" aria-label="Fri 18 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-19" aria-label="Sat 19 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-20" aria-label="Sun 20 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span></button>
+      </div>
+      <div class="sw-dates"><span class="">M 14</span><span class="">T 15</span><span class="">W 16</span><span class="">T 17</span><span class="">F 18</span><span class="we">S 19</span><span class="we">S 20</span></div>
     </div>
     <div class="sw">
-      <div class="sw-days">
-        <button class="sd" data-day="2026-12-21" aria-label="Mon 21 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span><span class="bar" style="height: 19px"></span></button>
-        <button class="sd" data-day="2026-12-22" aria-label="Tue 22 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span><span class="bar" style="height: 19px"></span></button>
-        <button class="sd" data-day="2026-12-23" aria-label="Wed 23 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span><span class="bar" style="height: 19px"></span></button>
-        <button class="sd" data-day="2026-12-24" aria-label="Thu 24 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span><span class="bar" style="height: 0px"></span></button>
-        <button class="sd" data-day="2026-12-25" aria-label="Fri 25 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span><span class="bar" style="height: 0px"></span></button>
-        <button class="sd" data-day="2026-12-26" aria-label="Sat 26 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span><span class="bar" style="height: 0px"></span></button>
-        <button class="sd" data-day="2026-12-27" aria-label="Sun 27 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span><span class="bar" style="height: 0px"></span></button>
-      </div>
-      <div class="sw-dates"><span class="">M<br>21</span><span class="">T<br>22</span><span class="">W<br>23</span><span class="">T<br>24</span><span class="">F<br>25</span><span class="we">S<br>26</span><span class="we">S<br>27</span></div>
       <div class="sw-label"><b>Week 52</b> · <span class="sw-count">3 activities</span></div>
+      <div class="sw-days">
+        <button class="sd" data-day="2026-12-21" aria-label="Mon 21 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-22" aria-label="Tue 22 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-23" aria-label="Wed 23 Dec: 1 activity"><span class="cnt">1</span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-24" aria-label="Thu 24 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-25" aria-label="Fri 25 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-26" aria-label="Sat 26 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span></button>
+        <button class="sd" data-day="2026-12-27" aria-label="Sun 27 Dec: 0 activities" disabled><span class="cnt"></span><span class="p1dot off"></span></button>
+      </div>
+      <div class="sw-dates"><span class="">M 21</span><span class="">T 22</span><span class="">W 23</span><span class="">T 24</span><span class="">F 25</span><span class="we">S 26</span><span class="we">S 27</span></div>
     </div>
   </div>
-  <div class="strip-note">
-    <span>Weeks further out show fewer activities because they are not entered yet, not because less is happening.</span>
-    <span class="legend"><i></i>Day with a share-price-sensitive activity</span>
-  </div>
+  <div class="strip-note">Weeks further out show fewer activities because they are not entered yet, not because less is happening.</div>
 
   <div class="tabs" role="tablist" id="tabs">
     <button class="tab" role="tab" id="tab-list" data-view="list" aria-selected="true" aria-controls="v-list">List<span>All four weeks, day by day</span></button>
@@ -1235,7 +1239,8 @@ ${print ? pageXml(print) : ''}</worksheet>`;
       var n = counts[b.dataset.day] || 0;
       b.disabled = !n;
       b.querySelector(".cnt").textContent = n || "";
-      b.querySelector(".bar").style.height = (n ? Math.max(6, Math.round(58 * n / max)) : 0) + "px";
+      // Four shades, relative to the busiest day the filters leave.
+      b.dataset.shade = n ? Math.max(1, Math.ceil(4 * n / max)) : 0;
       b.querySelector(".p1dot").classList.toggle("off", !p1days[b.dataset.day]);
     });
     all(".sw").forEach(function (s) {
