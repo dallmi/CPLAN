@@ -521,6 +521,7 @@ def test_the_one_pager_prints_its_own_sheet_and_nothing_else(page):
         assert _shown(page, ".op-ahead li") == 3
         assert page.text_content(".op-fig.p1 b") == "3"
         assert page.locator(".op-list:not(.op-ahead) li").count() == 4
+        assert _shown(page, ".op-full") == 0
         # The page says it under the title; the sheet stays on the week.
         assert "Sprinklr" not in page.text_content("#op-sheet")
         assert page.messages == []
@@ -548,18 +549,35 @@ def _fuller(times):
     return change
 
 
-@pytest.mark.parametrize("times", [3, 6])
-def test_a_busy_week_still_fits_one_page(page, tmp_path, times):
-    _variant(page, tmp_path, _fuller(times))
+def test_a_busy_week_still_fits_one_page(page, tmp_path):
+    _variant(page, tmp_path, _fuller(3))
     _onepager(page, opened=False)
     try:
         assert _pages(page, tmp_path) == 1
-        if times == 6:
-            # The busiest days show their most important activities and count the rest.
-            # (Read from the markup: the PDF's afterprint has already ended the print view.)
-            assert page.locator(".op-day .more:not([hidden])").count() > 0
-            assert page.locator(".op-day").first.locator(".op-card").first.evaluate(
-                "c => c.classList.contains('p1')")
+        # Nothing was left out, so there is no second page.
+        assert page.locator(".op-card.cut").count() == 0
+        assert page.locator(".op-full").evaluate("e => e.hidden")
+    finally:
+        _screen(page)
+
+
+def test_a_week_too_full_for_one_page_adds_the_full_list(page, tmp_path):
+    data = _variant(page, tmp_path, _fuller(6))
+    _onepager(page, opened=False)
+    try:
+        # Page 1 keeps its shape; the full list starts on page 2.
+        assert _pages(page, tmp_path) >= 2
+        # (Read from the markup: the PDF's afterprint has already ended the print view.)
+        # The busiest days show their most important activities and point to page 2.
+        mores = page.eval_on_selector_all(".op-day .more:not([hidden])", "els => els.map(e => e.textContent)")
+        assert mores and all(m.endswith("more on page 2") for m in mores)
+        assert page.locator(".op-day").first.locator(".op-card").first.evaluate(
+            "c => c.classList.contains('p1')")
+        assert not page.locator(".op-full").evaluate("e => e.hidden")
+        # Every activity of the week is on the list, each once.
+        assert page.locator(".op-row").count() == page.locator(".op-card").count()
+        assert page.locator(".op-row.p1").count() == int(page.text_content(".op-fig.p1 b"))
+        assert "full list" in page.text_content(".op-full h2")
     finally:
         _screen(page)
 

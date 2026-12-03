@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-12-03.7"
+$manifestVersion = "2026-12-03.8"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-12-03.7"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-03.7"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-03.8"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -922,6 +922,7 @@ $manifest = @(
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function openAbout"; Why = "the notes on the data left the foot of the page for an About this data panel, with the two caveats a reader needs under the title - an old copy still ends in two blocks of definitions" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function fitSheet"; Why = "the One-pager prints its own executive sheet on A4 landscape - figures, what stands out, the week by day, the weeks after - and makes a busy week denser until it fits one page; an old copy prints the screen list shrunk" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "The foot says when the data is from and nothing more"; Why = "the one-pager foot no longer repeats the social posts caveat - an old copy still prints it" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "Only then does a second page follow"; Why = "a week too full for one page gets a second page with every activity, and the days on page 1 point to it - an old copy only counts what it left out" },
     @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "pack has no end date";               Why = "exports in, WeekAhead.html out; the log names series packs, open-ended ones included" },
     @{ Path = "pipeline\scripts\report_dashboard.py"; Marker = '"coming-up"';               Why = "the coming-up board is registered, so --check covers it like every other board" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "could not be built";           Why = "the refresh writes the coming-up page as its fourth, never-fatal step and names comingup.cmd when it cannot - an old copy stops after the standalone export" },

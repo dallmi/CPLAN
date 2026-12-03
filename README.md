@@ -519,7 +519,9 @@ Two exports, both in the browser and offline:
   page: four figures, what stands out (share-price-sensitive and high-reach
   external activities), the week by day with one card per activity, and one
   line for each later week. It follows the filters and says so, and a busy week
-  is made denser until it fits one page. It opens the print dialog: choose
+  is made denser until it fits one page. Only when a day still has to leave
+  activities out does a second page follow with the full list, by day, and the
+  day on page 1 points to it. It opens the print dialog: choose
   *Save as PDF*; the file is named after the week.
 
 Design: [`docs/superpowers/specs/2026-11-27-coming-up-exports-design.md`](docs/superpowers/specs/2026-11-27-coming-up-exports-design.md). Design: [`docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md`](docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md). The frozen template and its golden
