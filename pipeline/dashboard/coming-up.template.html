@@ -277,7 +277,9 @@
   .about h3 + p { margin-top: 0; }
   .about section + section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--surface); }
   .about p { font-size: 13px; color: var(--grey-6); margin: 0 0 8px; }
-  .about .source { font-size: 12px; color: var(--grey-5); }
+  .about .terms { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 13px; }
+  .about .terms dt { font-weight: 600; color: var(--black); }
+  .about .terms dd { margin: 0; color: var(--grey-6); }
 
   .scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .18); opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 20; }
   .scrim.on { opacity: 1; pointer-events: auto; }
@@ -415,16 +417,19 @@
   .op-key.ext { background: var(--grey-5); } .op-key.p1 { background: var(--primary); }
   /* Page 2, only when page 1 had to leave activities out: every one, by day. */
   .op-full { break-before: page; }
-  .op-cols { column-count: 2; column-gap: 20pt; margin-top: 9pt; }
-  .op-fday h4 { font-size: 8pt; font-weight: 600; margin: 7pt 0 2pt; padding-bottom: 2pt; border-bottom: 1px solid var(--black); break-after: avoid; }
-  .op-fday:first-child h4 { margin-top: 0; }
-  .op-fday h4 span { font-weight: 400; color: var(--grey-5); }
+  .op-cols { column-count: 2; column-gap: 20pt; column-fill: auto; margin-top: 9pt; }
+  .op-cols h4 { font-size: 8pt; font-weight: 600; margin: 7pt 0 2pt; padding-bottom: 2pt; border-bottom: 1px solid var(--black); break-after: avoid; }
+  .op-cols h4:first-child { margin-top: 0; }
+  .op-cols h4 span { font-weight: 400; color: var(--grey-5); }
   .op-row { display: grid; grid-template-columns: 32% minmax(0, 1fr) auto; gap: 6pt; align-items: baseline; padding: 1.5pt 0 1.5pt 5pt; border-left: 2pt solid var(--grey-1); border-bottom: 1px solid var(--surface); break-inside: avoid; line-height: 1.25; }
   .op-row.ext { border-left-color: var(--grey-5); }
   .op-row.p1 { border-left-color: var(--primary); }
   .op-row.p1 .op-what { color: var(--primary); }
   .op-row .op-what { font-size: 7.5pt; margin-top: 0; }
   .op-row .op-sub { margin-top: 0; white-space: nowrap; }
+  .op-row.op-rest { display: block; border-left-color: transparent; color: var(--grey-4); }
+  .op-l1 .op-row { padding: 1pt 0 1pt 4pt; }
+  .op-l1 .op-row .op-who, .op-l1 .op-row .op-what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -531,14 +536,22 @@
 {{ footer_lines }}
     </section>
     <section>
-      <h3>How to read this</h3>
-      <p>Every entry is a plan. Nothing here confirms that an activity took place or will take place as entered.</p>
-      <p>Short notice: entered less than {{ short_notice_days }} days before its date.</p>
-      <p>An event is a communication pack with at least two activities in this horizon and at least one GEB/GEB-1 activity; it shows in the weeks where it has a GEB/GEB-1 activity. A pack running more than {{ series_weeks }} weeks is a series, not a moment: its GEB/GEB-1 activities stay single rows, tagged with the series, and its other activities are not shown. Supporting activities are in the same pack but name no GEB/GEB-1 member; they appear only inside their event and are not counted in the figures.</p>
+      <h3>Terms</h3>
+      <!-- One term a line, so a reader finds the one they need. -->
+      <dl class="terms">
+        <dt>Event</dt><dd>A communication pack with a GEB/GEB-1 activity and at least one more activity in these weeks.</dd>
+        <dt>Series</dt><dd>A pack running more than {{ series_weeks }} weeks. Only its GEB/GEB-1 activities are listed, each tagged with the series.</dd>
+        <dt>Supporting</dt><dd>Part of an event without a GEB/GEB-1 member. Shown inside the event, not counted.</dd>
+        <dt>Short notice</dt><dd>Entered less than {{ short_notice_days }} days before its date.</dd>
+        <dt>Reach</dt><dd>The planned audience band, not measured reach.</dd>
+      </dl>
     </section>
     <section>
       <h3>Source</h3>
-      <p class="source">Source: communication planning system, export of {{ asof_label }}, generated {{ generated_label }}. Figures count activities on which an executive of GEB or GEB-1 level is recorded; other senior executives are not counted, and supporting activities of the same pack appear inside their event without being counted. Reach is the planned audience band, never measured reach.</p>
+      <dl class="terms">
+        <dt>System</dt><dd>Communication planning system</dd>
+        <dt>Counted</dt><dd>Activities with a GEB or GEB-1 executive recorded</dd>
+      </dl>
     </section>
   </div>
 </div>
@@ -1275,6 +1288,7 @@
       .filter(function (k) { return seen[k] ? false : (seen[k] = true); })
       .map(function (k) { return DETAIL[k]; });
   }
+  var fullDays = [];
   function names(a) { return a.people.map(function (p) { return p.name; }).join(", "); }
   function standsOut(a) { return a.priority === 1 || (a.type === "External" && BAND_RANK[a.band] === TOP_BAND); }
   function card(a) {
@@ -1328,18 +1342,15 @@
     var filtered = filtersActive() ? '<div class="op-filter">' + esc($("print-filters").textContent) + "</div>" : "";
     var head = function (title, sub) {
       return '<div class="op-head"><div class="op-title"><h2><b>Week Ahead</b> · Week ' + esc(focus.dataset.iso) + title + "</h2><div>" + esc(span) + sub + "</div></div>" +
-        '<div class="op-asof">Data as of <b>' + esc(metaValue("Data as of")) + "</b><br>Plans, not confirmations</div></div>" + filtered;
+        '<div class="op-asof">Data as of <b>' + esc(metaValue("Data as of")) + "</b></div></div>" + filtered;
     };
     // The foot says when the data is from and nothing more about the source.
     var foot = '<div class="op-foot"><span>CPLAN · Week Ahead · data as of ' + esc(metaValue("Data as of")) + " · generated " + esc(metaValue("Generated")) +
       '</span><span><i class="op-key"></i>Internal<i class="op-key ext"></i>External<i class="op-key p1"></i>Share price sensitive</span></div>';
-    var full = days.filter(function (d) { return d.acts.length; }).map(function (d) {
-      return '<div class="op-fday"><h4>' + esc(shortDay(d.day).split(" ")[0]) + " <span>" + esc(wdm(d.day).split(" ").slice(1).join(" ")) +
-        " · " + plural(d.acts.length, "activity", "activities") + "</span></h4>" + d.acts.map(function (a) {
-          return '<div class="op-row' + (a.type === "External" ? " ext" : "") + (a.priority === 1 ? " p1" : "") + '"><span class="op-who">' + esc(names(a)) +
-            '</span><span class="op-what">' + esc(a.title) + '</span><span class="op-sub">' + esc([a.channel, a.type === "External" ? a.band : ""].filter(Boolean).join(" · ")) + "</span></div>";
-        }).join("") + "</div>";
-    }).join("");
+    fullDays = days.filter(function (d) { return d.acts.length; });
+    var fullPage = function (title) {
+      return '<div class="op-full" hidden>' + head(title, " · every activity, most important first each day") + '<div class="op-cols"></div>' + foot + "</div>";
+    };
     $("op-sheet").innerHTML = '<div class="op-p1">' +
       head("", " · Communication activities with GEB and GEB-1 involvement") +
       '<div class="op-top"><div><div class="op-sec">At a glance</div><div class="op-figs">' +
@@ -1349,7 +1360,7 @@
       '<div class="op-sheet-week"><div class="op-sec">The week by day</div>' + weekHtml + "</div>" +
       '<div class="op-sheet-week"><div class="op-sec">Looking ahead <span style="text-transform: none; letter-spacing: 0; font-weight: 400">· later weeks are still being entered</span></div><ul class="op-list op-ahead">' + ahead + "</ul></div>" +
       foot + "</div>" +
-      '<div class="op-full" hidden>' + head(" · full list", " · every activity, most important first each day") + '<div class="op-cols">' + full + "</div>" + foot + "</div>";
+      fullPage(" · full list") + fullPage(" · full list, continued");
     fitSheet();
     return "Week Ahead - Week " + focus.dataset.iso + " - " + span;
   }
@@ -1369,11 +1380,57 @@
       dayCols.forEach(function (d) {
         var cards = all(".op-card", d), more = d.querySelector(".more");
         cards.forEach(function (c, i) { c.classList.toggle("cut", i >= cap); });
-        if (more) { more.hidden = cards.length <= cap; more.textContent = "+ " + (cards.length - cap) + " more on page 2"; }
+        if (more) { more.hidden = cards.length <= cap; more.textContent = "+ " + (cards.length - cap) + " more in the full list"; }
       });
     }
-    sheet.querySelector(".op-full").hidden = !first.querySelector(".op-card.cut");
+    if (first.querySelector(".op-card.cut")) layoutFull(sheet, limit);
     sheet.style.cssText = "";
+  }
+  // The full list gets two pages at most, each with its own head. It fills
+  // page 2 column by column and carries the rest to page 3 under a repeated
+  // day heading. Should even that not hold the week, the rows go to one line
+  // each, then every day lists its most important activities and counts the
+  // rest -- three pages is the limit, never a fourth.
+  function fullRow(a) {
+    return '<div class="op-row' + (a.type === "External" ? " ext" : "") + (a.priority === 1 ? " p1" : "") + '"><span class="op-who">' + esc(names(a)) +
+      '</span><span class="op-what">' + esc(a.title) + '</span><span class="op-sub">' + esc([a.channel, a.type === "External" ? a.band : ""].filter(Boolean).join(" · ")) + "</span></div>";
+  }
+  function fullRows(cap) {
+    return fullDays.map(function (d) {
+      var rest = d.acts.length - cap;
+      return "<h4>" + esc(shortDay(d.day).split(" ")[0]) + " <span>" + esc(wdm(d.day).split(" ").slice(1).join(" ")) + " · " +
+        plural(d.acts.length, "activity", "activities") + "</span></h4>" + d.acts.slice(0, cap).map(fullRow).join("") +
+        (rest > 0 ? '<div class="op-row op-rest">+ ' + rest + " more · the Excel export lists them all</div>" : "");
+    }).join("");
+  }
+  function firstSpill(cols) {
+    var edge = cols.getBoundingClientRect().right - 1;
+    return Array.prototype.slice.call(cols.children).filter(function (e) { return e.getBoundingClientRect().left >= edge; })[0];
+  }
+  function layoutFull(sheet, limit) {
+    var pages = all(".op-full", sheet), cols = pages.map(function (p) { return p.querySelector(".op-cols"); });
+    pages.forEach(function (p) { p.hidden = false; });
+    var height = limit - pages[0].scrollHeight - 4 * 96 / 25.4;
+    cols.forEach(function (c) { c.style.height = height + "px"; });
+    var most = Math.max.apply(null, fullDays.map(function (d) { return d.acts.length; }));
+    var steps = [[most, false], [most, true]];
+    for (var cap = most - 1; cap >= 1; cap--) steps.push([cap, true]);
+    for (var i = 0; i < steps.length; i++) {
+      pages.forEach(function (p) { p.classList.toggle("op-l1", steps[i][1]); });
+      cols[0].innerHTML = fullRows(steps[i][0]); cols[1].innerHTML = "";
+      var spill = firstSpill(cols[0]);
+      if (spill) {
+        if (spill.previousElementSibling && spill.previousElementSibling.tagName === "H4") spill = spill.previousElementSibling;
+        if (spill.tagName !== "H4") {
+          var day = spill; while (day.tagName !== "H4") day = day.previousElementSibling;
+          day = day.cloneNode(true); day.querySelector("span").textContent += " · continued";
+          cols[1].appendChild(day);
+        }
+        while (spill) { var next = spill.nextElementSibling; cols[1].appendChild(spill); spill = next; }
+      }
+      if (!firstSpill(cols[1])) break;
+    }
+    pages[1].hidden = !cols[1].children.length;
   }
   $("onepager").onclick = function () {
     // The sheet is rebuilt for each print; the title becomes the PDF's file name.

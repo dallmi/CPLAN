@@ -352,7 +352,11 @@ def test_the_notes_on_the_data_open_in_the_panel_not_on_the_page(page):
     page.click("#about")
     assert page.locator("#drawer.on").count() == 1
     body = page.inner_text("#dr-body")
-    assert "Sprinklr" in body and "An event is a communication pack" in body and "Source:" in body
+    assert "Sprinklr" in body and "Communication planning system" in body
+    # The terms are a list to look up, not a paragraph to read.
+    terms = page.eval_on_selector_all("#dr-body .terms dt", "els => els.map(e => e.textContent)")
+    assert terms[:5] == ["Event", "Series", "Supporting", "Short notice", "Reach"]
+    assert "Every entry is a plan" not in body
     assert page.is_hidden("#dr-prev") and page.is_hidden("#dr-next")
     page.keyboard.press("Escape")
     assert page.locator("#drawer.on").count() == 0
@@ -524,6 +528,7 @@ def test_the_one_pager_prints_its_own_sheet_and_nothing_else(page):
         assert _shown(page, ".op-full") == 0
         # The page says it under the title; the sheet stays on the week.
         assert "Sprinklr" not in page.text_content("#op-sheet")
+        assert "Plans, not confirmations" not in page.text_content("#op-sheet")
         assert page.messages == []
     finally:
         _screen(page)
@@ -556,28 +561,43 @@ def test_a_busy_week_still_fits_one_page(page, tmp_path):
         assert _pages(page, tmp_path) == 1
         # Nothing was left out, so there is no second page.
         assert page.locator(".op-card.cut").count() == 0
-        assert page.locator(".op-full").evaluate("e => e.hidden")
+        assert page.locator(".op-full:not([hidden])").count() == 0
     finally:
         _screen(page)
 
 
 def test_a_week_too_full_for_one_page_adds_the_full_list(page, tmp_path):
-    data = _variant(page, tmp_path, _fuller(6))
+    _variant(page, tmp_path, _fuller(6))
     _onepager(page, opened=False)
     try:
-        # Page 1 keeps its shape; the full list starts on page 2.
-        assert _pages(page, tmp_path) >= 2
+        # Page 1 keeps its shape; the full list takes pages 2 and 3.
+        assert _pages(page, tmp_path) == 3
         # (Read from the markup: the PDF's afterprint has already ended the print view.)
-        # The busiest days show their most important activities and point to page 2.
+        # The busiest days show their most important activities and point to the list.
         mores = page.eval_on_selector_all(".op-day .more:not([hidden])", "els => els.map(e => e.textContent)")
-        assert mores and all(m.endswith("more on page 2") for m in mores)
+        assert mores and all(m.endswith("more in the full list") for m in mores)
         assert page.locator(".op-day").first.locator(".op-card").first.evaluate(
             "c => c.classList.contains('p1')")
-        assert not page.locator(".op-full").evaluate("e => e.hidden")
+        # Each list page has its own head; a day carried over says so.
+        heads = page.eval_on_selector_all(".op-full:not([hidden]) h2", "els => els.map(e => e.textContent)")
+        assert heads == ["Week Ahead · Week 49 · full list", "Week Ahead · Week 49 · full list, continued"]
         # Every activity of the week is on the list, each once.
-        assert page.locator(".op-row").count() == page.locator(".op-card").count()
+        assert page.locator(".op-row:not(.op-rest)").count() == page.locator(".op-card").count()
         assert page.locator(".op-row.p1").count() == int(page.text_content(".op-fig.p1 b"))
-        assert "full list" in page.text_content(".op-full h2")
+        assert page.locator(".op-rest").count() == 0
+    finally:
+        _screen(page)
+
+
+def test_the_one_pager_never_prints_a_fourth_page(page, tmp_path):
+    _variant(page, tmp_path, _fuller(12))
+    _onepager(page, opened=False)
+    try:
+        assert _pages(page, tmp_path) == 3
+        # The list went to one line a row, then each day counts what it leaves out.
+        assert page.locator(".op-full.op-l1").count() == 2
+        rests = page.eval_on_selector_all(".op-rest", "els => els.map(e => e.textContent)")
+        assert rests and all(r.endswith("the Excel export lists them all") for r in rests)
     finally:
         _screen(page)
 

@@ -197,7 +197,7 @@ def test_the_short_notice_threshold_comes_from_the_config(data, monkeypatch):
     monkeypatch.setattr(coming_up_render, "SHORT_NOTICE_DAYS", 5)
     page = _render(data)
     assert "entered less than 5 days ahead" in page
-    assert "entered less than 5 days before its date" in page
+    assert "<dt>Short notice</dt><dd>Entered less than 5 days before its date.</dd>" in page
 
 
 def test_the_script_takes_its_lookup_tables_from_python(data):
@@ -342,9 +342,9 @@ def test_a_week_with_only_supporting_activities_shows_no_event(data):
     assert "Nothing entered yet" in week
 
 
-def test_the_source_line_describes_supporting_activities(data):
+def test_the_terms_describe_supporting_activities(data):
     page = _render(data)
-    assert "supporting activities of the same pack appear inside their event" in page
+    assert "<dt>Supporting</dt><dd>Part of an event without a GEB/GEB-1 member. Shown inside the event, not counted.</dd>" in page
     assert "Filter: an executive of GEB or GEB-1 level is recorded on the activity;" not in page
 
 
@@ -444,7 +444,7 @@ def test_a_series_activity_carries_a_series_tag(data):
 
 def test_the_footer_defines_series_with_the_threshold(data):
     page = _render(data)
-    assert "running more than 8 weeks is a series" in page
+    assert "<dt>Series</dt><dd>A pack running more than 8 weeks." in page
 
 
 

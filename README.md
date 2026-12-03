@@ -520,8 +520,10 @@ Two exports, both in the browser and offline:
   external activities), the week by day with one card per activity, and one
   line for each later week. It follows the filters and says so, and a busy week
   is made denser until it fits one page. Only when a day still has to leave
-  activities out does a second page follow with the full list, by day, and the
-  day on page 1 points to it. It opens the print dialog: choose
+  activities out does the full list follow, by day, and the day on page 1
+  points to it. The list takes pages 2 and 3 at most, each with its own head;
+  a still fuller week lists each day's most important activities and leaves
+  the rest to the Excel export. It opens the print dialog: choose
   *Save as PDF*; the file is named after the week.
 
 Design: [`docs/superpowers/specs/2026-11-27-coming-up-exports-design.md`](docs/superpowers/specs/2026-11-27-coming-up-exports-design.md). Design: [`docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md`](docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md). The frozen template and its golden
