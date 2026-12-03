@@ -81,6 +81,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import uuid
+from pathlib import Path
 from typing import Callable
 
 import pytest
@@ -168,3 +169,19 @@ def _external_test_database(label: str) -> tuple[str, Callable[[], None]]:
             admin_engine.dispose()
 
     return database_url, teardown
+
+
+@pytest.fixture(autouse=True)
+def _no_real_dashboard_folder(monkeypatch):
+    """A machine with a real CPLAN\\dashboard folder must not receive test pages.
+
+    The page and the studio export find that folder under the user profile on
+    their own; a test that leaves the destination to them would otherwise
+    write into a synced library people read. Tests that exercise the search
+    restore the real folder name themselves.
+    """
+    from pipeline.scripts import synced_folders
+
+    monkeypatch.delenv(synced_folders.DASHBOARD_DIR_ENV, raising=False)
+    monkeypatch.setattr(synced_folders, "DASHBOARD_DIR_TAIL",
+                        Path("CPLAN") / "dashboard-not-under-test")

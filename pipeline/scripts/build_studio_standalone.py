@@ -6,7 +6,7 @@ The studio has no external dependencies and derives every page from a single
 two things: the activities embedded as JSON, and a repository that answers from
 that JSON instead of the network (`pipeline/studio/snapshot.js`).
 
-    database ──► this script ──► pipeline/output/cplan_studio_standalone.html
+    database ──► this script ──► <dashboard folder>/cplan_studio_standalone.html
                      ▲
     pipeline/studio/ ┘   (index.html and every asset it references)
 
@@ -27,6 +27,10 @@ The change history is deliberately not embedded: it names who changed what and
 when, and this file is made to be handed around. `loadHistory` in the studio
 already renders an empty state when the call fails, and the snapshot repository
 rejects it with a message that explains itself.
+
+The file goes to the dashboard folder beside the Week Ahead page -- the one
+`CPLAN\\dashboard` folder in a synced library, or `CPLAN_DASHBOARD_DIR` (see
+`synced_folders`) -- and to `pipeline/output/` on a machine without one.
 
 Usage:
     python -m pipeline.scripts.build_studio_standalone
@@ -53,10 +57,30 @@ from pipeline.api.app import Activity, ActivityRead, SyncRun, serialize_sync_run
 from pipeline.api.database import create_cplan_engine
 from pipeline.api.import_snapshot import resolve_database_url
 from pipeline.api.setup_backend import default_settings_path
+from pipeline.scripts.synced_folders import resolve_dashboard_dir
 
 PIPELINE_DIR = Path(__file__).resolve().parent.parent  # pipeline/scripts/ -> pipeline/
 STUDIO_DIR = PIPELINE_DIR / "studio"
-DEFAULT_OUT = PIPELINE_DIR / "output" / "cplan_studio_standalone.html"
+OUTPUT_NAME = "cplan_studio_standalone.html"
+DEFAULT_OUT = PIPELINE_DIR / "output" / OUTPUT_NAME
+
+
+def default_out(dashboard_dir=None) -> Path:
+    """`<dashboard folder>/cplan_studio_standalone.html`, else `DEFAULT_OUT`.
+
+    A dashboard folder that was named and is missing, or two of them, raise
+    `DashboardDirError` instead of falling back: the file would otherwise land
+    where nobody who was meant to open it looks.
+    """
+    dashboard = resolve_dashboard_dir(dashboard_dir)
+    return dashboard / OUTPUT_NAME if dashboard is not None else DEFAULT_OUT
+
+
+def older_copy(written: Path) -> Path | None:
+    """The checkout's copy, when this run wrote the file somewhere else."""
+    if written.resolve() != DEFAULT_OUT.resolve() and DEFAULT_OUT.is_file():
+        return DEFAULT_OUT
+    return None
 
 STYLESHEET_RE = re.compile(r'<link\s+rel="stylesheet"\s+href="([^"]+)"\s*/?>')
 SCRIPT_RE = re.compile(r'<script\s+src="([^"]+)"\s*>\s*</script>')
@@ -164,14 +188,16 @@ def build(database_url, out_path: Path) -> Path:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--settings", type=Path, default=default_settings_path())
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--out", type=Path, default=None,
+                        help="the file to write (default: the dashboard folder, else "
+                             "pipeline/output/" + OUTPUT_NAME + ")")
     return parser
 
 
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
     database_url = resolve_database_url(args.settings)
-    out_path = build(database_url, args.out)
+    out_path = build(database_url, args.out or default_out())
 
     size_kb = out_path.stat().st_size / 1024
     bar = "=" * 64
@@ -184,6 +210,10 @@ def main(argv: list[str] | None = None) -> None:
     log("  Contents : read-only. Everyone who receives this file receives the")
     log("             whole plan in cleartext, with no access control.")
     log(bar)
+    old = None if args.out else older_copy(out_path)
+    if old is not None:
+        log(f"  An older copy is still at {old} and is no longer refreshed -- "
+            "move it to _to_delete.")
     sys.stdout.flush()
 
 

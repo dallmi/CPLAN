@@ -35,7 +35,8 @@ Start and backend setup instructions are in `pipeline/api/README.md`.
 ## Standalone export (read-only)
 
 `pipeline/scripts/build_studio_standalone.py` writes the whole studio into one
-file — `pipeline/output/cplan_studio_standalone.html` — that opens by
+file — `cplan_studio_standalone.html`, in the `CPLAN/dashboard` folder of the
+synced library (`pipeline/output/` without one) — that opens by
 double-click with no web server and no internet. Every asset `index.html`
 references is inlined from `pipeline/studio/` at build time, and the activities
 are embedded as JSON straight from the database.

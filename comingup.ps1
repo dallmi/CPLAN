@@ -1,5 +1,5 @@
 <#
-CPLAN coming-up page - leadership activities in the working week ahead and the
+CPLAN Week Ahead page - leadership activities in the working week ahead and the
 three weeks after it, as one HTML page.
 
 The daily refresh (refresh.cmd) writes this page as its fourth step. Use this
@@ -14,19 +14,23 @@ Usage (from the repo root, or just double-click comingup.cmd):
   .\comingup.ps1 -NoOpen                 # write it, leave it closed
   .\comingup.ps1 -Today 2026-12-02       # as if run on that day
   .\comingup.ps1 -Out C:\tmp\page.html   # this exact file
-  .\comingup.ps1 -OutDir C:\tmp\out      # under C:\tmp\out\coming-up (must exist)
+  .\comingup.ps1 -DashboardDir C:\tmp\db # into this dashboard folder (must exist)
+  .\comingup.ps1 -OutDir C:\tmp\out      # under C:\tmp\out\coming-up, when there is
+                                         # no dashboard folder (must exist)
   .\comingup.ps1 -InputDir C:\tmp\csv    # read from here instead of OneDrive
   .\comingup.ps1 -GebMembers C:\tmp\geb-members.csv  # split GEB / GEB-1
 
-The page always has the same name, CPLAN_coming-up.html, and is overwritten on
-every run - one link that is always current. Its header says when the export
-it was built from was written.
+The page always has the same name, WeekAhead.html, and is overwritten on every
+run - one link that is always current. It goes to the CPLAN\dashboard folder in
+your synced library (or CPLAN_DASHBOARD_DIR). Its header says when the export it
+was built from was written.
 #>
 param(
     [switch]$NoOpen,
     [string]$Today,
     [string]$Out,
     [string]$OutDir,
+    [string]$DashboardDir,
     [string]$InputDir,
     [string]$GebMembers
 )
@@ -59,6 +63,7 @@ Write-Host "Using Python: $python" -ForegroundColor DarkGray
 # Resolved against the folder the launcher was started from, before it moves to
 # the repository; Combine keeps an absolute path as it is.
 if ($OutDir) { $outDirPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine((Get-Location).Path, $OutDir)) }
+if ($DashboardDir) { $dashboardDirPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine((Get-Location).Path, $DashboardDir)) }
 
 Push-Location $root
 $env:PYTHONPATH = "."
@@ -73,10 +78,11 @@ try {
     if ($Today) { $args += @("--today", $Today) }
     if ($Out) { $args += @("--out", $Out) }
     if ($OutDir) { $args += @("--out-dir", $outDirPath) }
+    if ($DashboardDir) { $args += @("--dashboard-dir", $dashboardDirPath) }
     if ($InputDir) { $args += @("--input-dir", $InputDir) }
     if ($GebMembers) { $args += @("--geb-members", $GebMembers) }
 
-    Write-Host "== CPLAN coming-up page: CSV -> .html ==" -ForegroundColor Cyan
+    Write-Host "== CPLAN Week Ahead page: CSV -> WeekAhead.html ==" -ForegroundColor Cyan
     # Stdout only, streamed and kept: under ErrorActionPreference Stop, PowerShell
     # 5.1 turns a redirected stderr line (a library warning) into a terminating
     # error, so stderr is left to reach the console on its own.

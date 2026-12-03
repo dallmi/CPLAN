@@ -54,6 +54,7 @@ from pipeline.scripts.process_cplan import (                       # noqa: E402
     print_banner,
     resolve_output_root,
 )
+from pipeline.scripts.synced_folders import find_synced_dirs     # noqa: E402
 from pipeline.scripts.report_calendar import (                     # noqa: E402
     CONFIG,
     build_parser,
@@ -113,14 +114,7 @@ def find_agent_dirs():
     that one day grows an `agent/` folder must not silently become the
     destination for a knowledge upload.
     """
-    home = Path.home()
-    tail = AGENT_DIR_TAIL.as_posix()
-    found = []
-    for depth in ("*", "*/*"):
-        for path in home.glob(f"{depth}/{tail}"):
-            if path.is_dir() and REPO_DIR not in path.parents and path not in found:
-                found.append(path)
-    return sorted(found)
+    return find_synced_dirs(AGENT_DIR_TAIL, REPO_DIR)
 
 
 def named_agent_dir(explicit=None):

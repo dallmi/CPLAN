@@ -8,10 +8,11 @@ One command for the daily refresh:
      source wins, conflicts are recorded, nothing is ever deleted (binding policy —
      see `pipeline/api/sync_snapshot.py`).
   3. `build_studio_standalone.build()` exports the read-only standalone studio
-     from the now-current database. Non-fatal: the refresh has done its job once
-     the database is current.
-  4. `report_coming_up.build()` writes the leadership coming-up page from the
-     same CSV exports step 1 read. Non-fatal, for the same reason as step 3.
+     from the now-current database into the dashboard folder. Non-fatal: the
+     refresh has done its job once the database is current.
+  4. `report_coming_up.build()` writes the Week Ahead page (WeekAhead.html)
+     into the same dashboard folder, from the same CSV exports step 1 read.
+     Non-fatal, for the same reason as step 3.
   5. `build_agent_pack.main()` rebuilds the agent pack, Week Ahead data
      included, and mirrors it into the agent's folder -- so the agent's "next
      week" is as fresh as the page's. Non-fatal, for the same reason.
@@ -28,9 +29,12 @@ Usage:
     python -m pipeline.scripts.daily_refresh --skip-agent-pack  # no agent pack
     python -m pipeline.scripts.daily_refresh --out-dir X:\\out   # deliveries under X:\\out
 
-`--out-dir` (or `CPLAN_OUT_DIR`) moves what steps 4 and 5 deliver -- the
-coming-up page, the agent-builder files -- under one folder, each in its own
-subfolder. The working data of steps 1-3 stays where the pipeline reads it.
+`--out-dir` (or `CPLAN_OUT_DIR`) moves the agent-builder files of step 5 under
+one folder -- and the Week Ahead page too on a machine without a dashboard
+folder. The two synced library folders, `CPLAN\\agent` and `CPLAN\\dashboard`,
+are found rather than moved; `CPLAN_AGENT_DIR` and `CPLAN_DASHBOARD_DIR` name
+them when the search cannot. The working data of steps 1-3 stays where the
+pipeline reads it.
 """
 
 from __future__ import annotations
@@ -136,16 +140,20 @@ def run_standalone_step(settings_path: Path) -> bool:
     """
     _banner("Step 3/5 - Standalone studio export (build_studio_standalone)")
     try:
-        from pipeline.scripts.build_studio_standalone import DEFAULT_OUT, build
+        from pipeline.scripts.build_studio_standalone import build, default_out, older_copy
 
         database_url = resolve_database_url(settings_path)
-        written = build(database_url, DEFAULT_OUT)
+        written = build(database_url, default_out())
     except Exception as exc:  # noqa: BLE001 - deliberately broad; see docstring
         print(f"Standalone export skipped: {type(exc).__name__}: {exc}")
         print("The database is up to date regardless; rerun with")
         print("  python -m pipeline.scripts.build_studio_standalone")
         return False
     print(f"Wrote {written} ({written.stat().st_size / 1024:,.0f} KB)")
+    old = older_copy(written)
+    if old is not None:
+        print(f"  An older copy is still at {old} and is no longer refreshed -- "
+              "move it to _to_delete.")
     return True
 
 

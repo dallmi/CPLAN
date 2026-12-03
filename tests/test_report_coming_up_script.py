@@ -220,3 +220,25 @@ def test_the_page_goes_under_a_named_output_folder(tmp_path, monkeypatch):
     assert report_coming_up.resolve_page_dir() == tmp_path / "coming-up"
     with pytest.raises(process_cplan.OutputRootError):
         report_coming_up.resolve_page_dir(str(tmp_path / "typo"))
+
+
+def test_the_page_is_week_ahead_in_the_dashboard_folder(csv_dir, tmp_path, monkeypatch, capsys):
+    """The page is WeekAhead.html in the dashboard folder, and a copy left under
+    the old name is named in the log -- nobody refreshes it any more."""
+    from pipeline.scripts import synced_folders
+
+    dashboard = tmp_path / "dashboard"
+    dashboard.mkdir()
+    (dashboard / "CPLAN_coming-up.html").write_text("old")
+    monkeypatch.setenv(synced_folders.DASHBOARD_DIR_ENV, str(dashboard))
+    result = build(today=FRIDAY, input_dir=csv_dir)
+    assert OUTPUT_NAME == "WeekAhead.html"
+    assert result.path == dashboard / "WeekAhead.html" and result.path.exists()
+    out = capsys.readouterr().out
+    assert f"An older copy is still at {dashboard / 'CPLAN_coming-up.html'}" in out
+    assert (dashboard / "CPLAN_coming-up.html").read_text() == "old"
+
+
+def test_a_named_dashboard_folder_that_is_missing_fails_cleanly(csv_dir, tmp_path):
+    assert main(["--input-dir", str(csv_dir), "--dashboard-dir", str(tmp_path / "typo")]) == 1
+    assert not (tmp_path / "typo").exists()

@@ -51,29 +51,32 @@ each zone.
 
 ## 4. `refresh.cmd` — the data update itself
 
-CSVs → parquet → PostgreSQL, then the standalone export, then the coming-up
-page, then it starts the studio in its own window and waits for it to come up.
+CSVs → parquet → PostgreSQL, then the standalone export, then the Week Ahead
+page, then the agent pack, then it starts the studio in its own window and waits for it to come up.
 
 ```
 refresh.cmd              # everything, then start the studio
 refresh.cmd -SyncOnly    # skip the CSV step, re-sync the parquet already on disk
 refresh.cmd -NoStudio    # refresh only
-refresh.cmd -NoComingUp  # leave the coming-up page out
-refresh.cmd -OutDir X:\out   # coming-up page and agent-builder files under X:\out
+refresh.cmd -NoComingUp  # leave the Week Ahead page out
+refresh.cmd -OutDir X:\out   # agent-builder files under X:\out
 ```
 
-`-OutDir` (or the `CPLAN_OUT_DIR` environment variable) moves what the run
-delivers to people — the coming-up page, the agent-builder files — under one
-folder, which must already exist. Without it they go to
-`<OneDrive>/Projekte/CPLAN/Output/`. Nothing is ever written into `Input/`.
+The two HTML files people open — `WeekAhead.html` and
+`cplan_studio_standalone.html` — go to the `CPLAN\dashboard` folder in the
+synced library, beside the agent's `CPLAN\agent`. Both folders are found by
+name; nothing has to be configured. `-OutDir` (or the `CPLAN_OUT_DIR`
+environment variable) moves the agent-builder files under one folder, which
+must already exist. Without it they go to `<OneDrive>/Projekte/CPLAN/Output/`.
+Nothing is ever written into `Input/`.
 
 A good run ends with `Daily refresh complete.` and a sync line reading
 `0 conflicts, 0 vanished`.
 
-**The coming-up page** (step 4/4, titled *Week Ahead* on the page) is the leadership outlook: GEB/GEB-1
+**The Week Ahead page** (step 4/5) is the leadership outlook: GEB/GEB-1
 activities in the working week ahead and the three weeks after it. It is
-written to `<OneDrive>/Projekte/CPLAN/Output/coming-up/CPLAN_coming-up.html`
-(or `<OutDir>\coming-up\`),
+written to `CPLAN\dashboard\WeekAhead.html` in the synced library (on a
+machine without that folder: `<OneDrive>/Projekte/CPLAN/Output/coming-up/`),
 always under that name, so a link to it stays current. Its line in the refresh
 window names the focus week and the counts, e.g. `(week 49, 14 + 19
 activities, 9 in 3 events)`: how many leadership activities belong to an event,

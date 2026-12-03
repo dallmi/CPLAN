@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-12-03"
+$manifestVersion = "2026-12-03.2"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-12-03"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-03"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-03.2"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -917,7 +917,7 @@ $manifest = @(
     @{ Path = "pipeline\report\coming_up.py"; Marker = "Open-ended: a start and no end";                  Why = "the coming-up data object; packs over 8 weeks or without an end date are series" },
     @{ Path = "pipeline\report\coming_up_render.py"; Marker = "_calendar_view";           Why = "renders the Week Ahead page: list and calendar views, and inlines the xlsx writer for the Excel export" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function xlsxTitle"; Why = "the frozen Week Ahead page; list and calendar tabs, the one-pager print mode, and an Excel export with a title and filter line, print setup and wrapping columns" },
-    @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "pack has no end date";               Why = "exports in, CPLAN_coming-up.html out; the log names series packs, open-ended ones included" },
+    @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "pack has no end date";               Why = "exports in, WeekAhead.html out; the log names series packs, open-ended ones included" },
     @{ Path = "pipeline\scripts\report_dashboard.py"; Marker = '"coming-up"';               Why = "the coming-up board is registered, so --check covers it like every other board" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "could not be built";           Why = "the refresh writes the coming-up page as its fourth, never-fatal step and names comingup.cmd when it cannot - an old copy stops after the standalone export" },
     @{ Path = "refresh.ps1";                   Marker = "NoComingUp";                        Why = "refresh.cmd can skip the coming-up page; an old copy rejects the switch" },
@@ -956,9 +956,20 @@ $manifest = @(
     @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "def knowledge_target"; Why = "the agent folder, else a hand-upload folder, else nothing with exit 3 - an older copy writes the knowledge twice" },
     @{ Path = "pipeline\scripts\check_board_fill.py"; Marker = "resolve_output_root(create=False)"; Why = "the board check looks for the pack where the build now writes it - an older copy reads a pack folder nothing writes any more" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "run_agent_pack_step(args.out_dir)"; Why = "refresh --out-dir moves the coming-up page and the agent-builder files - an older copy rejects the flag" },
-    @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "def resolve_page_dir(explicit=None)"; Why = "the page goes under the shared output folder, coming-up in its own subfolder - an older copy ignores --out-dir and CPLAN_OUT_DIR" },
+    @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "def resolve_page_dir(explicit=None, dashboard_dir=None)"; Why = "the page goes to the dashboard folder, else under the shared output folder - an older copy ignores CPLAN\dashboard and --out-dir" },
     @{ Path = "refresh.ps1"; Marker = "--out-dir"; Why = "refresh.cmd -OutDir moves every delivery - an older copy rejects the parameter" },
     @{ Path = "comingup.ps1"; Marker = "--out-dir"; Why = "comingup.cmd -OutDir moves the page - an older copy rejects the parameter" },
+    # The dashboard folder: CPLAN\dashboard in the synced library, found like
+    # CPLAN\agent, holds WeekAhead.html and the standalone studio. A half-copied
+    # update writes the renamed page beside an old one nobody refreshes.
+    @{ Path = "pipeline\scripts\synced_folders.py"; Marker = "def resolve_dashboard_dir"; Why = "finds CPLAN\dashboard the way the agent folder is found - a NEW file; without it the page, the studio export and build_agent_pack.py fail to import" },
+    @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = 'OUTPUT_NAME = "WeekAhead.html"'; Why = "the page is WeekAhead.html - an older copy writes CPLAN_coming-up.html" },
+    @{ Path = "pipeline\scripts\build_studio_standalone.py"; Marker = "def default_out"; Why = "the standalone studio goes to the dashboard folder - an older copy leaves it in pipeline\output" },
+    @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "build(database_url, default_out())"; Why = "the refresh writes the studio into the dashboard folder - an older copy writes it into the checkout" },
+    @{ Path = "pipeline\scripts\build_agent_pack.py"; Marker = "find_synced_dirs(AGENT_DIR_TAIL, REPO_DIR)"; Why = "the agent folder is found by the same search as the dashboard folder" },
+    @{ Path = "snapshot.ps1"; Marker = "Saved to : "; Why = "snapshot.cmd opens the file where the script wrote it - an older copy opens the checkout's stale copy" },
+    @{ Path = "comingup.ps1"; Marker = "--dashboard-dir"; Why = "comingup.cmd -DashboardDir names the dashboard folder - an older copy rejects the parameter" },
+    @{ Path = "refresh.ps1"; Marker = "CPLAN_DASHBOARD_DIR"; Why = "the refresh header names both library folders - an older copy still says coming-up page" },
     @{ Path = "agentpack.ps1"; Marker = "--skills"; Why = "agentpack.cmd -Skills builds the skill delivery on request - an older copy rejects the switch and builds it on every run" },
     @{ Path = ".gitignore"; Marker = "pipeline/output/skills/"; Why = "keeps the skill delivery and the coming-up page out of git on a machine without OneDrive - they carry production figures and the answer key" },
     @{ Path = "pipeline\report\agent_builder.py"; Marker = "Never map a role to a person";     Why = "the contract forbids turning a role into a person's name from outside knowledge, and README step 3 clears the old numbered files before uploading" },

@@ -159,6 +159,7 @@ anyone to upload by mistake. Every run writes one copy of each thing:
 | Where | What |
 |---|---|
 | the agent's own folder (`CPLAN/agent` in the synced library) | the knowledge files `01`–`18` — see [The same pack for Agent Builder](#the-same-pack-for-agent-builder) |
+| the dashboard folder (`CPLAN/dashboard` in the same library) | written by the refresh, not by the pack: `WeekAhead.html` and `cplan_studio_standalone.html` — see [Week Ahead page](#week-ahead-page) |
 | `<out>/agent-builder/` | what is pasted or read: `instructions.md`, `description.txt`, `starter-prompts.md`, `README.txt`, and `checklist.md` — questions with computed answers. **Never uploaded**: an agent that can read the answer key passes without computing anything |
 | `<out>/skills/` | only with `--skills` (`agentpack.cmd -Skills`), for a surface that takes skills: `cplan-skill.zip` (the data, `SKILL.md` at the root), `chart-standards-skill.zip` and `cplan-dashboards-skill.zip` (rules and boards, rebuilt identically every run), `agent-instructions.md` (the Studio prompt, one find-and-replace of `<ORGANISATION>`), `evaluation.csv` (safe to import: never grounded on) and `checklist.md` |
 
@@ -438,23 +439,30 @@ PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --skip-pipeline
 # Leave the standalone export out
 PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --skip-standalone
 
-# Leave the coming-up page out
+# Leave the Week Ahead page out
 PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --skip-coming-up
 
 # Leave the agent pack out
 PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --skip-agent-pack
 
-# Deliver the coming-up page and the agent-builder files under another folder
+# Deliver the agent-builder files under another folder
 PYTHONPATH=. .venv/bin/python -m pipeline.scripts.daily_refresh --out-dir /path/to/folder
 ```
 
 `--out-dir` (`refresh.cmd -OutDir`, or `CPLAN_OUT_DIR` for every command at
-once) moves what the run delivers to people, each in its own subfolder; the
-folder must exist. It is meant for a scheduler that wants a run's deliveries
-somewhere else. The working data of steps 1–3 stays where the pipeline reads
-it, and the agent's knowledge folder is not moved by it.
+once) moves the agent-builder files, and the Week Ahead page on a machine
+without a dashboard folder; the folder must exist. It is meant for a scheduler
+that wants a run's deliveries somewhere else. The working data of steps 1–3
+stays where the pipeline reads it.
 
-The fourth step writes the coming-up page (below). Like the standalone export
+Two folders in the synced library are found rather than configured, the same
+way: `CPLAN/agent` for the agent's knowledge and `CPLAN/dashboard` for the two
+HTML files people open, one or two levels below the user profile. `--out-dir`
+moves neither. `CPLAN_AGENT_DIR` and `CPLAN_DASHBOARD_DIR` name them when the
+search cannot; two candidates, or a named folder that is missing, and nothing
+is written there.
+
+The fourth step writes the Week Ahead page (below). Like the standalone export
 it never fails the refresh: it reads the CSV exports, not the database, so the
 refresh has done its job before it starts.
 
@@ -463,7 +471,7 @@ the period in `CONFIG`, the Week Ahead data, the knowledge written into the
 agent's folder), so the agent's "next week" is as fresh as the page's. It never fails
 the refresh either; `refresh.cmd -NoAgentPack` skips it.
 
-### Coming-up page
+### Week Ahead page
 
 One HTML page for the head of corporate communications: the activities with a
 GEB or GEB-1 member recorded on them, in the working week ahead (the rest of
@@ -478,11 +486,13 @@ PYTHONPATH=. .venv/bin/python -m pipeline.scripts.report_coming_up --today 2026-
 ```
 
 On Windows the daily refresh writes it; `comingup.cmd` writes it on its own
-(`-Today`, `-NoOpen`, `-GebMembers`, `-InputDir`, `-Out`, `-OutDir` pass
-through). It is always `CPLAN_coming-up.html`, in `<out>/coming-up/` — the
-same output folder as the agent pack, so OneDrive's CPLAN `Output/coming-up/`
-when the CPLAN `Input` folder exists and `pipeline/output/coming-up/`
-otherwise. The rows are rendered on the server, so a copy opened where scripts
+(`-Today`, `-NoOpen`, `-GebMembers`, `-InputDir`, `-Out`, `-DashboardDir`,
+`-OutDir` pass through). It is always `WeekAhead.html`, in the dashboard
+folder (`CPLAN/dashboard` in the synced library, or `CPLAN_DASHBOARD_DIR`).
+On a machine without one it goes to `<out>/coming-up/` — OneDrive's CPLAN
+`Output/coming-up/` when the CPLAN `Input` folder exists and
+`pipeline/output/coming-up/` otherwise. A copy left under the old name,
+`CPLAN_coming-up.html`, is named in the log until it is moved away. The rows are rendered on the server, so a copy opened where scripts
 are blocked still shows the complete list. Activities that share a
 communication pack collapse into one event row with their supporting
 activities (same pack, no GEB/GEB-1 member) underneath; the figures count
@@ -673,7 +683,8 @@ shape, and before merging any change to how the two are joined.
 ### Standalone studio (read-only)
 
 The third step exports the whole planning studio as one double-clickable file
-that runs offline: `pipeline/output/cplan_studio_standalone.html`. All four
+that runs offline: `cplan_studio_standalone.html`, in the dashboard folder
+beside `WeekAhead.html` (`pipeline/output/` without one). All four
 pages, every analytic, filters, the read-only drawer, CSV and Excel export — no
 web server, no internet, no database. Writing, login and per-activity change
 history stay in the studio. On Windows, `snapshot.cmd` builds and opens it.
@@ -713,10 +724,10 @@ Expected files:
 | `pipeline/dashboard/index.html` | HTML dashboard (loads Parquet via HTTP — needs a local web server) |
 | `pipeline/output/reports/` | Calendar reports, the tracking-ID check and the rendered boards; the portal lists the `.xlsx` files |
 | `pipeline/output/cplan_dashboard_standalone.html` | Standalone dashboard — Parquet + meta.json embedded as base64, runs from `file://` by double-click (CDN libs still require internet) |
-| `pipeline/output/cplan_studio_standalone.html` | Standalone planning studio — read-only, database-fed, fully offline (no CDN at all) |
+| `<synced library>/CPLAN/dashboard/cplan_studio_standalone.html` | Standalone planning studio — read-only, database-fed, fully offline (no CDN at all); `pipeline/output/` without a dashboard folder |
 | `<synced library>/CPLAN/agent/` | Agent Builder knowledge — fifteen to eighteen files, depending on which optional data files were written; the folder the agent is fed from, created by hand once and written by every run. The only copy |
 | `<out>/agent-builder/` | Agent Builder Instructions, Description, starter prompts, README and answer key — pasted or read, never uploaded. `upload/` inside it only on a machine with no agent folder |
-| `<out>/coming-up/CPLAN_coming-up.html` | The coming-up page |
+| `<synced library>/CPLAN/dashboard/WeekAhead.html` | The Week Ahead page; `<out>/coming-up/` without a dashboard folder |
 | `<out>/skills/` | Skill archives, Studio prompt and evaluation set — only with `--skills` |
 
 `<out>` is `--out-dir` / `-OutDir`, else `CPLAN_OUT_DIR`, else

@@ -18,6 +18,9 @@ Usage (from the repo root, or just double-click snapshot.cmd):
   .\snapshot.ps1 -NoOpen                # write it, leave it closed
   .\snapshot.ps1 -Out C:\tmp\plan.html  # somewhere else
 
+Without -Out the file goes to the CPLAN\dashboard folder in your synced library
+(or CPLAN_DASHBOARD_DIR), beside WeekAhead.html - else to pipeline\output.
+
 The database has to be reachable - this reads it directly, and deliberately does
 not fall back to the parquet snapshot: activities created in the studio never
 reach the parquet, so a fallback would quietly ship an incomplete plan.
@@ -53,17 +56,25 @@ Write-Host "Using Python: $python" -ForegroundColor DarkGray
 
 Push-Location $root
 $env:PYTHONPATH = "."
+# The output is read back for the "Saved to" line, and Python writes a pipe in
+# the ANSI code page unless told otherwise: a library folder name outside it
+# would come back garbled and the file would not be found to open.
+$env:PYTHONIOENCODING = "utf-8"
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 try {
     $args = @("-m", "pipeline.scripts.build_studio_standalone")
     if ($Out) { $args += @("--out", $Out) }
 
     Write-Host "== CPLAN standalone studio: database -> one read-only HTML file ==" -ForegroundColor Cyan
-    & $python @args
+    $output = & $python @args | ForEach-Object { Write-Host $_; $_ }
     if ($LASTEXITCODE -ne 0) { throw "build_studio_standalone failed (exit code $LASTEXITCODE)" }
 
     if (-not $NoOpen) {
-        $written = if ($Out) { $Out } else { Join-Path $root "pipeline\output\cplan_studio_standalone.html" }
-        if (Test-Path $written) {
+        # The script says where it wrote: the dashboard folder is found, not known here.
+        $written = $null
+        $line = $output | Where-Object { "$_" -match "Saved to : (.+\.html)\s*$" } | Select-Object -Last 1
+        if ($line -and ("$line" -match "Saved to : (.+\.html)\s*$")) { $written = $Matches[1] }
+        if ($written -and (Test-Path $written)) {
             Write-Host "Opening $written" -ForegroundColor Green
             Start-Process $written
         }

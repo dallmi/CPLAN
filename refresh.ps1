@@ -3,22 +3,26 @@ CPLAN daily refresh - one command for the whole load:
   SharePoint CSVs (already synced into OneDrive by Power Automate)
     -> process_cplan  (CSV -> parquet)
     -> sync_snapshot  (parquet -> PostgreSQL)
-    -> the standalone studio export, the coming-up page and the agent pack (never fatal)
+    -> the standalone studio, the Week Ahead page and the agent pack (never fatal)
   and then, unless -NoStudio, start the studio and open it in the browser.
 
 Usage (from the repo root, or just double-click refresh.cmd):
   .\refresh.ps1              # full refresh + start studio
   .\refresh.ps1 -SyncOnly    # skip the CSV step, only re-sync the existing parquet
   .\refresh.ps1 -NoStudio    # refresh only, don't start the server
-  .\refresh.ps1 -NoComingUp  # skip writing the coming-up page
+  .\refresh.ps1 -NoComingUp  # skip writing the Week Ahead page
   .\refresh.ps1 -NoAgentPack # skip rebuilding the agent pack
-  .\refresh.ps1 -OutDir X:\out  # coming-up page and agent-builder files under X:\out
+  .\refresh.ps1 -OutDir X:\out  # agent-builder files under X:\out
 
--OutDir (or the CPLAN_OUT_DIR environment variable) moves what the run
-delivers to people - the coming-up page, the agent-builder files - under one
-folder that must already exist, each in its own subfolder. A scheduler can
-point a whole run somewhere else with that one setting. The agent's own
-knowledge folder (CPLAN\agent) is not moved by it.
+Two folders in your synced library are found, not configured:
+  CPLAN\agent      the agent's knowledge files
+  CPLAN\dashboard  WeekAhead.html and cplan_studio_standalone.html
+CPLAN_AGENT_DIR and CPLAN_DASHBOARD_DIR name them when the search cannot.
+
+-OutDir (or the CPLAN_OUT_DIR environment variable) moves the agent-builder
+files under one folder that must already exist - and the Week Ahead page too on
+a machine without a dashboard folder. A scheduler can point a whole run
+somewhere else with that one setting. The two library folders are not moved.
 #>
 param(
     [switch]$SyncOnly,
