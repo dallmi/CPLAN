@@ -451,7 +451,7 @@
       <div class="actions">
         <div class="cp" id="xlsx-menu"><button type="button" class="cp-trigger" id="xlsx" aria-haspopup="true" aria-expanded="false">Export to Excel <span class="cp-caret"></span></button><div class="cp-pop menu" id="xlsx-pop" role="menu" hidden><button type="button" class="menu-item" role="menuitem" data-period="focus">{{ focus_option }}</button><button type="button" class="menu-item" role="menuitem" data-period="all">All four weeks</button></div></div>
         <button class="btn" id="print">Print</button>
-        <button class="btn" id="onepager" title="Next week on one A4 landscape page; choose Save as PDF in the print dialog">One-pager PDF</button>
+        <button class="btn" id="onepager" title="Next week on one A4 landscape page, saved as a PDF to your downloads (Alt-click: print dialog)">One-pager PDF</button>
       </div>
     </div>
   </header>
@@ -578,6 +578,9 @@
 
 <script>
 {{ xlsx_js }}
+</script>
+<script>
+{{ pdf_js }}
 </script>
 <script>
 (function () {
@@ -1230,6 +1233,10 @@
     var blob = window.CplanXlsx.build({sheetName: "Coming up", columns: XLSX_COLUMNS, rows: out,
       title: xlsxTitle(chosen, out),
       print: {landscape: true, fitToWidth: true, footer: "CPLAN · Week Ahead · " + weekSpan(chosen)}});
+    saveBlob(blob, name);
+  }
+  // A file the page made itself goes to the browser's downloads, no dialog.
+  function saveBlob(blob, name) {
     var link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = name;
@@ -1370,9 +1377,15 @@
   // lines, then one line per activity, then each day shows its most important
   // activities and counts the rest. Only then does a second page follow with
   // the full list, so a normal week stays one page.
+  // Off screen at the printed page's own width and type: the layout the print
+  // shows and the PDF writer draws.
+  function stageSheet(on) {
+    $("op-sheet").style.cssText = on ? "display: block; position: absolute; left: -10000px; top: 0; width: " +
+      273 * 96 / 25.4 + "px; font-size: 8.5pt; line-height: 1.3" : "";
+  }
   function fitSheet() {
     var sheet = $("op-sheet"), first = sheet.querySelector(".op-p1"), mm = 96 / 25.4, limit = 188 * mm;
-    sheet.style.cssText = "display: block; position: absolute; left: -10000px; top: 0; width: " + 273 * mm + "px; font-size: 8.5pt; line-height: 1.3";
+    stageSheet(true);
     var tall = function () { return first.scrollHeight > limit; };
     if (tall()) first.classList.add("op-d1");
     if (tall()) first.classList.add("op-d2");
@@ -1385,7 +1398,7 @@
       });
     }
     if (first.querySelector(".op-card.cut")) layoutFull(sheet, limit);
-    sheet.style.cssText = "";
+    stageSheet(false);
   }
   // The full list gets two pages at most, each with its own head. It fills
   // page 2 column by column and carries the rest to page 3 under a repeated
@@ -1433,11 +1446,30 @@
     }
     pages[1].hidden = !cols[1].children.length;
   }
-  $("onepager").onclick = function () {
-    // The sheet is rebuilt for each print; the title becomes the PDF's file name.
-    document.title = buildOnePager();
+  // The button saves the sheet as a PDF straight to the downloads: pdf.js
+  // draws the sheet exactly as laid out above, page by page, so the PDF and
+  // the print never differ and any change to the sheet reaches the PDF by
+  // itself. Alt-click -- and any failure of the writer -- opens the print
+  // dialog instead, with the same sheet.
+  function savePdf(title) {
+    var sheet = $("op-sheet"), pages;
+    stageSheet(true);
+    try {
+      pages = [sheet.querySelector(".op-p1")].concat(all(".op-full", sheet).filter(function (p) { return !p.hidden; }));
+      var blob = window.CplanPdf.fromElements(pages, {width: 297, height: 210, left: 12, top: 10, title: title});
+    } finally { stageSheet(false); }
+    saveBlob(blob, title + ".pdf");
+  }
+  function printSheet(title) {
+    document.title = title;
     document.documentElement.classList.add("onepager");
     window.print();
+  }
+  $("onepager").onclick = function (e) {
+    // The sheet is rebuilt each time; the title names the file.
+    var title = buildOnePager();
+    if (e.altKey) return printSheet(title);
+    try { savePdf(title); } catch (err) { printSheet(title); }
   };
 
   apply();

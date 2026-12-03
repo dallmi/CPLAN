@@ -42,13 +42,24 @@ TEMPLATE_PATH = PIPELINE_DIR / "dashboard" / "coming-up.template.html"
 # export works offline. One copy in the repository; this is code the
 # repository owns, not data, and the one value the page takes unescaped.
 XLSX_WRITER_PATH = PIPELINE_DIR / "studio" / "xlsx.js"
+# The PDF writer behind the One-pager button: it draws the laid-out one-pager
+# sheet as a vector PDF, so the PDF follows every change to the sheet.
+PDF_WRITER_PATH = PIPELINE_DIR / "studio" / "pdf.js"
+
+
+def _inline(path):
+    code = path.read_text(encoding="utf-8")
+    if "</script" in code.lower():
+        raise TemplateError(f"{path} cannot be inlined: it contains </script")
+    return code
 
 
 def xlsx_writer():
-    code = XLSX_WRITER_PATH.read_text(encoding="utf-8")
-    if "</script" in code.lower():
-        raise TemplateError(f"{XLSX_WRITER_PATH} cannot be inlined: it contains </script")
-    return code
+    return _inline(XLSX_WRITER_PATH)
+
+
+def pdf_writer():
+    return _inline(PDF_WRITER_PATH)
 
 # An export older than this is called out in the header: a page generated
 # today from last week's export is last week's data.
@@ -546,6 +557,7 @@ def build_view(data):
             "series_weeks": str(SERIES_AFTER_DAYS // 7),
             "focus_option": esc(phrase[:1].upper() + phrase[1:]),
             "xlsx_js": xlsx_writer(),
+            "pdf_js": pdf_writer(),
         },
         "tiles": tiles,
         "strip": strip,

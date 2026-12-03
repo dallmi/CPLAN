@@ -4,6 +4,7 @@ Skipped where Playwright or its browser is not installed. The page is the
 committed golden file, so this exercises exactly what ships.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -489,11 +490,11 @@ def test_the_excel_export_of_all_weeks_follows_the_filters(page, tmp_path):
 # --- one-pager ------------------------------------------------------------------
 
 def _onepager(page, opened=True):
-    """Press the One-pager button as a reader does, and look at the print."""
+    """Open the One-pager's print route (Alt-click), and look at the print."""
     if opened:
         _open(page)
     page.evaluate("window.print = () => {}")
-    page.click("#onepager")
+    page.click("#onepager", modifiers=["Alt"])
     page.emulate_media(media="print")
 
 
@@ -626,7 +627,7 @@ def test_the_one_pager_names_the_pdf_after_the_week(page):
 def test_the_one_pager_button_cleans_up_after_printing(page):
     _open(page)
     page.evaluate("window.print = () => window.dispatchEvent(new Event('afterprint'))")
-    page.click("#onepager")
+    page.click("#onepager", modifiers=["Alt"])
     assert not page.evaluate("document.documentElement.classList.contains('onepager')")
 
 
@@ -634,8 +635,144 @@ def test_the_one_pager_leaves_a_folded_focus_week_folded(page):
     _open(page)
     page.click('.week[data-week="0"] .week-head')
     page.evaluate("window.print = () => window.dispatchEvent(new Event('afterprint'))")
-    page.click("#onepager")
+    page.click("#onepager", modifiers=["Alt"])
     assert not page.locator('.week[data-week="0"]').evaluate("e => e.classList.contains('open')")
+
+
+# --- the one-pager PDF, saved without a dialog ------------------------------------
+
+def _save_pdf(page):
+    """Press One-pager PDF as a reader does: the file goes to the downloads."""
+    page.evaluate("() => { window.printed = false; window.print = () => { window.printed = true; }; }")
+    with page.expect_download() as info:
+        page.click("#onepager")
+    assert page.evaluate("window.printed") is False, "the button must not open the print dialog"
+    download = info.value
+    return download.suggested_filename, Path(download.path()).read_bytes()
+
+
+def _pdf_pages(data):
+    return len(re.findall(rb"/Type /Page\b(?!s)", data))
+
+
+def _pdf_words(data):
+    """Every word the PDF shows, in order -- read independently of pdf.js."""
+    def unescape(m):
+        e = m.group(1)
+        return chr(int(e, 8)) if len(e) == 3 else e
+    return [re.sub(r"\\([0-7]{3}|.)", unescape, m.group(1)).encode("latin-1").decode("cp1252")
+            for m in re.finditer(r"\(((?:\\.|[^\\)])*)\) Tj", data.decode("latin-1"))]
+
+
+def _sheet_words(page):
+    """Every word the printed sheet shows, in order, as the browser reads it."""
+    page.click("#onepager", modifiers=["Alt"])
+    page.emulate_media(media="print")
+    try:
+        return page.evaluate("() => [...document.querySelectorAll('#op-sheet .op-p1, #op-sheet .op-full:not([hidden])')]"
+                             ".map(e => e.innerText).join(' ')").split()
+    finally:
+        _screen(page)
+
+
+def test_the_one_pager_button_saves_a_landscape_pdf_without_a_dialog(page):
+    _open(page)
+    name, data = _save_pdf(page)
+    assert name == "Week Ahead - Week 49 - Mon 30 Nov – Sun 6 Dec 2026.pdf"
+    assert data.startswith(b"%PDF-1.4") and data.rstrip().endswith(b"%%EOF")
+    assert _pdf_pages(data) == 1
+    assert b"/MediaBox [0 0 841.89 595.28]" in data          # A4 landscape
+    # Every object sits where the cross-reference table says it does.
+    text = data.decode("latin-1")
+    table = text[int(re.search(r"startxref\n(\d+)", text).group(1)):]
+    offsets = [int(o) for o in re.findall(r"(\d{10}) 00000 n", table)]
+    assert offsets and all(text.startswith(f"{i + 1} 0 obj", o) for i, o in enumerate(offsets))
+    assert page.messages == []
+
+
+def test_the_pdf_shows_every_word_of_the_sheet_and_nothing_else(page):
+    # The PDF is drawn from the laid-out sheet: change the sheet and the PDF
+    # follows. This holds the two together word for word.
+    _open(page)
+    _, data = _save_pdf(page)
+    # Compared as one run of characters: the browser reads "Internal" and
+    # "External" around an empty legend mark as one word, the PDF as two.
+    assert "".join(_pdf_words(data)) == "".join(_sheet_words(page))
+
+
+def test_a_filtered_pdf_is_the_filtered_sheet(page):
+    _open(page)
+    _pick(page, "person", "Group CFO")
+    _, data = _save_pdf(page)
+    words = _pdf_words(data)
+    assert "".join(words) == "".join(_sheet_words(page))
+    assert "CFO" in words and "Investment" not in " ".join(words)
+
+
+@pytest.mark.parametrize("times, pages", [(3, 1), (6, 3), (12, 3)])
+def test_a_busy_week_gives_the_pdf_the_pages_of_the_print(page, tmp_path, times, pages):
+    _variant(page, tmp_path, _fuller(times))
+    _, data = _save_pdf(page)
+    assert _pdf_pages(data) == pages
+    _onepager(page, opened=False)
+    try:
+        assert _pages(page, tmp_path) == pages
+    finally:
+        _screen(page)
+    if times > 3:
+        # Cut text ends in an ellipsis, as on the sheet; whole words match.
+        words, sheet = _pdf_words(data), _sheet_words(page)
+        assert any(w.endswith("\u2026") for w in words)
+        assert "full list" in " ".join(words)
+        joined = "".join(sheet)
+        assert all(w in joined for w in words if not w.endswith("\u2026"))
+
+
+def test_the_sheet_uses_only_what_the_pdf_writer_draws(page, tmp_path):
+    # pdf.js draws text, solid borders and solid fills. A sheet that needs
+    # more -- an image, generated content, rounded corners, a shadow -- must
+    # teach pdf.js first; until then the PDF would silently miss it.
+    _variant(page, tmp_path, _fuller(12))
+    _onepager(page, opened=False)
+    try:
+        problems = page.evaluate("""() => {
+          const out = [];
+          for (const el of document.querySelectorAll('#op-sheet, #op-sheet *')) {
+            if (!el.getClientRects().length) continue;
+            const cs = getComputedStyle(el), tag = el.tagName.toLowerCase(), say = m => out.push(tag + '.' + el.className + ': ' + m);
+            if (['img', 'svg', 'canvas', 'picture', 'video', 'iframe', 'object', 'input'].includes(tag)) say('element');
+            for (const p of ['::before', '::after']) {
+              const c = getComputedStyle(el, p).content;
+              if (c !== 'none' && c !== 'normal') say(p + ' ' + c);
+            }
+            if (cs.backgroundImage !== 'none') say('background-image');
+            if (cs.boxShadow !== 'none') say('box-shadow');
+            if (cs.opacity !== '1') say('opacity');
+            if (cs.transform !== 'none') say('transform');
+            const own = [...el.childNodes].some(n => n.nodeType === 3 && n.data.trim());
+            if (own && cs.fontStyle !== 'normal') say('font-style');
+            if (cs.textDecorationLine !== 'none') say('text-decoration');
+            if (['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].some(c => cs['border' + c + 'Radius'] !== '0px')) say('border-radius');
+            if (['Top', 'Right', 'Bottom', 'Left'].some(s => !['none', 'solid'].includes(cs['border' + s + 'Style']))) say('border-style');
+          }
+          return out;
+        }""")
+        assert problems == []
+    finally:
+        _screen(page)
+
+
+def test_the_one_pager_falls_back_to_the_print_dialog(page):
+    _open(page)
+    page.evaluate("() => { window.printed = false; window.print = () => { window.printed = true; };"
+                  " window.CplanPdf.fromElements = () => { throw new Error('no writer'); }; }")
+    page.click("#onepager")
+    try:
+        assert page.evaluate("window.printed") is True
+        assert page.evaluate("document.documentElement.classList.contains('onepager')")
+    finally:
+        _screen(page)
+        page.reload()
 
 
 def test_print_clears_a_leftover_one_pager_class(page):

@@ -523,8 +523,20 @@ Two exports, both in the browser and offline:
   activities out does the full list follow, by day, and the day on page 1
   points to it. The list takes pages 2 and 3 at most, each with its own head;
   a still fuller week lists each day's most important activities and leaves
-  the rest to the Excel export. It opens the print dialog: choose
-  *Save as PDF*; the file is named after the week.
+  the rest to the Excel export. The button saves the PDF straight to the
+  downloads, named after the week, with no print dialog; Alt-click opens the
+  print dialog with the same sheet instead.
+
+  **The PDF has no layout of its own.** `pipeline/studio/pdf.js`, inlined into
+  the page, draws the laid-out HTML sheet as a vector PDF: every word where the
+  browser put it, every border and fill. So a change to the one-pager is made
+  in the sheet (`coming-up.template.html`, the `op-` classes and
+  `buildOnePager`) and reaches the PDF by itself. The writer draws text, solid
+  borders and solid fills, nothing else; a sheet that needs more (an image,
+  `::before` content, rounded corners, a shadow) must teach `pdf.js` first.
+  `test_the_sheet_uses_only_what_the_pdf_writer_draws` fails until it has, and
+  `test_the_pdf_shows_every_word_of_the_sheet_and_nothing_else` holds the PDF
+  to the sheet word for word.
 
 Design: [`docs/superpowers/specs/2026-11-27-coming-up-exports-design.md`](docs/superpowers/specs/2026-11-27-coming-up-exports-design.md). Design: [`docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md`](docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md). The frozen template and its golden
 file are checked like every other board:
