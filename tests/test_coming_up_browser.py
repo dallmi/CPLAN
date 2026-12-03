@@ -775,13 +775,10 @@ def test_the_one_pager_falls_back_to_the_print_dialog(page):
         page.reload()
 
 
-def test_print_clears_a_leftover_one_pager_class(page):
+def test_the_page_offers_the_one_pager_and_excel_but_no_print_button(page):
     _open(page)
-    page.evaluate("document.documentElement.classList.add('onepager');"
-                  "window.print = () => { window.printedOnePager ="
-                  " document.documentElement.classList.contains('onepager'); }")
-    page.click("#print")
-    assert page.evaluate("window.printedOnePager") is False
+    assert page.locator("#print").count() == 0
+    assert page.locator("#onepager").is_visible() and page.locator("#xlsx").is_visible()
 
 
 def test_a_filtered_event_parent_row_keeps_its_executives(page, tmp_path):

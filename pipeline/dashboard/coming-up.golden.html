@@ -450,7 +450,6 @@
       <button type="button" class="about-link" id="about">About this data</button>
       <div class="actions">
         <div class="cp" id="xlsx-menu"><button type="button" class="cp-trigger" id="xlsx" aria-haspopup="true" aria-expanded="false">Export to Excel <span class="cp-caret"></span></button><div class="cp-pop menu" id="xlsx-pop" role="menu" hidden><button type="button" class="menu-item" role="menuitem" data-period="focus">Next week</button><button type="button" class="menu-item" role="menuitem" data-period="all">All four weeks</button></div></div>
-        <button class="btn" id="print">Print</button>
         <button class="btn" id="onepager" title="Next week on one A4 landscape page, saved as a PDF to your downloads (Alt-click: print dialog)">One-pager PDF</button>
       </div>
     </div>
@@ -1864,11 +1863,8 @@ ${print ? pageXml(print) : ''}</worksheet>`;
     if (allOpen) state.autoOpen = {};
     apply();
   };
-  // A one-pager class left behind (an afterprint that never fired) must not
-  // turn the next ordinary print into a one-pager.
-  $("print").onclick = function () {
-    document.documentElement.classList.remove("onepager"); apply(); window.print();
-  };
+  // No Print button: the One-pager PDF and the Excel export are the two ways
+  // out. The browser's own print (Ctrl+P) still gets the clean print layout.
 
   // --- Excel export: exactly the rows the page shows, in its order ----------
   // Long text columns wrap instead of running into their neighbour, which cut

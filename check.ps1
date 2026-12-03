@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-12-03.11"
+$manifestVersion = "2026-12-03.12"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-12-03.11"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-03.11"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-03.12"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -926,6 +926,7 @@ $manifest = @(
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "three pages is the limit, never a fourth"; Why = "the full list takes two pages at most, page 3 with its own head, and a still fuller week lists each day's most important activities - an old copy runs the list on without a head" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "What the page leaves out, a term and one short line each"; Why = "the About panel lists what is not visible as short term lines - an old copy has four long sentences" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function savePdf"; Why = "One-pager PDF saves the PDF straight to the downloads, no print dialog; Alt-click opens the dialog - an old copy always opens the print dialog" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "No Print button: the One-pager PDF and the Excel export"; Why = "the header keeps two exports, One-pager PDF and Excel - an old copy still shows a Print button" },
     @{ Path = "pipeline\studio\pdf.js";         Marker = "draws laid-out HTML as a vector PDF"; Why = "the PDF writer behind One-pager PDF - without it the button falls back to the print dialog" },
     @{ Path = "pipeline\report\coming_up_render.py"; Marker = "PDF_WRITER_PATH"; Why = "inlines pdf.js into the Week Ahead page - an old copy leaves a placeholder the new template needs" },
     @{ Path = "pipeline\report\coming_up_render.py"; Marker = "one short line a term"; Why = "writes the not-visible notes as a term and a short line each - an old copy writes long sentences the new page cannot place" },
