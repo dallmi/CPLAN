@@ -515,8 +515,12 @@ Two exports, both in the browser and offline:
   writes what the page shows for that period, with the current filters applied. Events are collapsible groups, and
   dates are real date cells. The writer is the studio's own
   `pipeline/studio/xlsx.js`, inlined into the page.
-- **One-pager (PDF)** prints next week on one A4 page, with each event and its
-  activities, and opens the print dialog: choose *Save as PDF*.
+- **One-pager (PDF)** prints next week for an executive on one A4 landscape
+  page: four figures, what stands out (share-price-sensitive and high-reach
+  external activities), the week by day with one card per activity, and one
+  line for each later week. It follows the filters and says so, and a busy week
+  is made denser until it fits one page. It opens the print dialog: choose
+  *Save as PDF*; the file is named after the week.
 
 Design: [`docs/superpowers/specs/2026-11-27-coming-up-exports-design.md`](docs/superpowers/specs/2026-11-27-coming-up-exports-design.md). Design: [`docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md`](docs/superpowers/specs/2026-11-27-coming-up-event-grouping-design.md). The frozen template and its golden
 file are checked like every other board:

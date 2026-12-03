@@ -323,7 +323,7 @@
     .meta { flex-direction: column; align-items: flex-end; gap: 2px; }
     .meta .m-base, .meta .m-gen { display: block; }
     .js .filter-bar { display: block; border: 0; padding: 6px 0 0; }
-    .filter-bar > :not(.print-filters), .actions, .drawer, .scrim, .chev, .wk-toggle, .arrow, .cols-head, .tabs #expand { display: none !important; }
+    .filter-bar > :not(.print-filters), .actions, .about-link, .drawer, .scrim, .chev, .wk-toggle, .arrow, .cols-head, .tabs #expand { display: none !important; }
     .print-filters { display: block; font-size: 11px; color: var(--grey-5); }
     .tiles { margin-top: 18px; gap: 18px; }
     .tile-value { font-size: 24px; }
@@ -352,48 +352,67 @@
     .pcell { padding: 2px 4px; break-inside: avoid; }
     .pcell .t { font-size: 9.5px; } .pcell .s { font-size: 8px; }
     .cal tr { break-inside: avoid; }
-    .onepager #v-cal { display: none !important; }
-    .onepager #v-list { display: block !important; }
   }
 
-  /* The one-pager: the focus week on one A4 page, events one line each. Set by
-     the One-pager button for the length of one print; the reader's own view
-     is untouched. */
+  /* The one-pager: next week for an executive on one A4 landscape page --
+     the figures, what stands out, the week by day and one line per later week.
+     The script builds it from what the filters leave when the button is
+     pressed; on screen it never shows. Borders, not fills, carry the marks,
+     so it prints the same with background graphics switched off. */
+  #op-sheet { display: none; }
+  @page onepager { size: A4 landscape; margin: 10mm 12mm; }
   @media print {
-    .onepager body { font-size: 9.5px; }
-    .onepager .page { padding: 0; }
-    .onepager h1 { font-size: 20px; margin: 2px 0 2px; }
-    .onepager .subtitle { font-size: 9px; }
-    .onepager .meta { font-size: 9px; gap: 2px; }
-    .onepager .tiles { margin-top: 10px; gap: 12px; }
-    .onepager .tile { padding-top: 4px; }
-    .onepager .tile-label, .onepager .tile-sub, .onepager .tiles-caption { font-size: 8.5px; }
-    .onepager .tile-value { font-size: 18px; }
-    .onepager .strip-head, .onepager .strip, .onepager .strip-note,
-    .onepager .week:not(.focus), .onepager .cols-head { display: none !important; }
-    .onepager .ev-children .row { grid-template-columns: 106px minmax(0, 1fr) 44px 42px 128px; padding-left: 12px; }
-    .onepager .filter-bar { padding-top: 4px; }
-    .onepager .week-head { padding: 6px 0 4px; grid-template-columns: 210px 1fr; }
-    .onepager .wk-title { font-size: 12px; white-space: nowrap; }
-    .onepager .wk-title .tag { font-size: 8px; padding: 1px 5px; }
-    .onepager .wk-dates { display: inline; font-size: 8.5px; margin-left: 6px; }
-    .onepager .wk-sum { font-size: 9px; }
-    .onepager .print-filters { font-size: 8.5px; }
-    .onepager .day { grid-template-columns: 58px 1fr; gap: 6px; padding: 2px 0; }
-    .onepager .day-label { font-size: 9.5px; padding-top: 1px; }
-    .onepager .row, .onepager .event-head { grid-template-columns: 112px minmax(0, 1fr) 44px 42px 128px; gap: 6px; padding: 1px 6px; }
-    /* The same box as a row (width 100%, shifted 8px left), so the columns line up. */
-    .onepager .event { margin: 2px 0 2px -8px; width: 100%; }
-    .onepager .event-head { padding-left: 4px; }
-    .onepager .ev-open { display: none; }
-    .onepager .what-title, .onepager .ev-title { font-size: 9.5px; }
-    .onepager .who, .onepager .ev-who, .onepager .col-type, .onepager .col-band, .onepager .col-pri { font-size: 8.5px; }
-    .onepager .what-sub, .onepager .ev-sub, .onepager .when { font-size: 8px; }
-    .onepager .person .lvl { font-size: 7px; padding: 0 3px; margin-left: 4px; }
-    .onepager .cols-head { display: grid !important; grid-template-columns: 58px 1fr; gap: 6px; font-size: 7.5px; padding: 6px 0 2px; margin-top: 4px; }
-    .onepager .cols-head .inner { grid-template-columns: 112px minmax(0, 1fr) 44px 42px 128px; gap: 6px; padding: 0 6px; }
-    .onepager .flag { font-size: 7.5px; padding: 0 3px; }
+    .onepager .topbar, .onepager .page, .onepager .drawer, .onepager .scrim { display: none !important; }
+    .onepager #op-sheet { display: block; page: onepager; font-size: 8.5pt; line-height: 1.3; color: var(--black); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
+  .op-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24pt; padding-bottom: 6pt; border-bottom: 1px solid var(--black); }
+  .op-title { border-left: 3pt solid var(--primary); padding-left: 9pt; }
+  .op-title h2 { font-size: 19pt; font-weight: 300; line-height: 1.1; margin: 0; }
+  .op-title h2 b { font-weight: 600; }
+  .op-title div { font-size: 8.5pt; color: var(--grey-5); margin-top: 2pt; }
+  .op-asof { font-size: 7.5pt; color: var(--grey-5); text-align: right; white-space: nowrap; }
+  .op-asof b { color: var(--grey-6); font-weight: 600; }
+  .op-filter { font-size: 8pt; color: var(--bronze-2); margin-top: 5pt; }
+  .op-top { display: grid; grid-template-columns: 210pt 1fr; gap: 22pt; margin-top: 9pt; }
+  .op-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt 14pt; align-content: start; }
+  .op-fig { border-top: 1px solid var(--grey-1); padding-top: 3pt; }
+  .op-fig b { display: block; font-size: 18pt; font-weight: 300; line-height: 1.1; }
+  .op-fig.p1 b { color: var(--primary); }
+  .op-fig span { font-size: 7.5pt; color: var(--grey-5); }
+  .op-sec { font-size: 7pt; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--grey-5); margin: 0 0 4pt; }
+  .op-sheet-week .op-sec { margin-top: 12pt; }
+  .op-list { list-style: none; margin: 0; padding: 0; }
+  .op-list li { display: grid; grid-template-columns: 48pt 118pt minmax(0, 1fr) auto; gap: 8pt; align-items: baseline; padding: 2.5pt 0; border-top: 1px solid var(--surface); }
+  .op-list li:last-child { border-bottom: 1px solid var(--surface); }
+  .op-list .d { color: var(--grey-5); white-space: nowrap; }
+  .op-list .w { font-weight: 600; }
+  .op-list .why { font-size: 7.5pt; color: var(--grey-5); white-space: nowrap; }
+  .op-list .why.p1 { color: var(--primary); }
+  .op-list .more, .op-empty { font-size: 7.5pt; color: var(--grey-4); padding-top: 3pt; }
+  .op-week { display: grid; gap: 7pt; }
+  .op-day h4 { font-size: 8pt; font-weight: 600; margin: 0 0 4pt; padding-bottom: 2pt; border-bottom: 1px solid var(--black); }
+  .op-day h4 span { font-weight: 400; color: var(--grey-5); }
+  .op-card { padding: 2pt 0 3pt 5pt; border-left: 2pt solid var(--grey-1); margin-bottom: 5pt; break-inside: avoid; }
+  .op-card.ext { border-left-color: var(--grey-5); }
+  .op-card.p1 { border-left-color: var(--primary); }
+  .op-card.p1 .op-what { color: var(--primary); }
+  .op-who { font-size: 7.5pt; font-weight: 600; color: var(--grey-6); }
+  .op-what { font-size: 8.5pt; line-height: 1.25; margin-top: 1pt; }
+  .op-sub { font-size: 7pt; color: var(--grey-5); margin-top: 1pt; }
+  .op-day .op-none { font-size: 7.5pt; color: var(--grey-3); }
+  /* Denser steps, taken only when a busy week would not fit one page. */
+  .op-d1 .op-sub { display: none; }
+  .op-d1 .op-card { margin-bottom: 3pt; }
+  .op-d2 .op-card { padding: 1pt 0 1pt 4pt; margin-bottom: 2pt; }
+  .op-d2 .op-who, .op-d2 .op-what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .op-d2 .op-what { font-size: 8pt; }
+  .op-card.cut { display: none; }
+  .op-day .more { font-size: 7.5pt; color: var(--grey-4); }
+  .op-ahead li { grid-template-columns: 48pt 170pt minmax(0, 1fr); }
+  .op-ahead .top b { font-weight: 400; color: var(--primary); }
+  .op-foot { display: flex; justify-content: space-between; gap: 24pt; margin-top: 10pt; padding-top: 4pt; border-top: 1px solid var(--grey-1); font-size: 7pt; color: var(--grey-4); }
+  .op-key { display: inline-block; width: 2pt; height: 8pt; vertical-align: -1pt; margin: 0 3pt 0 8pt; background: var(--grey-1); }
+  .op-key.ext { background: var(--grey-5); } .op-key.p1 { background: var(--primary); }
 </style>
 </head>
 <body>
@@ -415,7 +434,7 @@
       <div class="actions">
         <div class="cp" id="xlsx-menu"><button type="button" class="cp-trigger" id="xlsx" aria-haspopup="true" aria-expanded="false">Export to Excel <span class="cp-caret"></span></button><div class="cp-pop menu" id="xlsx-pop" role="menu" hidden><button type="button" class="menu-item" role="menuitem" data-period="focus">{{ focus_option }}</button><button type="button" class="menu-item" role="menuitem" data-period="all">All four weeks</button></div></div>
         <button class="btn" id="print">Print</button>
-        <button class="btn" id="onepager" title="Next week on one A4 page; choose Save as PDF in the print dialog">One-pager PDF</button>
+        <button class="btn" id="onepager" title="Next week on one A4 landscape page; choose Save as PDF in the print dialog">One-pager PDF</button>
       </div>
     </div>
   </header>
@@ -512,6 +531,7 @@
   </div>
 </div>
 
+<section id="op-sheet" aria-hidden="true"></section>
 <div id="board-data" hidden>{{ detail_json }}</div>
 <div id="board-meta" hidden>{{ meta_json }}</div>
 
@@ -1218,18 +1238,121 @@
     if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); q.select(); }
   });
   // Print shows every week and every event; the reader's own state returns after.
-  // The one-pager shows the focus week with events as one line each, so it
-  // leaves the fold state alone and lets its print styles do the work.
+  // The one-pager prints its own sheet, so it leaves the fold state alone.
+  var pageTitle = document.title;
   window.addEventListener("beforeprint", function () {
     if (document.documentElement.classList.contains("onepager")) return;
     state.printing = true; apply();
   });
   window.addEventListener("afterprint", function () {
     document.documentElement.classList.remove("onepager");
+    document.title = pageTitle;
     state.printing = false; apply();
   });
+
+  // --- The one-pager --------------------------------------------------------
+  // Next week as an executive reads it: four figures, what stands out, the
+  // week by day, one line for each later week. Built from what the filters
+  // leave, so a filtered page prints a filtered sheet that says so.
+  var TOP_BAND = Math.max.apply(null, Object.keys(BAND_RANK).map(function (b) { return BAND_RANK[b]; }));
+  function longDay(s) { var d = parse(s); return wdm(s) + " " + d.getUTCFullYear(); }
+  function leadersIn(week) {
+    var seen = {};
+    return all(".row", week).filter(function (r) { return isLeader(r) && passes(r); })
+      .map(function (r) { return r.dataset.key; })
+      .filter(function (k) { return seen[k] ? false : (seen[k] = true); })
+      .map(function (k) { return DETAIL[k]; });
+  }
+  function names(a) { return a.people.map(function (p) { return p.name; }).join(", "); }
+  function standsOut(a) { return a.priority === 1 || (a.type === "External" && BAND_RANK[a.band] === TOP_BAND); }
+  function card(a) {
+    var sub = [a.channel, a.type, a.type === "External" ? a.band : ""].filter(Boolean).join(" · ");
+    return '<div class="op-card' + (a.type === "External" ? " ext" : "") + (a.priority === 1 ? " p1" : "") + '">' +
+      '<div class="op-who">' + esc(names(a)) + "</div>" +
+      '<div class="op-what">' + esc(a.title) + "</div>" +
+      '<div class="op-sub">' + esc(sub) + (a.event ? " · part of " + esc(EVENTS[a.event].title) : "") + "</div></div>";
+  }
+  function buildOnePager() {
+    var focus = document.querySelector(".week.focus");
+    var acts = leadersIn(focus).sort(byRank);
+    var first = focus.querySelector(".day").id.slice(4), monday = parse(first);
+    var days = [];
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(monday.getTime() + i * 864e5).toISOString().slice(0, 10);
+      var mine = acts.filter(function (a) { return a.day === d; });
+      if (i < 5 || mine.length) days.push({ day: d, acts: mine });
+    }
+    var execs = {}; acts.forEach(function (a) { a.people.forEach(function (p) { execs[p.name] = 1; }); });
+    var ext = acts.filter(function (a) { return a.type === "External"; }).length;
+    var p1 = acts.filter(function (a) { return a.priority === 1; }).length;
+    var span = wdm(days[0].day) + " – " + longDay(new Date(monday.getTime() + 6 * 864e5).toISOString().slice(0, 10));
+    var fig = function (n, label, cls) { return '<div class="op-fig' + (cls || "") + '"><b>' + n + "</b><span>" + label + "</span></div>"; };
+    // What stands out, in the order of the week.
+    var hl = acts.filter(standsOut).sort(function (x, y) { return x.day < y.day ? -1 : x.day > y.day ? 1 : byRank(x, y); });
+    var hlHtml = hl.length ? '<ul class="op-list">' + hl.slice(0, 5).map(function (a) {
+      return '<li><span class="d">' + esc(shortDay(a.day)) + '</span><span class="w">' + esc(names(a)) + "</span><span>" + esc(a.title) +
+        "</span>" + (a.priority === 1 ? '<span class="why p1">Share price sensitive</span>' : '<span class="why">External · reach ' + esc(a.band) + "</span>") + "</li>";
+    }).join("") + "</ul>" + (hl.length > 5 ? '<div class="more">+ ' + (hl.length - 5) + " more in the week below</div>" : "")
+      : '<div class="op-empty">No share-price-sensitive or high-reach external activity planned.</div>';
+    var weekHtml = '<div class="op-week" style="grid-template-columns: repeat(' + days.length + ', minmax(0, 1fr))">' +
+      days.map(function (d) {
+        return '<div class="op-day"><h4>' + esc(shortDay(d.day).split(" ")[0]) + " <span>" + esc(wdm(d.day).split(" ").slice(1).join(" ")) + "</span></h4>" +
+          (d.acts.length ? d.acts.map(card).join("") + '<div class="more" hidden></div>' : '<div class="op-none">Nothing planned</div>') + "</div>";
+      }).join("") + "</div>";
+    var ahead = weeks.filter(function (w) { return !w.classList.contains("focus"); }).map(function (w) {
+      var list = leadersIn(w).sort(byRank), shown = [], seenEv = {};
+      list.forEach(function (a) {
+        if (shown.length >= 3) return;
+        if (a.event) { if (seenEv[a.event]) return; seenEv[a.event] = 1; }
+        shown.push({ day: a.day, p1: a.priority === 1, label: shortDay(a.day) + " " + (a.event ? EVENTS[a.event].title : a.title) });
+      });
+      // The three that matter most, told in the order they happen.
+      shown = shown.sort(function (x, y) { return x.day < y.day ? -1 : x.day > y.day ? 1 : 0; })
+        .map(function (e) { return e.p1 ? "<b>" + esc(e.label) + "</b>" : esc(e.label); });
+      var n1 = list.filter(function (a) { return a.priority === 1; }).length;
+      return '<li><span class="d">Week ' + esc(w.dataset.iso) + '</span><span class="w">' + plural(list.length, "activity", "activities") +
+        (n1 ? ' · <span style="color: var(--primary)">' + n1 + " share price sensitive</span>" : "") + '</span><span class="top">' + (shown.join(" · ") || "Nothing entered yet") + "</span></li>";
+    }).join("");
+    var filtered = filtersActive() ? '<div class="op-filter">' + esc($("print-filters").textContent) + "</div>" : "";
+    $("op-sheet").innerHTML =
+      '<div class="op-head"><div class="op-title"><h2><b>Week Ahead</b> · Week ' + esc(focus.dataset.iso) + "</h2><div>" + esc(span) +
+        " · Communication activities with GEB and GEB-1 involvement</div></div>" +
+        '<div class="op-asof">Data as of <b>' + esc(metaValue("Data as of")) + "</b><br>Plans, not confirmations</div></div>" + filtered +
+      '<div class="op-top"><div><div class="op-sec">At a glance</div><div class="op-figs">' +
+        fig(acts.length, "activities") + fig(Object.keys(execs).length, "executives involved") +
+        fig(ext, "external") + fig(p1, "share price sensitive", p1 ? " p1" : "") + "</div></div>" +
+        '<div><div class="op-sec">Stands out</div>' + hlHtml + "</div></div>" +
+      '<div class="op-sheet-week"><div class="op-sec">The week by day</div>' + weekHtml + "</div>" +
+      '<div class="op-sheet-week"><div class="op-sec">Looking ahead <span style="text-transform: none; letter-spacing: 0; font-weight: 400">· later weeks are still being entered</span></div><ul class="op-list op-ahead">' + ahead + "</ul></div>" +
+      '<div class="op-foot"><span>CPLAN · Week Ahead · data as of ' + esc(metaValue("Data as of")) + " · generated " + esc(metaValue("Generated")) +
+        ' · Social posts planned in Sprinklr are not included</span><span><i class="op-key"></i>Internal<i class="op-key ext"></i>External<i class="op-key p1"></i>Share price sensitive</span></div>';
+    fitSheet();
+    return "Week Ahead - Week " + focus.dataset.iso + " - " + span;
+  }
+  // One page, always: the sheet is laid out off screen at the page's own width
+  // and made denser step by step until it fits -- first without the channel
+  // lines, then one line per activity, then each day shows its most important
+  // activities and counts the rest.
+  function fitSheet() {
+    var sheet = $("op-sheet"), mm = 96 / 25.4, limit = 188 * mm;
+    sheet.classList.remove("op-d1", "op-d2");
+    sheet.style.cssText = "display: block; position: absolute; left: -10000px; top: 0; width: " + 273 * mm + "px; font-size: 8.5pt; line-height: 1.3";
+    var tall = function () { return sheet.scrollHeight > limit; };
+    if (tall()) sheet.classList.add("op-d1");
+    if (tall()) sheet.classList.add("op-d2");
+    var dayCols = all(".op-day", sheet), most = Math.max.apply(null, dayCols.map(function (d) { return all(".op-card", d).length; }));
+    for (var cap = most - 1; tall() && cap >= 2; cap--) {
+      dayCols.forEach(function (d) {
+        var cards = all(".op-card", d), more = d.querySelector(".more");
+        cards.forEach(function (c, i) { c.classList.toggle("cut", i >= cap); });
+        if (more) { more.hidden = cards.length <= cap; more.textContent = "+ " + (cards.length - cap) + " more"; }
+      });
+    }
+    sheet.style.cssText = "";
+  }
   $("onepager").onclick = function () {
-    // The print styles open the focus week; the reader's own fold state stays.
+    // The sheet is rebuilt for each print; the title becomes the PDF's file name.
+    document.title = buildOnePager();
     document.documentElement.classList.add("onepager");
     window.print();
   };

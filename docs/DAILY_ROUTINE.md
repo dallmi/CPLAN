@@ -84,7 +84,7 @@ one row per communication moment. A line `pack not grouped (…)` names a pack
 too large to draw as one row; a line `series, not grouped (pack runs N days)`
 names a pack running more than 8 weeks, whose activities stay single rows
 tagged with the series. The page has two tabs over the same filters: **List** (day by day, all four weeks) and **Calendar** (one row per executive, one column per day of the focus week, later weeks in one column). On the page, **Export to Excel** saves what it shows,
-and **One-pager (PDF)** prints next week on one A4 page (choose *Save as PDF*). If it says `Coming-up page skipped`, the refresh still
+and **One-pager (PDF)** prints next week as a one-page executive summary on A4 landscape (choose *Save as PDF*). If it says `Coming-up page skipped`, the refresh still
 succeeded; the line after it is the command to write the page on its own
 (or double-click `comingup.cmd`).
 

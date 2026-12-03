@@ -483,44 +483,103 @@ def test_the_excel_export_of_all_weeks_follows_the_filters(page, tmp_path):
 
 # --- one-pager ------------------------------------------------------------------
 
-def _onepager(page):
-    _open(page)
-    page.set_viewport_size({"width": 718, "height": 1047})   # A4 inside 10 mm margins
+def _onepager(page, opened=True):
+    """Press the One-pager button as a reader does, and look at the print."""
+    if opened:
+        _open(page)
+    page.evaluate("window.print = () => {}")
+    page.click("#onepager")
     page.emulate_media(media="print")
-    page.evaluate("document.documentElement.classList.add('onepager');"
-                  "window.dispatchEvent(new Event('beforeprint'))")
 
 
 def _shown(page, selector):
     return page.eval_on_selector_all(selector, "els => els.filter(e => e.offsetParent !== null).length")
 
 
-def test_the_one_pager_shows_only_the_focus_week(page):
-    _onepager(page)
-    try:
-        assert _shown(page, '.week[data-week="0"] .row') > 0
-        assert _shown(page, '.week:not(.focus)') == 0
-        assert _shown(page, ".event-head") == 1
-        assert _shown(page, '.event[data-event="eACF"] .ev-children .row') == 3
-        assert _shown(page, ".strip") == 0 and _shown(page, ".filter-bar .cp") == 0
-        assert _shown(page, ".tiles") == 1
-    finally:
-        page.emulate_media(media="screen")
-        page.set_viewport_size({"width": 1440, "height": 1000})
+def _screen(page):
+    page.emulate_media(media="screen")
+    page.evaluate("document.documentElement.classList.remove('onepager')")
 
 
-def test_the_one_pager_fits_one_a4_page(page, tmp_path):
-    # Counted on a real PDF, with the page's own @page margins: what Save as
-    # PDF produces, not an estimate from a viewport.
-    _open(page)
-    # Explicitly print: an earlier test may have left the emulation on screen,
-    # and page.pdf renders whatever media is emulated.
-    page.emulate_media(media="print")
-    page.evaluate("document.documentElement.classList.add('onepager')")
+def _pages(page, tmp_path):
+    # Counted on a real PDF with the sheet's own A4 landscape page and margins,
+    # and without background graphics: what Save as PDF produces by default.
     target = tmp_path / "one-pager.pdf"
     page.pdf(path=str(target), prefer_css_page_size=True)
     data = target.read_bytes()
-    assert data.count(b"/Type /Page") - data.count(b"/Type /Pages") == 1
+    return data.count(b"/Type /Page") - data.count(b"/Type /Pages")
+
+
+def test_the_one_pager_prints_its_own_sheet_and_nothing_else(page):
+    _onepager(page)
+    try:
+        assert _shown(page, "#op-sheet") == 1
+        assert _shown(page, ".page") == 0 and _shown(page, ".topbar") == 0
+        # Every GEB/GEB-1 activity of next week once, no supporting ones.
+        assert _shown(page, ".op-card") == 14
+        assert _shown(page, ".op-day") == 5
+        assert _shown(page, ".op-ahead li") == 3
+        assert page.text_content(".op-fig.p1 b") == "3"
+        assert page.locator(".op-list:not(.op-ahead) li").count() == 4
+        assert page.messages == []
+    finally:
+        _screen(page)
+
+
+def test_the_one_pager_fits_one_a4_page(page, tmp_path):
+    _onepager(page)
+    try:
+        assert _pages(page, tmp_path) == 1
+    finally:
+        _screen(page)
+
+
+def _fuller(times):
+    def change(data):
+        extra = []
+        for n in range(1, times):
+            for a in data["activities"]:
+                if "2026-11-30" <= a["day"] <= "2026-12-04" and not a.get("pack"):
+                    b = dict(a, key=f"{a['key']}x{n}", title=f"{a['title']} ({n + 1})")
+                    extra.append(b)
+        data["activities"] += extra
+    return change
+
+
+@pytest.mark.parametrize("times", [3, 6])
+def test_a_busy_week_still_fits_one_page(page, tmp_path, times):
+    _variant(page, tmp_path, _fuller(times))
+    _onepager(page, opened=False)
+    try:
+        assert _pages(page, tmp_path) == 1
+        if times == 6:
+            # The busiest days show their most important activities and count the rest.
+            # (Read from the markup: the PDF's afterprint has already ended the print view.)
+            assert page.locator(".op-day .more:not([hidden])").count() > 0
+            assert page.locator(".op-day").first.locator(".op-card").first.evaluate(
+                "c => c.classList.contains('p1')")
+    finally:
+        _screen(page)
+
+
+def test_the_one_pager_follows_the_filters_and_says_so(page):
+    _open(page)
+    _pick(page, "person", "Group CFO")
+    _onepager(page, opened=False)
+    try:
+        whos = page.eval_on_selector_all(".op-card .op-who", "els => els.map(e => e.textContent)")
+        assert whos and all("Group CFO" in w for w in whos)
+        assert "executive Group CFO" in page.text_content(".op-filter")
+    finally:
+        _screen(page)
+
+
+def test_the_one_pager_names_the_pdf_after_the_week(page):
+    _onepager(page)
+    try:
+        assert page.title().startswith("Week Ahead - Week 49 - Mon 30 Nov")
+    finally:
+        _screen(page)
 
 
 def test_the_one_pager_button_cleans_up_after_printing(page):
@@ -528,16 +587,6 @@ def test_the_one_pager_button_cleans_up_after_printing(page):
     page.evaluate("window.print = () => window.dispatchEvent(new Event('afterprint'))")
     page.click("#onepager")
     assert not page.evaluate("document.documentElement.classList.contains('onepager')")
-
-
-def test_the_one_pager_labels_the_involved_column(page):
-    _onepager(page)
-    try:
-        assert _shown(page, ".cols-head") == 1
-        assert "GEB / GEB-1 involved" in page.text_content(".cols-head")
-    finally:
-        page.emulate_media(media="screen")
-        page.set_viewport_size({"width": 1440, "height": 1000})
 
 
 def test_the_one_pager_leaves_a_folded_focus_week_folded(page):
@@ -678,13 +727,14 @@ def test_later_activities_collapse_to_one_and_expand(page):
     assert ceo.locator(".later-item:visible").count() == 1
 
 
-def test_the_one_pager_still_prints_the_list_from_the_calendar(page):
+def test_the_one_pager_prints_the_same_sheet_from_the_calendar(page):
     _cal(page)
-    page.evaluate("window.print = () => {}")
-    page.click("#onepager")
-    page.emulate_media(media="print")
-    assert page.evaluate("getComputedStyle(document.getElementById('v-list')).display") != "none"
-    assert page.evaluate("getComputedStyle(document.getElementById('v-cal')).display") == "none"
+    _onepager(page, opened=False)
+    try:
+        assert _shown(page, "#op-sheet") == 1 and _shown(page, "#v-cal") == 0
+        assert _shown(page, ".op-card") == 14
+    finally:
+        _screen(page)
 
 
 # --- the agent's tool writes the page's workbook --------------------------------
