@@ -506,34 +506,25 @@ def _start_of(tmp_path, monkeypatch, start, zone="Europe/Zurich", **overrides):
     return next(a for a in _data(tmp_path)["activities"] if a["title"] == "Timed")
 
 
-def test_an_activity_carries_its_start_time_in_its_own_zone(tmp_path, monkeypatch):
-    # The export is Zurich time; the reader wants the clock of the place.
-    # 20 March 2025: Zurich is still on CET, New York already on EDT.
+def test_an_activity_carries_its_start_time_as_sharepoint_shows_it(tmp_path, monkeypatch):
+    # On the Zurich clock, whatever the activity's own zone: the Americas
+    # often type their local time into a form on the Zurich clock, so a
+    # conversion would move a correct-looking entry to the night. The page
+    # shows what the source shows, and a wrong entry is fixed there.
     activity = _start_of(tmp_path, monkeypatch, "20.03.2025 15:00",
                          zone="Eastern Standard Time (America) - GMT-5:00")
-    assert activity["time"] == "10:00 New York"
+    assert activity["time"] == "15:00 Zurich"
 
 
-def test_a_zurich_activity_names_zurich(tmp_path, monkeypatch):
-    assert _start_of(tmp_path, monkeypatch, "20.03.2025 09:30")["time"] == "09:30 Zurich"
+def test_a_utc_value_is_shown_on_the_zurich_clock(tmp_path, monkeypatch):
+    # The export writes UTC; 14:45Z on 20 March is 15:45 in Zurich (CET).
+    assert _start_of(tmp_path, monkeypatch, "2025-03-20T14:45:00Z",
+                     **{"End date": "2025-03-20T15:45:00Z"})["time"] == "15:45 Zurich"
 
 
 def test_midnight_is_no_time_entered(tmp_path, monkeypatch):
     assert _start_of(tmp_path, monkeypatch, "2025-03-20")["time"] == ""
     assert _start_of(tmp_path, monkeypatch, "20.03.2025 00:00")["time"] == ""
-
-
-def test_a_local_time_on_another_day_names_that_day(tmp_path, monkeypatch):
-    # 03:00 Thursday in Zurich is 22:00 on Wednesday in New York.
-    activity = _start_of(tmp_path, monkeypatch, "20.03.2025 03:00",
-                         zone="Eastern Standard Time (America) - GMT-5:00")
-    assert activity["day"] == "2025-03-20"
-    assert activity["time"] == "Wed 22:00 New York"
-
-
-@pytest.mark.parametrize("zone", ["", "Somewhere Unlisted Time - GMT+0:00"])
-def test_without_a_known_zone_the_time_is_zurich(tmp_path, monkeypatch, zone):
-    assert _start_of(tmp_path, monkeypatch, "20.03.2025 09:30", zone=zone)["time"] == "09:30 Zurich"
 
 
 def test_an_activity_started_earlier_shows_no_time(tmp_path, monkeypatch):

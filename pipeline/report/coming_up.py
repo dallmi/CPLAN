@@ -26,7 +26,7 @@ import re
 
 from dataclasses import replace
 from datetime import date, datetime
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 from pipeline.report import derive
 from pipeline.report import packs as packs_module
@@ -37,7 +37,7 @@ from pipeline.report.packs import RESOLVED_COLUMN, RESOLVED_NAME_COLUMN
 # The week rule lives in a stdlib-only module the agent's sandbox can run;
 # re-exported here so every existing import keeps working.
 from pipeline.report.week_frame import (  # noqa: F401
-    FIRST_NEXT_WEEK_WEEKDAY, WEEKDAYS, WEEKS, Horizon, Week, focus_window)
+    FIRST_NEXT_WEEK_WEEKDAY, WEEKS, Horizon, Week, focus_window)
 
 # A pack with more activities than this in the horizon is not drawn as one
 # event. Packs have collapsed large parts of the portfolio into one bucket
@@ -89,42 +89,28 @@ def _text(value):
 STORED_ZONE = "Europe/Zurich"
 
 
-def _zone(name):
-    """The IANA zone for a mapped `time_zone`, or None where there is none."""
-    name = _text(name)
-    if "/" not in name:
-        return None
-    try:
-        return ZoneInfo(name)
-    except (ZoneInfoNotFoundError, ValueError):
-        return None
+def _start_time(value, start, day):
+    """The start time as SharePoint shows it: on the Zurich clock, "09:00 Zurich".
 
-
-def _start_time(value, zone_name, start, day):
-    """The start time on the clock of the activity's own time zone, with the
-    place it is told in: "09:00 New York".
+    Not converted to the activity's own time zone, on purpose. Asia enters
+    the real moment, but the Americas mostly type their local time into a
+    form that reads it as Zurich time (`dates.cmd` measured it: New York fits
+    "typed locally" 84% to 51%). A conversion would move those to the night
+    and contradict the source; shown as SharePoint shows them, a wrong entry
+    looks the same here as there and is fixed there.
 
     Empty where the row has no time to show. A stored 00:00 is a date entered
     without a time, not an activity at midnight. A row placed on a later day
     than it started (it began before the page does) shows none either: a time
-    on that row would read as that day's start. Without a zone the page can
-    name, the time stays in Zurich and says so. When the local clock is on
-    another day than the row it sits under, the time names that day.
+    on that row would read as that day's start.
     """
     if not isinstance(value, datetime) or value != value or day != start:
         return ""
-    stored_zone = ZoneInfo(STORED_ZONE)
-    stored = (value.replace(tzinfo=stored_zone) if value.tzinfo is None
-              else value.astimezone(stored_zone))
+    zone = ZoneInfo(STORED_ZONE)
+    stored = value.replace(tzinfo=zone) if value.tzinfo is None else value.astimezone(zone)
     if (stored.hour, stored.minute) == (0, 0):
         return ""
-    zone = _zone(zone_name) or stored_zone
-    local = stored.astimezone(zone)
-    place = zone.key.rsplit("/", 1)[-1].replace("_", " ")
-    label = f"{local:%H:%M} {place}"
-    if local.date() != stored.date():
-        label = f"{WEEKDAYS[local.weekday()]} {label}"
-    return label
+    return f"{stored:%H:%M} Zurich"
 
 
 # Board first wherever levels are listed; "" (no list) last.
@@ -281,8 +267,7 @@ def build_data(scope, horizon, generated, export_date):
             "end": end.isoformat(),
             "since": start.isoformat() if start < horizon.start else "",
             "until": end.isoformat() if end > day else "",
-            "time": _start_time(activity.get("start_date"), activity.get("time_zone"),
-                                start, day),
+            "time": _start_time(activity.get("start_date"), start, day),
             "week": _week_of(day, horizon),
             "people": _people(activity, levels_available),
             "type": _text(activity.get("source_type")).capitalize(),
