@@ -16,7 +16,8 @@ from pipeline.scripts import check_dates
 
 
 HIDE_HEADER = "Hide_x0020_from_x0020_public_x0020_view"
-HEADER = ["ID", "Title", "Start date", "End date", "Created", "Modified", "Time zone", HIDE_HEADER]
+HEADER = ["ID", "Title", "Start date", "End date", "Created", "Modified", "Time zone", "Channel",
+          HIDE_HEADER]
 NEW_YORK = "Eastern Standard Time (America) - GMT-5:00"
 NAMES = {"internal": "InternalCommunicationActivities.csv",
          "external": "ExternalCommunicationActivities.csv"}
@@ -36,6 +37,7 @@ def _export(tmp_path: Path, rows, key="internal") -> Path:
                              row.get("End date", ""), row.get("Created", "01.03.2025 09:12"),
                              row.get("Modified", "02.03.2025 14:40"),
                              row.get("Time zone", "Europe/Zurich"),
+                             row.get("Channel", "Email"),
                              row.get("hidden", "FALSE")])
     return path
 
@@ -136,3 +138,29 @@ def test_system_timestamps_are_counted_by_hour_as_written(tmp_path):
 
 def test_no_export_fails(tmp_path):
     assert check_dates.main(["--input", str(tmp_path)]) == 1
+
+
+def test_utc_values_are_read_as_typed_on_the_zurich_clock(tmp_path):
+    # The export writes UTC. A planner who typed New York's 09:00 into a form
+    # on the Zurich clock left 09:00 Zurich, which the export writes as
+    # 08:00Z -- so "typed locally" is the Zurich time, not the UTC digits.
+    _export(tmp_path, [(f"2025-03-20T{h:02d}:00:00Z", "", NEW_YORK) for h in (8, 9, 10, 11, 12, 13)])
+    result = _collect(tmp_path)
+    assert result.verdict() == "typed"
+    assert result.zones["America/New_York"].zurich_hours[9] == 1
+
+
+def test_far_away_starts_outside_the_working_day_are_listed_by_channel(tmp_path, capsys):
+    # 10:00 Zurich is 05:00 in New York: an intranet post goes out then; a
+    # town hall does not.
+    _export(tmp_path, [{"Start date": "20.03.2025 10:00", "Time zone": NEW_YORK,
+                        "Channel": "Intranet news article"}] * 3
+                      + [{"Start date": "20.03.2025 10:00", "Time zone": NEW_YORK,
+                          "Channel": "Town hall"}]
+                      + [{"Start date": "20.03.2025 16:00", "Time zone": NEW_YORK,
+                          "Channel": "Town hall"}])
+    result = _collect(tmp_path)
+    assert result.zones["America/New_York"].off_hours_channels == {
+        "Intranet news article": 3, "Town hall": 1}
+    check_dates.report(result)
+    assert "Intranet news article (3)" in capsys.readouterr().out

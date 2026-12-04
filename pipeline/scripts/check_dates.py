@@ -175,8 +175,29 @@ class ZoneStats:
     rows: int = 0
     as_zurich: int = 0   # in the local working day if the export is the instant
     as_typed: int = 0    # in the local working day if it is the local time as typed
-    written_hours: Counter = field(default_factory=Counter)
+    # The start on the Zurich clock: what a planner saw in the form, and so
+    # what "typed locally" reads as the local time. Not the digits as written
+    # -- the export writes UTC, which nobody typed.
+    zurich_hours: Counter = field(default_factory=Counter)
+    # Starts outside the local working day on the Zurich-clock reading, by
+    # channel: an email or an intranet post goes out at 05:00 New York time
+    # when the organisation publishes it at 10:00 Zurich; a town hall does not.
+    off_hours_channels: Counter = field(default_factory=Counter)
     offset: float = 0.0
+
+
+def _lean(rows: int, as_zurich: int, as_typed: int) -> str:
+    """Which reading fits: "zurich", "typed", or "unclear"."""
+    if rows < MIN_FAR_ROWS:
+        return "unclear"
+    if (as_zurich - as_typed) / rows >= CLEAR_MARGIN:
+        return "zurich"
+    if (as_typed - as_zurich) / rows >= CLEAR_MARGIN:
+        return "typed"
+    return "unclear"
+
+
+LEAN_TEXT = {"zurich": "Zurich clock", "typed": "typed locally", "unclear": "--"}
 
 
 @dataclass
@@ -194,14 +215,7 @@ class Result:
 
     def verdict(self) -> str:
         """"zurich" (the page reads them right), "typed" (it shifts them), or "unclear"."""
-        rows, as_zurich, as_typed = self.far_totals()
-        if rows < MIN_FAR_ROWS:
-            return "unclear"
-        if (as_zurich - as_typed) / rows >= CLEAR_MARGIN:
-            return "zurich"
-        if (as_typed - as_zurich) / rows >= CLEAR_MARGIN:
-            return "typed"
-        return "unclear"
+        return _lean(*self.far_totals())
 
 
 def read_raw(path: Path) -> pd.DataFrame:
@@ -209,7 +223,7 @@ def read_raw(path: Path) -> pd.DataFrame:
     frame = read_csv_auto(path)
     frame.columns = [c.strip() for c in frame.columns]
     frame = frame.drop(columns=[c for c in frame.columns if _is_noise_col(c)])
-    wanted = {name for name, _ in DATE_FIELDS} | {"time_zone", HIDE_COLUMN}
+    wanted = {name for name, _ in DATE_FIELDS} | {"time_zone", "channel", HIDE_COLUMN}
     names = {col: out for col, out in match_columns(frame.columns).items() if out in wanted}
     frame = frame[list(names)].rename(columns=names)
     for col in frame.columns:
@@ -218,26 +232,30 @@ def read_raw(path: Path) -> pd.DataFrame:
         frame[HIDE_COLUMN] = frame[HIDE_COLUMN].map(is_hidden_value)
     if "time_zone" in frame.columns:
         frame["time_zone"] = frame["time_zone"].map(lambda v: _text(map_time_zone(parse_sp_lookup(v))))
+    if "channel" in frame.columns:
+        frame["channel"] = frame["channel"].map(lambda v: _text(parse_sp_lookup(v)))
     return frame
 
 
-def _add_zone(result: Result, raw: str, zone_name: str):
+def _add_zone(result: Result, raw: str, zone_name: str, channel: str = ""):
     zone = _zone(zone_name)
     instant = parse_source_date(raw)
-    written = written_clock(raw)
-    if zone is None or instant is pd.NaT or written is None:
+    if zone is None or instant is pd.NaT:
         return
     if (instant.hour, instant.minute) == (0, 0):
         return
     local = instant.tz_convert(zone)
-    offset = (local.utcoffset() - instant.tz_convert(ZoneInfo(STORED_ZONE)).utcoffset()).total_seconds() / 3600
+    offset = (local.utcoffset() - instant.utcoffset()).total_seconds() / 3600
     if abs(offset) < FAR_HOURS:
         return
     stats = result.zones.setdefault(zone.key, ZoneStats(offset=offset))
     stats.rows += 1
-    stats.as_zurich += local.hour in WORKING_DAY
-    stats.as_typed += written.hour in WORKING_DAY
-    stats.written_hours[written.hour] += 1
+    in_day = local.hour in WORKING_DAY
+    stats.as_zurich += in_day
+    stats.as_typed += instant.hour in WORKING_DAY
+    stats.zurich_hours[instant.hour] += 1
+    if not in_day:
+        stats.off_hours_channels[channel or "(no channel)"] += 1
 
 
 def collect(files: dict) -> Result:
@@ -266,9 +284,10 @@ def collect(files: dict) -> Result:
             result.end_before_start[key] = int(sum(
                 1 for s, e in zip(starts, ends) if s is not pd.NaT and e is not pd.NaT and e < s))
         if {"start_date", "time_zone"} <= set(frame.columns):
-            for raw, zone_name in zip(frame["start_date"], frame["time_zone"]):
+            channels = frame["channel"] if "channel" in frame.columns else [""] * len(frame)
+            for raw, zone_name, channel in zip(frame["start_date"], frame["time_zone"], channels):
                 if raw:
-                    _add_zone(result, raw, zone_name)
+                    _add_zone(result, raw, zone_name, channel)
     return result
 
 
@@ -328,16 +347,21 @@ def report_clock(result: Result) -> None:
     print_banner("Which clock are the start times on?")
     rows = []
     for name, stats in sorted(result.zones.items(), key=lambda kv: -kv[1].rows):
-        hours = ", ".join(f"{h:02d}h ({n})" for h, n in stats.written_hours.most_common(3))
+        hours = ", ".join(f"{h:02d}h ({n})" for h, n in stats.zurich_hours.most_common(3))
         rows.append((name, f"{stats.offset:+.0f}h", str(stats.rows), hours,
-                     _pct(stats.as_zurich, stats.rows), _pct(stats.as_typed, stats.rows)))
+                     _pct(stats.as_zurich, stats.rows), _pct(stats.as_typed, stats.rows),
+                     LEAN_TEXT[_lean(stats.rows, stats.as_zurich, stats.as_typed)]))
     if rows:
         print_table(f"Start times in zones {FAR_HOURS}h or more from Zurich",
-                    ["Zone", "vs Zurich", "Rows", "Hours as written (top 3)",
-                     "Zurich clock", "Typed locally"],
-                    rows, col_widths=[24, 11, 6, 30, 14, 15])
-        print_kv([("Last two", "share of start times in the local working day "
-                               f"({WORKING_DAY.start:02d}:00-{WORKING_DAY.stop:02d}:00) under each reading")])
+                    ["Zone", "vs Zurich", "Rows", "Zurich hours (top 3)",
+                     "Zurich clock", "Typed locally", "Fits"],
+                    rows, col_widths=[22, 11, 6, 36, 14, 15, 15])
+        print_kv([("Zurich hours", "the start as the planner saw it in the form"),
+                  ("Zurich clock", "share in the local working day "
+                                   f"({WORKING_DAY.start:02d}:00-{WORKING_DAY.stop:02d}:00) if that is the moment"),
+                  ("Typed locally", "share in the local working day if the planner typed local time"),
+                  ("Fits", f"the reading that fits at least {CLEAR_MARGIN:.0%} better, "
+                           f"from {MIN_FAR_ROWS} rows")])
         print()
     verdict = result.verdict()
     far, as_zurich, as_typed = result.far_totals()
@@ -353,7 +377,24 @@ def report_clock(result: Result) -> None:
         log(f"Verdict: unclear -- {far} timed start(s) in far-away zones"
             + (f", fewer than {MIN_FAR_ROWS} needed." if far < MIN_FAR_ROWS
                else ", and neither reading fits clearly better."))
+    split = sorted(name for name, z in result.zones.items()
+                   if _lean(z.rows, z.as_zurich, z.as_typed) not in ("unclear", verdict))
+    if verdict != "unclear" and split:
+        log(f"But not everywhere: {', '.join(split)} fit the other reading. "
+            "The channels below say whether that is an error or a publication time.")
     print()
+    off = [(name, z) for name, z in sorted(result.zones.items(), key=lambda kv: -kv[1].rows)
+           if z.off_hours_channels]
+    if off:
+        print_table("Outside the local working day on the Zurich clock, by channel",
+                    ["Zone", "Rows", "Channels (top 4)"],
+                    [(name, f"{sum(z.off_hours_channels.values())} of {z.rows}",
+                      "; ".join(f"{c} ({n})" for c, n in z.off_hours_channels.most_common(4)))
+                     for name, z in off],
+                    col_widths=[24, 14, 80])
+        print_kv([("Read", "an email or intranet post goes out at the hour it is published, "
+                           "wherever its zone; a town hall or an event at 04:00 local is a typing error")])
+        print()
 
 
 def report_system_hours(result: Result) -> None:
