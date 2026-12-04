@@ -172,7 +172,9 @@ def _pri_values(pri, label):
 
 def _row(activity, levels_available, in_event=False):
     pri = activity["priority"]
-    sub = [activity["channel"], activity["lead_team"]]
+    # The start time first: of everything on the grey line, it is what a
+    # reader of the week looks for. Absent from older data objects.
+    sub = [activity.get("time", ""), activity["channel"], activity["lead_team"]]
     if activity["since"]:
         sub.append(f"since {weekday_day_month(_d(activity['since']))}")
     if activity["until"]:
@@ -266,7 +268,7 @@ def _event_view(key, event, items, week, weeks, shown_before, levels_available):
 
 def _detail(activity):
     keys = ("tracking_id", "title", "description", "day", "start", "end", "since", "until",
-            "week", "people", "type", "channel", "priority", "priority_label", "band",
+            "time", "week", "people", "type", "channel", "priority", "priority_label", "band",
             "target_audience", "lead", "lead_team", "divisions", "region", "country",
             "campaign", "pack", "lead_time_days", "short_notice", "completeness", "missing",
             "support", "event", "pack_count", "series")

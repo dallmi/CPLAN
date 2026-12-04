@@ -399,6 +399,7 @@
   .op-card.p1 { border-left-color: var(--primary); }
   .op-card.p1 .op-what { color: var(--primary); }
   .op-who { font-size: 7.5pt; font-weight: 600; color: var(--grey-6); }
+  .op-time { font-weight: 400; color: var(--grey-5); }
   .op-what { font-size: 8.5pt; line-height: 1.25; margin-top: 1pt; }
   .op-sub { font-size: 7pt; color: var(--grey-5); margin-top: 1pt; }
   .op-day .op-none { font-size: 7.5pt; color: var(--grey-3); }
@@ -996,7 +997,7 @@
     current = k;
     $("dr-id").textContent = a.tracking_id;
     $("dr-title").textContent = a.title;
-    $("dr-when").textContent = wdm(a.start) + (a.end !== a.start ? " – " + wdm(a.end) : "");
+    $("dr-when").textContent = wdm(a.start) + (a.time ? ", " + a.time : "") + (a.end !== a.start ? " – " + wdm(a.end) : "");
     var f = "";
     if (a.priority === 1) f += '<span class="flag p1">Share price sensitive</span>';
     if (a.support) f += '<span class="flag sup">Supporting activity</span>';
@@ -1294,11 +1295,14 @@
   }
   var fullDays = [];
   function names(a) { return a.people.map(function (p) { return p.name; }).join(", "); }
+  // The start time leads the names, quieter than they are: it stays visible in
+  // the densest layouts, which cut the grey line and end long names early.
+  function who(a) { return (a.time ? '<span class="op-time">' + esc(a.time) + " · </span>" : "") + esc(names(a)); }
   function standsOut(a) { return a.priority === 1 || (a.type === "External" && BAND_RANK[a.band] === TOP_BAND); }
   function card(a) {
     var sub = [a.channel, a.type, a.type === "External" ? a.band : ""].filter(Boolean).join(" · ");
     return '<div class="op-card' + (a.type === "External" ? " ext" : "") + (a.priority === 1 ? " p1" : "") + '">' +
-      '<div class="op-who">' + esc(names(a)) + "</div>" +
+      '<div class="op-who">' + who(a) + "</div>" +
       '<div class="op-what">' + esc(a.title) + "</div>" +
       '<div class="op-sub">' + esc(sub) + (a.event ? " · part of " + esc(EVENTS[a.event].title) : "") + "</div></div>";
   }
@@ -1402,7 +1406,7 @@
   // each, then every day lists its most important activities and counts the
   // rest -- three pages is the limit, never a fourth.
   function fullRow(a) {
-    return '<div class="op-row' + (a.type === "External" ? " ext" : "") + (a.priority === 1 ? " p1" : "") + '"><span class="op-who">' + esc(names(a)) +
+    return '<div class="op-row' + (a.type === "External" ? " ext" : "") + (a.priority === 1 ? " p1" : "") + '"><span class="op-who">' + who(a) +
       '</span><span class="op-what">' + esc(a.title) + '</span><span class="op-sub">' + esc([a.channel, a.type === "External" ? a.band : ""].filter(Boolean).join(" · ")) + "</span></div>";
   }
   function fullRows(cap) {

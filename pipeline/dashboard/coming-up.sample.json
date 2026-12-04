@@ -54,6 +54,7 @@
       "end": "2026-11-30",
       "since": "",
       "until": "",
+      "time": "08:30 London",
       "week": 0,
       "people": [
         {
@@ -92,6 +93,7 @@
       "end": "2026-11-30",
       "since": "",
       "until": "",
+      "time": "15:00 Zurich",
       "week": 0,
       "people": [
         {
@@ -134,6 +136,7 @@
       "end": "2026-12-01",
       "since": "",
       "until": "",
+      "time": "10:15 London",
       "week": 0,
       "people": [
         {
@@ -172,6 +175,7 @@
       "end": "2026-12-01",
       "since": "",
       "until": "",
+      "time": "",
       "week": 0,
       "people": [
         {
@@ -210,6 +214,7 @@
       "end": "2026-12-01",
       "since": "",
       "until": "",
+      "time": "",
       "week": 0,
       "people": [
         {
@@ -250,6 +255,7 @@
       "end": "2026-12-02",
       "since": "",
       "until": "",
+      "time": "07:00 Zurich",
       "week": 0,
       "people": [
         {
@@ -288,6 +294,7 @@
       "end": "2026-12-02",
       "since": "",
       "until": "",
+      "time": "09:00 Shanghai",
       "week": 0,
       "people": [],
       "type": "External",
@@ -321,6 +328,7 @@
       "end": "2026-12-02",
       "since": "",
       "until": "",
+      "time": "14:30 Shanghai",
       "week": 0,
       "people": [
         {
@@ -359,6 +367,7 @@
       "end": "2026-12-02",
       "since": "",
       "until": "",
+      "time": "11:00 Zurich",
       "week": 0,
       "people": [
         {
@@ -397,6 +406,7 @@
       "end": "2026-12-03",
       "since": "",
       "until": "",
+      "time": "18:45 Zurich",
       "week": 0,
       "people": [
         {
@@ -435,6 +445,7 @@
       "end": "2026-12-03",
       "since": "",
       "until": "",
+      "time": "",
       "week": 0,
       "people": [],
       "type": "External",
@@ -471,6 +482,7 @@
       "end": "2026-12-03",
       "since": "",
       "until": "",
+      "time": "12:00 Zurich",
       "week": 0,
       "people": [
         {
@@ -509,6 +521,7 @@
       "end": "2026-12-03",
       "since": "",
       "until": "",
+      "time": "",
       "week": 0,
       "people": [
         {
@@ -552,6 +565,7 @@
       "end": "2026-12-04",
       "since": "",
       "until": "",
+      "time": "16:00 Zurich",
       "week": 0,
       "people": [
         {
@@ -590,6 +604,7 @@
       "end": "2026-12-04",
       "since": "",
       "until": "",
+      "time": "",
       "week": 0,
       "people": [
         {
@@ -628,6 +643,7 @@
       "end": "2026-12-04",
       "since": "",
       "until": "",
+      "time": "13:30 Zurich",
       "week": 0,
       "people": [
         {
@@ -666,6 +682,7 @@
       "end": "2026-12-07",
       "since": "",
       "until": "",
+      "time": "Sun 19:00 New York",
       "week": 1,
       "people": [
         {
@@ -704,6 +721,7 @@
       "end": "2026-12-08",
       "since": "",
       "until": "",
+      "time": "10:00 London",
       "week": 1,
       "people": [
         {
@@ -742,6 +760,7 @@
       "end": "2026-12-09",
       "since": "",
       "until": "",
+      "time": "08:00 Zurich",
       "week": 1,
       "people": [
         {
@@ -780,6 +799,7 @@
       "end": "2026-12-09",
       "since": "",
       "until": "",
+      "time": "09:00 New York",
       "week": 1,
       "people": [
         {
@@ -818,6 +838,7 @@
       "end": "2026-12-10",
       "since": "",
       "until": "",
+      "time": "07:00 Zurich",
       "week": 1,
       "people": [],
       "type": "External",
@@ -851,6 +872,7 @@
       "end": "2026-12-10",
       "since": "",
       "until": "",
+      "time": "09:30 Zurich",
       "week": 1,
       "people": [
         {
@@ -889,6 +911,7 @@
       "end": "2026-12-10",
       "since": "",
       "until": "",
+      "time": "11:00 Zurich",
       "week": 1,
       "people": [
         {
@@ -927,6 +950,7 @@
       "end": "2026-12-10",
       "since": "",
       "until": "",
+      "time": "14:00 Zurich",
       "week": 1,
       "people": [
         {
@@ -969,6 +993,7 @@
       "end": "2026-12-10",
       "since": "",
       "until": "",
+      "time": "",
       "week": 1,
       "people": [],
       "type": "External",
@@ -1002,6 +1027,7 @@
       "end": "2026-12-11",
       "since": "",
       "until": "",
+      "time": "",
       "week": 1,
       "people": [
         {
@@ -1040,6 +1066,7 @@
       "end": "2026-12-11",
       "since": "",
       "until": "",
+      "time": "",
       "week": 1,
       "people": [],
       "type": "Internal",
@@ -1075,6 +1102,7 @@
       "end": "2026-12-11",
       "since": "",
       "until": "",
+      "time": "17:30 Zurich",
       "week": 1,
       "people": [
         {
@@ -1116,6 +1144,7 @@
       "end": "2026-12-14",
       "since": "",
       "until": "",
+      "time": "10:00 Athens",
       "week": 2,
       "people": [
         {
@@ -1154,6 +1183,7 @@
       "end": "2026-12-15",
       "since": "",
       "until": "",
+      "time": "",
       "week": 2,
       "people": [
         {
@@ -1196,6 +1226,7 @@
       "end": "2026-12-16",
       "since": "",
       "until": "",
+      "time": "",
       "week": 2,
       "people": [
         {
@@ -1234,6 +1265,7 @@
       "end": "2026-12-17",
       "since": "",
       "until": "",
+      "time": "",
       "week": 2,
       "people": [
         {
@@ -1272,6 +1304,7 @@
       "end": "2026-12-18",
       "since": "",
       "until": "",
+      "time": "",
       "week": 2,
       "people": [
         {
@@ -1310,6 +1343,7 @@
       "end": "2026-12-18",
       "since": "",
       "until": "",
+      "time": "",
       "week": 2,
       "people": [],
       "type": "Internal",
@@ -1343,6 +1377,7 @@
       "end": "2026-12-21",
       "since": "",
       "until": "",
+      "time": "",
       "week": 3,
       "people": [
         {
@@ -1381,6 +1416,7 @@
       "end": "2026-12-21",
       "since": "",
       "until": "",
+      "time": "",
       "week": 3,
       "people": [],
       "type": "Internal",
@@ -1417,6 +1453,7 @@
       "end": "2026-12-22",
       "since": "",
       "until": "",
+      "time": "08:00 Zurich",
       "week": 3,
       "people": [
         {
@@ -1455,6 +1492,7 @@
       "end": "2026-12-23",
       "since": "",
       "until": "",
+      "time": "",
       "week": 3,
       "people": [
         {

@@ -571,3 +571,23 @@ def test_markup_in_an_executive_name_stays_text_in_the_calendar(data):
     page = _render(hostile)
     assert "<i>x</i>" not in page
     assert "A &quot;B&quot; &lt;i&gt;x&lt;/i&gt;" in page or "A &quot;B&quot; &lt;i&gt;x&lt;/i&gt;" in "".join(_cal_rows(page))
+
+
+def test_a_row_leads_its_grey_line_with_the_start_time(data):
+    data = copy.deepcopy(data)
+    timed = data["activities"][0]
+    timed["time"] = "09:00 New York"
+    data["activities"][1]["time"] = ""
+    rows = _rows(_render(data))
+    sub = re.search(r'<span class="what-sub">(.*?)</span>', rows[0]).group(1)
+    assert sub.startswith("09:00 New York · ")
+    untimed = re.search(r'<span class="what-sub">(.*?)</span>', rows[1]).group(1)
+    assert not re.match(r"\d\d:\d\d", untimed)
+
+
+def test_the_drawer_data_carries_the_start_time(data):
+    data = copy.deepcopy(data)
+    data["activities"][0]["time"] = "09:00 New York"
+    import html
+    payload = json.loads(html.unescape(BOARD_DATA.search(_render(data)).group(1)))
+    assert payload["activities"]["a0"]["time"] == "09:00 New York"
