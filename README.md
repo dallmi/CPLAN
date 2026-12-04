@@ -574,6 +574,27 @@ which. A bucket whose activities all sit in one region means what it says; one
 whose rows sit somewhere else is a mis-pick, and mapping it to the place in its
 name would carry that mistake into the database.
 
+### Date check (when the export changed, or a time looks wrong)
+
+```bash
+PYTHONPATH=. .venv/bin/python -m pipeline.scripts.check_dates
+```
+
+Reads the date fields of all four activity lists raw, before the pipeline parses
+them: the formats each list writes, how many dates carry a time and how many are
+a date only, values the pipeline cannot read (those rows drop out of every
+report, so it exits nonzero), and end dates before their start.
+
+Its main question is which clock the start times are on. The pipeline takes a
+time without a zone to be Zurich time, and the Week Ahead page converts it to
+each activity's own zone. If the export instead holds the time as typed in that
+zone, every far-away activity is shifted. The check tells the two apart by the
+start times in zones three hours or more from Zurich: under the right reading,
+most fall in the local working day. Created and Modified, which SharePoint sets
+on save, show the same thing from the other side: a rise from 07:00-08:00 is the
+Zurich clock, the same rise an hour or two earlier is UTC. On Windows,
+`dates.cmd`.
+
 ### Tracking-ID check (are these IDs real?)
 
 ```bash

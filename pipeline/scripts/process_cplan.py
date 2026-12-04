@@ -718,33 +718,19 @@ DATE_COLUMNS = {"start_date", "end_date", "created", "modified"}
 # Transform
 # ---------------------------------------------------------------------------
 
-def transform(df, source_type):
-    """Apply transformations to a raw DataFrame.
+def match_columns(columns):
+    """Which CSV column becomes which output field: {csv column: output name}.
 
-    1. Exact-match column names against COLUMN_MAP (raw + decoded variants)
-    2. Extract values from SP lookup JSON fields
-    3. Parse dates
-    4. Tag with source type
+    Each CSV column maps to at most one output. Longest labels are tried first
+    so "Lead Team" matches before "Lead", "Communication pack" before
+    "Communication", etc. Expects the noise columns to be dropped already.
+    Shared by `transform()` and the checks that must read a column raw.
     """
-    # Strip whitespace from column names
-    df.columns = [c.strip() for c in df.columns]
-
-    # Drop noise columns before matching to reduce false positives
-    drop_cols = [c for c in df.columns if _is_noise_col(c)]
-    if drop_cols:
-        df = df.drop(columns=drop_cols)
-        log(f"  Dropped {len(drop_cols)} noise columns")
-
-    log(f"  {len(df.columns)} columns after cleanup")
-
-    # Build rename map — each CSV column maps to at most one output.
-    # Try longest labels first so "Lead Team" matches before "Lead",
-    # "Communication pack" before "Communication", etc.
     labels_sorted = sorted(COLUMN_MAP.keys(), key=len, reverse=True)
     rename_map = {}
     claimed_labels = set()  # labels already matched
 
-    for col in df.columns:
+    for col in columns:
         decoded = decode_sp_column_name(col).strip()
         for label in labels_sorted:
             if label in claimed_labels:
@@ -767,6 +753,62 @@ def transform(df, source_type):
                 claimed_labels.add(label)
                 break
 
+    return rename_map
+
+
+# The source's date formats, tried in this order before pandas may infer one.
+SOURCE_DATE_FORMATS = ("%d.%m.%Y %H:%M", "%d.%m.%Y %H:%M:%S", "%d.%m.%Y")
+STORED_ZONE = "Europe/Zurich"
+
+
+def parse_source_date(val):
+    """A source date as a Zurich timestamp, or NaT where it cannot be read.
+
+    Formats seen: "DD.MM.YYYY HH:MM", ISO 8601 with tz
+    ("2025-05-06 08:00:00+00:00"). A value without a zone is taken to be
+    Zurich time already; one with a zone is converted to it.
+    """
+    if pd.isna(val) or not isinstance(val, str) or not val.strip():
+        return pd.NaT
+    s = val.strip()
+    for fmt in SOURCE_DATE_FORMATS:
+        try:
+            dt = pd.Timestamp(datetime.strptime(s, fmt))
+            # Naive → assume CET
+            return dt.tz_localize(STORED_ZONE)
+        except ValueError:
+            continue
+    # Fallback: let pandas infer (ISO 8601 etc.)
+    try:
+        dt = pd.Timestamp(s)
+        if dt.tz is not None:
+            return dt.tz_convert(STORED_ZONE)
+        else:
+            return dt.tz_localize(STORED_ZONE)
+    except Exception:
+        return pd.NaT
+
+
+def transform(df, source_type):
+    """Apply transformations to a raw DataFrame.
+
+    1. Exact-match column names against COLUMN_MAP (raw + decoded variants)
+    2. Extract values from SP lookup JSON fields
+    3. Parse dates
+    4. Tag with source type
+    """
+    # Strip whitespace from column names
+    df.columns = [c.strip() for c in df.columns]
+
+    # Drop noise columns before matching to reduce false positives
+    drop_cols = [c for c in df.columns if _is_noise_col(c)]
+    if drop_cols:
+        df = df.drop(columns=drop_cols)
+        log(f"  Dropped {len(drop_cols)} noise columns")
+
+    log(f"  {len(df.columns)} columns after cleanup")
+
+    rename_map = match_columns(df.columns)
     df = df.rename(columns=rename_map)
 
     # Keep only mapped columns + source_type, drop everything else
@@ -825,35 +867,12 @@ def transform(df, source_type):
 
     # Parse dates — keep full datetime (date + time), convert to CET
     # Formats seen: "DD.MM.YYYY HH:MM", ISO 8601 with tz ("2025-05-06 08:00:00+00:00")
-    CET = "Europe/Zurich"
+    CET = STORED_ZONE
     for col in DATE_COLUMNS:
         if col in df.columns:
             raw = df[col].copy()
 
-            # Parse each value individually to handle mixed formats cleanly
-            def _parse_date(val):
-                if pd.isna(val) or not isinstance(val, str) or not val.strip():
-                    return pd.NaT
-                s = val.strip()
-                # Try DD.MM.YYYY HH:MM(:SS)
-                for fmt in ("%d.%m.%Y %H:%M", "%d.%m.%Y %H:%M:%S", "%d.%m.%Y"):
-                    try:
-                        dt = pd.Timestamp(datetime.strptime(s, fmt))
-                        # Naive → assume CET
-                        return dt.tz_localize(CET)
-                    except ValueError:
-                        continue
-                # Fallback: let pandas infer (ISO 8601 etc.)
-                try:
-                    dt = pd.Timestamp(s)
-                    if dt.tz is not None:
-                        return dt.tz_convert(CET)
-                    else:
-                        return dt.tz_localize(CET)
-                except Exception:
-                    return pd.NaT
-
-            parsed = raw.apply(_parse_date)
+            parsed = raw.apply(parse_source_date)
             if parsed.empty:
                 # On zero rows, .apply() has nothing to infer a dtype from
                 # and leaves the column as `object`, which breaks every
