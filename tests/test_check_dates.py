@@ -164,3 +164,39 @@ def test_far_away_starts_outside_the_working_day_are_listed_by_channel(tmp_path,
         "Intranet news article": 3, "Town hall": 1}
     check_dates.report(result)
     assert "Intranet news article (3)" in capsys.readouterr().out
+
+
+def _entered(created, start, zone=NEW_YORK):
+    return {"Start date": start, "Time zone": zone, "Created": created}
+
+
+def test_periods_follow_the_entry_date_and_count_the_filled_zone(tmp_path):
+    # Entered in Q1 without a zone, before the dropdown; in Q3 with New York,
+    # typed locally (09:00-14:00 on the Zurich clock).
+    _export(tmp_path, [_entered("10.02.2025 09:00", "20.03.2025 10:00", zone="")] * 4
+                      + [_entered(f"10.08.2025 09:{m:02d}", f"20.09.2025 {h:02d}:00")
+                         for m, h in enumerate((9, 10, 11, 12, 13, 14))])
+    periods = _collect(tmp_path).periods
+    assert (periods["2025-Q1"].rows, periods["2025-Q1"].with_zone) == (4, 0)
+    q3 = periods["2025-Q3"]
+    assert (q3.rows, q3.with_zone) == (6, 6)
+    assert q3.west.rows == 6 and q3.west.lean() == "typed"
+    assert q3.east.rows == 0
+
+
+def test_since_keeps_only_activities_entered_from_that_day(tmp_path, capsys):
+    _export(tmp_path, [_entered("10.02.2025 09:00", "20.03.2025 15:00")] * 3
+                      + [_entered("10.08.2025 09:00", "20.09.2025 15:00")] * 2)
+    from pipeline.scripts.process_cplan import find_input_files
+    result = check_dates.collect(find_input_files(tmp_path), since=check_dates.parse_since("2025-06-01"))
+    assert result.fields["internal"]["start_date"].rows == 2
+    assert result.before_since == 3
+    assert list(result.periods) == ["2025-Q3"]
+    assert check_dates.main(["--input", str(tmp_path), "--since", "2025-06-01"]) == 0
+    assert "entered from 2025-06-01" in capsys.readouterr().out
+
+
+def test_a_since_that_is_not_a_date_is_refused(tmp_path):
+    _export(tmp_path, [("20.03.2025 09:30", "", "Europe/Zurich")])
+    with pytest.raises(SystemExit):
+        check_dates.main(["--input", str(tmp_path), "--since", "June"])

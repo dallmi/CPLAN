@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-12-04.4"
+$manifestVersion = "2026-12-07.1"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-12-04.4"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-04.4"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-07.1"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -153,6 +153,8 @@ $manifest = @(
     @{ Path = "timezones.ps1";                 Marker = "Context";                           Why = "-Context reaches the per-zone region and lead-team breakdown; without it the switch is silently ignored" },
     @{ Path = "pipeline\scripts\check_dates.py"; Marker = "def report_clock";           Why = "the date check: formats, times, unreadable values, and which clock the start times are on - a NEW file; without it dates.cmd fails" },
     @{ Path = "pipeline\scripts\check_dates.py"; Marker = "off_hours_channels";         Why = "reads 'typed locally' on the Zurich clock, not the UTC digits, gives each zone its own verdict and lists off-hours starts by channel - an old copy misreads the export's UTC values" },
+    @{ Path = "pipeline\scripts\check_dates.py"; Marker = "def report_periods";          Why = "breaks the clock question down by quarter of entry and takes --since - an old copy measures all years at once" },
+    @{ Path = "dates.ps1";                     Marker = '[string]$Since';                    Why = "-Since reaches the date check; without it the switch is silently ignored" },
     @{ Path = "dates.ps1";                     Marker = "check_dates";                       Why = "the launcher for the date check - double-clickable via dates.cmd" },
     @{ Path = "pipeline\scripts\process_cplan.py"; Marker = "def match_columns";           Why = "column matching and date parsing are their own functions, shared with the date check - an older copy keeps them inside transform() and check_dates.py fails to import" },
     @{ Path = "pipeline\scripts\check_tracking_ids.py"; Marker = "def find_hint";            Why = "says why a listed ID is missing - without it a wrong channel suffix and a never-created activity read identically" },

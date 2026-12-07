@@ -15,6 +15,9 @@ it. This script reads the values raw, before any parsing, and reports:
     instead holds the time as it was typed in that zone, the page shifts it.
     The test: activities in far-away zones happen in their working day. Under
     the right reading most of them fall between 07:00 and 20:00 local time;
+  - the same question by quarter of entry (Created), with the share of
+    activities that carry a time zone at all -- the dropdown came later, so
+    a change in practice shows where it happened;
   - the hours of the system timestamps (Created, Modified). SharePoint sets
     those itself, and most saves happen in Zurich office hours, so their peak
     shows whether the export writes Zurich time or UTC.
@@ -25,6 +28,7 @@ Rows held back by "hide from public" are left out, as everywhere else.
 Usage (from the repo root, or just double-click dates.cmd):
     python -m pipeline.scripts.check_dates
     python -m pipeline.scripts.check_dates --input "C:\\path\\to\\Input"
+    python -m pipeline.scripts.check_dates --since 2026-06-01   # entered from then on
 
 Read-only. Exit code 0 when every start date can be read.
 """
@@ -201,12 +205,59 @@ LEAN_TEXT = {"zurich": "Zurich clock", "typed": "typed locally", "unclear": "--"
 
 
 @dataclass
+class Tally:
+    """Far-away start times under the two readings."""
+
+    rows: int = 0
+    as_zurich: int = 0
+    as_typed: int = 0
+
+    def add(self, in_zurich: bool, in_typed: bool):
+        self.rows += 1
+        self.as_zurich += in_zurich
+        self.as_typed += in_typed
+
+    def lean(self) -> str:
+        return _lean(self.rows, self.as_zurich, self.as_typed)
+
+
+@dataclass
+class PeriodStats:
+    """Activities entered in one quarter, by their Created date.
+
+    By entry, not by start: the question is how planners entered times at the
+    time, and the time-zone dropdown was added to the form later -- a quarter
+    whose activities carry no zone is from before it.
+    """
+
+    rows: int = 0
+    with_zone: int = 0
+    east: Tally = field(default_factory=Tally)   # Asia and the Pacific
+    west: Tally = field(default_factory=Tally)   # the Americas
+
+
+def quarter(stamp) -> str:
+    return f"{stamp.year}-Q{(stamp.month - 1) // 3 + 1}"
+
+
+def parse_since(text: str):
+    """A --since date as the start of that day in Zurich."""
+    try:
+        return pd.Timestamp(datetime.strptime(text, "%Y-%m-%d")).tz_localize(STORED_ZONE)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a date (YYYY-MM-DD): {text}")
+
+
+@dataclass
 class Result:
     fields: dict = field(default_factory=dict)            # list -> field -> FieldStats
     end_before_start: Counter = field(default_factory=Counter)
     zones: dict = field(default_factory=dict)             # zone -> ZoneStats
     hours: dict = field(default_factory=lambda: {f: Counter() for f in SYSTEM_FIELDS})
     hidden_excluded: int = 0
+    periods: dict = field(default_factory=dict)           # "2025-Q3" -> PeriodStats
+    since: object = None
+    before_since: int = 0                                 # rows entered earlier, or undated
 
     def far_totals(self):
         rows = sum(z.rows for z in self.zones.values())
@@ -238,16 +289,17 @@ def read_raw(path: Path) -> pd.DataFrame:
 
 
 def _add_zone(result: Result, raw: str, zone_name: str, channel: str = ""):
+    """Count one start time; return (offset, fits Zurich clock, fits typed) or None."""
     zone = _zone(zone_name)
     instant = parse_source_date(raw)
     if zone is None or instant is pd.NaT:
-        return
+        return None
     if (instant.hour, instant.minute) == (0, 0):
-        return
+        return None
     local = instant.tz_convert(zone)
     offset = (local.utcoffset() - instant.utcoffset()).total_seconds() / 3600
     if abs(offset) < FAR_HOURS:
-        return
+        return None
     stats = result.zones.setdefault(zone.key, ZoneStats(offset=offset))
     stats.rows += 1
     in_day = local.hour in WORKING_DAY
@@ -256,16 +308,32 @@ def _add_zone(result: Result, raw: str, zone_name: str, channel: str = ""):
     stats.zurich_hours[instant.hour] += 1
     if not in_day:
         stats.off_hours_channels[channel or "(no channel)"] += 1
+    return offset, in_day, instant.hour in WORKING_DAY
 
 
-def collect(files: dict) -> Result:
-    result = Result()
+def collect(files: dict, since=None) -> Result:
+    """Everything the report shows. With `since`, only activities entered
+    (Created) from that moment on; undated ones are left out then too."""
+    result = Result(since=since)
     for key in LISTS:
         path = files.get(key)
         if path is None:
             continue
         frame, excluded = exclude_hidden(read_raw(path), path.name)
         result.hidden_excluded += excluded
+        created = (frame["created"].map(parse_source_date) if "created" in frame.columns
+                   else pd.Series([pd.NaT] * len(frame), index=frame.index, dtype=object))
+        if since is not None:
+            keep = created.map(lambda c: c is not pd.NaT and c >= since).astype(bool)
+            result.before_since += int((~keep).sum())
+            frame, created = frame[keep], created[keep]
+        zones = frame["time_zone"] if "time_zone" in frame.columns else [""] * len(frame)
+        for stamp, zone_name in zip(created, zones):
+            if stamp is pd.NaT:
+                continue
+            period = result.periods.setdefault(quarter(stamp), PeriodStats())
+            period.rows += 1
+            period.with_zone += bool(zone_name)
         per_field = result.fields[key] = {}
         for name, _label in DATE_FIELDS:
             if name not in frame.columns:
@@ -285,9 +353,14 @@ def collect(files: dict) -> Result:
                 1 for s, e in zip(starts, ends) if s is not pd.NaT and e is not pd.NaT and e < s))
         if {"start_date", "time_zone"} <= set(frame.columns):
             channels = frame["channel"] if "channel" in frame.columns else [""] * len(frame)
-            for raw, zone_name, channel in zip(frame["start_date"], frame["time_zone"], channels):
-                if raw:
-                    _add_zone(result, raw, zone_name, channel)
+            for raw, zone_name, channel, stamp in zip(frame["start_date"], frame["time_zone"],
+                                                      channels, created):
+                counted = _add_zone(result, raw, zone_name, channel) if raw else None
+                if counted is None or stamp is pd.NaT:
+                    continue
+                offset, in_zurich, in_typed = counted
+                period = result.periods[quarter(stamp)]
+                (period.east if offset > 0 else period.west).add(in_zurich, in_typed)
     return result
 
 
@@ -417,10 +490,40 @@ def report_system_hours(result: Result) -> None:
     print()
 
 
+def report_periods(result: Result) -> None:
+    """The clock question by quarter of entry, so a change in how planners
+    entered times -- or the dropdown's arrival -- shows where it happened."""
+    if not result.periods:
+        return
+
+    def cells(tally):
+        if not tally.rows:
+            return ["--", "", "", ""]
+        return [str(tally.rows), _pct(tally.as_zurich, tally.rows),
+                _pct(tally.as_typed, tally.rows), LEAN_TEXT[tally.lean()]]
+
+    rows = [(name, str(p.rows), _pct(p.with_zone, p.rows), *cells(p.east), *cells(p.west))
+            for name, p in sorted(result.periods.items())]
+    print_table("By quarter of entry (Created)",
+                ["Entered", "Rows", "With zone",
+                 "Asia/Pac", "Zurich", "Typed", "Fits",
+                 "Americas", "Zurich", "Typed", "Fits"],
+                rows, col_widths=[9, 7, 10, 9, 8, 8, 15, 9, 8, 8, 15])
+    print_kv([("With zone", "share of activities entered that quarter with a time zone"),
+              ("Asia/Pac", "timed starts 3h+ east of Zurich; Americas: 3h+ west"),
+              ("Zurich/Typed", "share in the local working day under each reading, as above")])
+    print()
+
+
 def report(result: Result) -> bool:
+    if result.since is not None:
+        log(f"Only activities entered from {result.since:%Y-%m-%d} (Created): "
+            f"{result.before_since} earlier or undated row(s) left out.")
+        print()
     report_formats(result)
     ok = report_problems(result)
     report_clock(result)
+    report_periods(result)
     report_system_hours(result)
     if result.hidden_excluded:
         log(f"{result.hidden_excluded} row(s) excluded (hide from public) and not measured here.")
@@ -431,6 +534,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--input", type=Path, default=None,
                         help="read the CSVs from this folder instead of the usual OneDrive/local discovery")
+    parser.add_argument("--since", type=parse_since, default=None, metavar="YYYY-MM-DD",
+                        help="only activities entered (Created) from this day on")
     args = parser.parse_args(argv)
 
     print_banner("CPLAN date check")
@@ -451,7 +556,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     log("Reading: " + ", ".join(LISTS[k] for k in LISTS if k in files))
     print()
-    return 0 if report(collect(files)) else 1
+    return 0 if report(collect(files, since=args.since)) else 1
 
 
 if __name__ == "__main__":

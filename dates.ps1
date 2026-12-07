@@ -11,6 +11,7 @@ archives) raw, before the pipeline parses them, and shows:
   - which clock the start times are on: the Week Ahead page converts them from
     Zurich time to each activity's own zone. If the export holds them as typed
     in that zone instead, the verdict says so and the page shifts them.
+  - the same by quarter of entry, with the share that carries a time zone
   - Created / Modified by hour, which shows whether the export writes Zurich
     time or UTC
 
@@ -19,11 +20,13 @@ Read-only. Touches nothing but the CSVs it reads.
 Usage (from the repo root, or just double-click dates.cmd):
   .\dates.ps1
   .\dates.ps1 -InputDir "C:\path\to\Input"   # a folder other than the usual one
+  .\dates.ps1 -Since 2026-06-01               # only activities entered from then on
 
 Exit code 0 when every start date can be read.
 #>
 param(
-    [string]$InputDir
+    [string]$InputDir,
+    [string]$Since
 )
 
 $ErrorActionPreference = "Stop"
@@ -55,6 +58,7 @@ $env:PYTHONPATH = "."
 try {
     $args = @("-m", "pipeline.scripts.check_dates")
     if ($InputDir) { $args += @("--input", $InputDir) }
+    if ($Since) { $args += @("--since", $Since) }
 
     & $python @args
     $code = $LASTEXITCODE
