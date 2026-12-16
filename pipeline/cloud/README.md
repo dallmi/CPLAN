@@ -42,6 +42,8 @@ In den CPLAN-Ordner auf der Arbeitsmaschine, jeweils an denselben Platz wie im R
 2. Den vorhandenen Code löschen, den ganzen Inhalt von `week-ahead.office-script.ts` einfügen.
 3. Umbenennen in `CPLAN Week Ahead` → **Skript speichern** → **Ausführen**. Fragt Excel nach Werten, nichts ändern und bestätigen. Es darf kein Fehler erscheinen.
 
+Meldet Excel *Wir konnten Ihr Skript nicht freigeben*: **Schließen** und weitermachen, solange sich das Skript speichern lässt. Freigeben würde es nur für andere; der Flow läuft mit deinem Konto und liest es aus deinem OneDrive.
+
 Fehlt der Reiter **Automatisieren**, sind Office Scripts gesperrt. Dann hier aufhören: Dieser Weg geht nicht.
 
 ### 4. Probe-Flow bauen
