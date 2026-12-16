@@ -474,9 +474,9 @@ the refresh either; `refresh.cmd -NoAgentPack` skips it.
 ### Week Ahead page
 
 One HTML page for the head of corporate communications: the activities with a
-GEB or GEB-1 member recorded on them, in the working week ahead (the rest of
-this week Monday to Thursday, next week from Friday) and the three calendar
-weeks after it. It reads the same scope as the calendar workbook and the agent
+GEB or GEB-1 member recorded on them, in the focus week and the three calendar
+weeks after it. The focus week is this week Monday to Thursday and next week
+from Friday on, always whole from its Monday. It reads the same scope as the calendar workbook and the agent
 pack, through `report_calendar.resolve_scope`, so the three agree on which
 activities exist.
 
@@ -515,7 +515,8 @@ Two exports, both in the browser and offline:
   writes what the page shows for that period, with the current filters applied. Events are collapsible groups, and
   dates are real date cells. The writer is the studio's own
   `pipeline/studio/xlsx.js`, inlined into the page.
-- **One-pager (PDF)** prints next week for an executive on one A4 landscape
+- **One-pager (PDF)** prints the focus week, Monday to Friday (a weekend day
+  only when something is planned on it), for an executive on one A4 landscape
   page: four figures, what stands out (share-price-sensitive and high-reach
   external activities), the week by day with one card per activity, and one
   line for each later week. It follows the filters and says so, and a busy week

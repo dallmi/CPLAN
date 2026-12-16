@@ -26,9 +26,9 @@ def test_the_page_and_the_frame_share_one_rule():
     assert coming_up_render.weekday_day_month is week_frame.weekday_day_month
 
 
-def test_friday_looks_at_next_week_and_wednesday_at_the_rest_of_this_one():
+def test_friday_looks_at_next_week_and_wednesday_at_all_of_this_one():
     assert week_frame.focus_window(date(2026, 11, 27)).start == date(2026, 11, 30)
-    assert week_frame.focus_window(date(2026, 12, 2)).start == date(2026, 12, 2)
+    assert week_frame.focus_window(date(2026, 12, 2)).start == date(2026, 11, 30)
 
 
 def test_labels():

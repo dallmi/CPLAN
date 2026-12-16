@@ -36,18 +36,20 @@ def _geb_row(sp_id, tracking_id, name, start, **overrides):
     return report_fixtures._row(sp_id, tracking_id, name, start, **overrides)
 
 
-@pytest.mark.parametrize("today, start, focus_end, end, partial", [
-    (date(2026, 11, 27), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27), False),
-    (date(2026, 11, 30), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27), False),
-    (date(2026, 12, 2), date(2026, 12, 2), date(2026, 12, 6), date(2026, 12, 27), True),
-    (date(2026, 12, 5), date(2026, 12, 7), date(2026, 12, 13), date(2027, 1, 3), False),
+@pytest.mark.parametrize("today, start, focus_end, end", [
+    (date(2026, 11, 27), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27)),   # Fri
+    (date(2026, 11, 30), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27)),   # Mon
+    (date(2026, 12, 2), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27)),    # Wed
+    (date(2026, 12, 3), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27)),    # Thu
+    (date(2026, 12, 4), date(2026, 12, 7), date(2026, 12, 13), date(2027, 1, 3)),      # Fri
+    (date(2026, 12, 5), date(2026, 12, 7), date(2026, 12, 13), date(2027, 1, 3)),      # Sat
 ])
-def test_focus_window_follows_the_weekday(today, start, focus_end, end, partial):
+def test_focus_window_follows_the_weekday(today, start, focus_end, end):
     horizon = focus_window(today)
     assert (horizon.start, horizon.focus_end, horizon.end) == (start, focus_end, end)
     assert len(horizon.weeks) == 4
     assert horizon.weeks[0].focus and not any(w.focus for w in horizon.weeks[1:])
-    assert horizon.weeks[0].partial is partial
+    assert all(w.first_day == w.monday for w in horizon.weeks), "always whole weeks"
     assert horizon.weeks[0].first_day == start
     assert all(w.last_day.weekday() == 6 for w in horizon.weeks)
 
@@ -158,7 +160,7 @@ def test_the_object_carries_its_dates_and_week_shape(tmp_path):
     assert data["generated"] == "2025-03-14T07:00"
     assert data["export_date"] == "2025-03-14" and data["export_age_days"] == 0
     assert data["weeks"][0] == {"index": 0, "iso_week": 12, "first_day": "2025-03-17",
-                                "last_day": "2025-03-23", "focus": True, "partial": False}
+                                "last_day": "2025-03-23", "focus": True}
     activity = next(a for a in data["activities"] if a["title"] == "With a GEB/GEB-1 person")
     assert activity["type"] == "Internal"
     assert activity["priority"] == 2 and activity["priority_label"] == "label"

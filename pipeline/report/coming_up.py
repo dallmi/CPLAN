@@ -7,9 +7,9 @@ which is the one question the workbook, the agent pack and this page must
 answer alike. Nothing here writes markup; `coming_up_render` does that from
 the dict this module returns.
 
-The horizon is the working week ahead plus three calendar weeks. Monday to
-Thursday the focus is the rest of the current week, from today; Friday to
-Sunday it is the next calendar week. The page is rebuilt every morning by the
+The horizon is the focus week plus the three calendar weeks after it: the
+current week Monday to Thursday, the next one from Friday, always whole from
+its Monday (`week_frame` holds the rule). The page is rebuilt every morning by the
 daily refresh, so the focus has to make sense on any day of the week.
 
 Activities that share a communication pack form an event: one row per
@@ -350,7 +350,7 @@ def build_data(scope, horizon, generated, export_date):
         "weeks": [{"index": w.index, "iso_week": w.iso_week,
                    "first_day": w.first_day.isoformat(),
                    "last_day": w.last_day.isoformat(),
-                   "focus": w.focus, "partial": w.partial} for w in horizon.weeks],
+                   "focus": w.focus} for w in horizon.weeks],
         "levels_available": levels_available,
         # The levels this run can tell apart: BoD only where the list names a
         # board member, none at all without a list.

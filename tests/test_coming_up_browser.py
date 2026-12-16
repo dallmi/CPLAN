@@ -700,6 +700,31 @@ def test_the_pdf_shows_every_word_of_the_sheet_and_nothing_else(page):
     assert "".join(_pdf_words(data)) == "".join(_sheet_words(page))
 
 
+@pytest.mark.parametrize("today, monday", [
+    ("2025-03-17", "17 Mar"), ("2025-03-19", "17 Mar"), ("2025-03-20", "17 Mar"),
+    ("2025-03-14", "17 Mar"),
+])
+def test_the_one_pager_runs_monday_to_friday_on_any_day(page, tmp_path, monkeypatch, today, monday):
+    """Built on a Wednesday it once ran Wednesday to Sunday, with two empty
+    weekend columns: the week started on the day of the refresh."""
+    from datetime import date
+
+    from pipeline.scripts import report_coming_up
+    from tests.report_fixtures import write_activity_csvs
+
+    monkeypatch.setattr("pipeline.report.membership.default_path", lambda directory: None)
+    write_activity_csvs(tmp_path / "csv")
+    out = tmp_path / "week.html"
+    report_coming_up.build(today=date.fromisoformat(today), input_dir=tmp_path / "csv", out=out)
+    page.emulate_media(media="screen")
+    page.goto(out.as_uri())
+    page.evaluate("window.print = () => {}")
+    page.click("#onepager", modifiers=["Alt"])
+    heads = page.eval_on_selector_all("#op-sheet .op-day h4", "hs => hs.map(h => h.textContent)")
+    assert [h.split()[0] for h in heads] == ["Mon", "Tue", "Wed", "Thu", "Fri"]
+    assert heads[0].endswith(monday)
+
+
 def test_a_filtered_pdf_is_the_filtered_sheet(page):
     _open(page)
     _pick(page, "person", "Group CFO")

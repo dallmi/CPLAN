@@ -111,8 +111,6 @@ def _plural(n, one, many):
 
 def focus_phrase(week, generated):
     """What the focus week is to the reader on the day the page was made."""
-    if week["partial"]:
-        return "rest of this week"
     return "next week" if _d(week["first_day"]) > generated.date() else "this week"
 
 
@@ -377,8 +375,7 @@ def build_view(data):
     internal = sum(1 for a in focus if a["type"] == "Internal")
     p1 = sum(1 for a in focus if a["priority"] == 1)
     tiles = [
-        ("tile_count", {"label": esc("Activities in the rest of this week"
-                                     if weeks[0]["partial"] else f"Activities {phrase}"),
+        ("tile_count", {"label": esc(f"Activities {phrase}"),
                         "value": str(len(focus)),
                         "sub": esc(f"{_plural(len(leaders), 'activity', 'activities')} "
                                    "across all four weeks")}),
@@ -484,7 +481,6 @@ def build_view(data):
                 "entries": [("row", _row(e["activity"], levels_available)) if e["kind"] == "row"
                             else ("event", e["view"]) for e in day_entries] + notes,
             })
-        # A partial focus week says so in its tag; the dates stay bare.
         dates = f"{weekday_day_month(first)} – {weekday_day_month(last)}"
         event_text = f" · {_plural(len(week_events), 'event', 'events')}" if week_events else ""
         # Every row shown is a leadership row or sits in an event that has one

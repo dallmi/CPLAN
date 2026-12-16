@@ -6,9 +6,10 @@ bundled into a knowledge file and runs in a sandbox that has nothing but the
 standard library, so this module imports nothing else -- a test holds it to
 that.
 
-The horizon is the working week ahead plus three calendar weeks. Monday to
-Thursday the focus is the rest of the current week, from today; Friday to
-Sunday it is the next calendar week.
+The horizon is the focus week plus the three calendar weeks after it. Monday to
+Thursday the focus is the current week, Friday to Sunday it is the next one.
+It is always the whole week from its Monday, never the rest of it from today:
+a reader on Wednesday still wants to see what Monday and Tuesday held.
 """
 
 from dataclasses import dataclass
@@ -32,7 +33,6 @@ class Week:
     last_day: date
     iso_week: int
     focus: bool
-    partial: bool
 
 
 @dataclass(frozen=True)
@@ -44,21 +44,18 @@ class Horizon:
 
 
 def focus_window(today):
-    """The working week ahead and the three calendar weeks after it."""
+    """The focus week, whole, and the three calendar weeks after it."""
+    start = today - timedelta(days=today.weekday())
     if today.weekday() >= FIRST_NEXT_WEEK_WEEKDAY:
-        start = today + timedelta(days=7 - today.weekday())
-    else:
-        start = today
-    first_monday = start - timedelta(days=start.weekday())
+        start += timedelta(weeks=1)
     weeks = []
     for index in range(WEEKS):
-        monday = first_monday + timedelta(weeks=index)
-        first_day = start if index == 0 else monday
+        monday = start + timedelta(weeks=index)
         weeks.append(Week(
-            index=index, monday=monday, first_day=first_day,
+            index=index, monday=monday, first_day=monday,
             last_day=monday + timedelta(days=6),
             iso_week=monday.isocalendar()[1],
-            focus=index == 0, partial=first_day != monday))
+            focus=index == 0))
     return Horizon(start=start, focus_end=weeks[0].last_day,
                    end=weeks[-1].last_day, weeks=tuple(weeks))
 

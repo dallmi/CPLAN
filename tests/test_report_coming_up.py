@@ -149,15 +149,14 @@ def test_a_stale_export_is_flagged(data):
     assert "export 0 days old" not in _render(data)
 
 
-def test_a_partial_focus_week_says_so(data):
-    partial = copy.deepcopy(data)
-    partial["weeks"][0]["partial"] = True
-    page = _render(partial)
-    assert '<span class="tag">Rest of this week</span>' in page
-    assert "Activities in the rest of this week" in page
-    dates = re.search(r'<span class="wk-dates">(.*?)</span>', page).group(1)
-    assert "rest of this week" not in dates, "the tag already says it"
-    assert "rest of this week" not in _render(data)
+def test_the_focus_week_is_named_this_week_from_its_monday(data):
+    assert '<span class="tag">Next week</span>' in _render(data)
+    midweek = copy.deepcopy(data)
+    midweek["generated"] = "2026-12-02T07:00"
+    page = _render(midweek)
+    assert '<span class="tag">This week</span>' in page
+    assert "Activities this week" in page
+    assert "Mon 30 Nov – Sun 6 Dec" in page
 
 
 def test_validate_catches_an_activity_outside_its_week(data):

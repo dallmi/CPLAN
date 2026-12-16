@@ -100,12 +100,21 @@ def test_an_event_cut_by_a_filter_says_how_much_is_shown(pack):
     assert "(event, 1 of 5 activities shown)" in t
 
 
-def test_midweek_question_drops_what_ended_and_moves_what_runs(pack):
+def test_a_midweek_question_still_shows_the_whole_week(pack):
     sel = tool.select(pack, today=date(2026, 12, 2))
-    assert sel.horizon.start == date(2026, 12, 2)
+    assert sel.horizon.start == date(2026, 11, 30)
     t = tool.table(pack, today=date(2026, 12, 2))
-    assert "Mon 30 Nov" not in t and "Tue 1 Dec" not in t and "Wed 2 Dec" in t
-    assert "Week 49 · Wed 2 Dec – Sun 6 Dec" in t
+    assert "Week 49 · Mon 30 Nov – Sun 6 Dec" in t
+    assert "Mon 30 Nov" in "".join(_table_rows(t)) and "Tue 1 Dec" in "".join(_table_rows(t))
+
+
+def test_a_friday_question_drops_what_ended_and_moves_what_runs(pack):
+    running = dict(pack.rows[0], start="2026-12-01", end="2026-12-09")
+    ended = dict(pack.rows[0], start="2026-12-01", end="2026-12-04")
+    pack.rows = [running, ended]
+    placed = tool.select(pack, today=date(2026, 12, 4))
+    assert placed.horizon.start == date(2026, 12, 7)
+    assert [r["day"] for r in tool._placed(pack, placed.horizon)] == ["2026-12-07"]
 
 
 def test_a_horizon_past_the_pack_names_the_missing_weeks(pack):

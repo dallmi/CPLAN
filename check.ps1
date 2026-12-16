@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-12-16.1"
+$manifestVersion = "2026-12-16.2"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-12-16.1"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-16.1"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-16.2"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -956,6 +956,10 @@ $manifest = @(
     # rebuilds the pack as its fifth step. A half-copied update leaves the agent
     # pointing at a tool or a file the delivery does not write.
     @{ Path = "pipeline\report\week_frame.py";   Marker = "def focus_window";                 Why = "the week rule, in a stdlib-only module the agent's sandbox can run - a NEW file; without it coming_up.py fails to import and the page is not built" },
+    @{ Path = "pipeline\report\week_frame.py";   Marker = "never the rest of it from today"; Why = "the focus week is always whole from its Monday, this week until Thursday and next week from Friday - an old copy starts it on the day of the refresh. Copy it together with coming_up.py and coming_up_render.py" },
+    @{ Path = "pipeline\report\coming_up.py";    Marker = "always whole from"; Why = "goes with the whole focus week in week_frame.py - an old copy beside a new week_frame.py crashes on the dropped partial field" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = 'esc(f"Activities {phrase}")'; Why = "names the focus week this week or next week - an old copy beside a new coming_up.py crashes on the dropped partial field" },
+    @{ Path = "pipeline\report\agent_builder.py"; Marker = "is one whole week, Monday to Sunday"; Why = "tells the agent its default period is a whole week - an old copy says the rest of this week" },
     @{ Path = "pipeline\report\coming_up.py";    Marker = "from pipeline.report.week_frame import"; Why = "the week rule moved into week_frame.py - an old copy still defines its own, which the agent's tool cannot share" },
     @{ Path = "pipeline\report\coming_up_render.py"; Marker = "from pipeline.report.week_frame import"; Why = "dates and the stale-export threshold come from week_frame.py - an old copy keeps its own copies" },
     @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "def page_data";              Why = "the page's data loader, shared with the agent pack - an old copy has none and build_agent_pack.py fails to import" },
