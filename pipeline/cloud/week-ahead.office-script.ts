@@ -1583,14 +1583,12 @@ function footerLines(data: PageData, leaders: Activity[]): string[][] {
   return lines;
 }
 
-/** How many activities sit in a pack row, for the term's definition. */
+/** What the page says under Pack: how many activities are grouped. */
 function packCoverage(data: PageData): string {
   const n = data.inEvents;
-  const single = data.leaders - n;
-  if (!n) return "";
-  return " " + n + " of the " + data.leaders + " GEB/GEB-1 activities on this page " + (n === 1 ? "is" : "are") +
-    " in such a row" + (single ? "; the other " + single + " " + (single === 1 ? "has its" : "have their") +
-    " own " + (single === 1 ? "row" : "rows") + "." : ".");
+  if (!n) return "Activities that belong together, shown as one row.";
+  return n + " of the " + data.leaders + " GEB/GEB-1 activities on this page " +
+    (n === 1 ? "is grouped into a pack, shown as one row." : "are grouped into packs, each shown as one row.");
 }
 
 function detailJson(data: PageData): string {
