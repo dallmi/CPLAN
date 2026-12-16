@@ -1,0 +1,533 @@
+{
+  "displayName": "CPLAN - Week Ahead page",
+  "connectionReferences": [
+    {
+      "id": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness",
+      "source": "Embedded"
+    },
+    {
+      "id": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+      "source": "Embedded"
+    },
+    {
+      "id": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness",
+      "source": "Embedded"
+    }
+  ],
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "$connections": {
+        "defaultValue": {},
+        "type": "Object"
+      },
+      "$authentication": {
+        "defaultValue": {},
+        "type": "SecureObject"
+      }
+    },
+    "triggers": {
+      "Every_morning": {
+        "type": "Recurrence",
+        "recurrence": {
+          "frequency": "Day",
+          "interval": 1,
+          "timeZone": "W. Europe Standard Time",
+          "schedule": {
+            "hours": [
+              "7"
+            ],
+            "minutes": [
+              30
+            ]
+          }
+        }
+      }
+    },
+    "actions": {
+      "Now": {
+        "type": "Compose",
+        "inputs": "@utcNow()",
+        "runAfter": {}
+      },
+      "Exports": {
+        "type": "Compose",
+        "inputs": [
+          {
+            "key": "internal",
+            "prefix": "internalcommunicationactivities"
+          },
+          {
+            "key": "external",
+            "prefix": "externalcommunicationactivities"
+          },
+          {
+            "key": "internal_archive",
+            "prefix": "internalcommunicationactivitiesarchive"
+          },
+          {
+            "key": "external_archive",
+            "prefix": "externalcommunicationactivitiesarchive"
+          }
+        ],
+        "runAfter": {
+          "Now": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Parts": {
+        "type": "InitializeVariable",
+        "runAfter": {
+          "Exports": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "variables": [
+            {
+              "name": "Parts",
+              "type": "array",
+              "value": []
+            }
+          ]
+        }
+      },
+      "Position": {
+        "type": "InitializeVariable",
+        "runAfter": {
+          "Parts": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "variables": [
+            {
+              "name": "Position",
+              "type": "integer",
+              "value": 0
+            }
+          ]
+        }
+      },
+      "State": {
+        "type": "InitializeVariable",
+        "runAfter": {
+          "Position": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "variables": [
+            {
+              "name": "State",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        }
+      },
+      "Packs": {
+        "type": "InitializeVariable",
+        "runAfter": {
+          "State": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "variables": [
+            {
+              "name": "Packs",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        }
+      },
+      "List_exports": {
+        "type": "OpenApiConnection",
+        "runAfter": {
+          "Packs": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "host": {
+            "connectionReferenceName": "shared_onedriveforbusiness",
+            "connectionName": "shared_onedriveforbusiness",
+            "operationId": "ListFolderV2",
+            "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness"
+          },
+          "parameters": {
+            "id": "__INPUT_FOLDER_ID__"
+          }
+        }
+      },
+      "Each_export": {
+        "type": "Foreach",
+        "foreach": "@outputs('Exports')",
+        "runAfter": {
+          "List_exports": [
+            "Succeeded"
+          ]
+        },
+        "runtimeConfiguration": {
+          "concurrency": {
+            "repetitions": 1
+          }
+        },
+        "actions": {
+          "Matches": {
+            "type": "Query",
+            "runAfter": {},
+            "inputs": {
+              "from": "@body('List_exports')?['value']",
+              "where": "@and(not(equals(item()?['IsFolder'], true)), startsWith(toLower(item()?['Name']), items('Each_export')?['prefix']), endsWith(toLower(item()?['Name']), '.csv'), or(contains(items('Each_export')?['prefix'], 'archive'), not(contains(toLower(item()?['Name']), 'archive'))))"
+            }
+          },
+          "Export_found": {
+            "type": "If",
+            "expression": {
+              "and": [
+                {
+                  "greater": [
+                    "@length(body('Matches'))",
+                    0
+                  ]
+                }
+              ]
+            },
+            "actions": {
+              "File": {
+                "type": "Compose",
+                "inputs": "@last(sort(body('Matches'), 'LastModified'))",
+                "runAfter": {}
+              },
+              "Get_export": {
+                "type": "OpenApiConnection",
+                "runAfter": {
+                  "File": [
+                    "Succeeded"
+                  ]
+                },
+                "inputs": {
+                  "host": {
+                    "connectionReferenceName": "shared_onedriveforbusiness",
+                    "connectionName": "shared_onedriveforbusiness",
+                    "operationId": "GetFileContent",
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness"
+                  },
+                  "parameters": {
+                    "id": "@outputs('File')?['Id']",
+                    "inferContentType": false
+                  }
+                }
+              },
+              "Text": {
+                "type": "Compose",
+                "inputs": "@base64ToString(body('Get_export')?['$content'])",
+                "runAfter": {
+                  "Get_export": [
+                    "Succeeded"
+                  ]
+                }
+              },
+              "Start_at_0": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Position",
+                  "value": 0
+                },
+                "runAfter": {
+                  "Text": [
+                    "Succeeded"
+                  ]
+                }
+              },
+              "Clear_state": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "State",
+                  "value": ""
+                },
+                "runAfter": {
+                  "Start_at_0": [
+                    "Succeeded"
+                  ]
+                }
+              },
+              "Until_read": {
+                "type": "Until",
+                "runAfter": {
+                  "Clear_state": [
+                    "Succeeded"
+                  ]
+                },
+                "actions": {
+                  "Reduce": {
+                    "type": "OpenApiConnection",
+                    "runAfter": {},
+                    "inputs": {
+                      "host": {
+                        "connectionReferenceName": "shared_excelonlinebusiness",
+                        "connectionName": "shared_excelonlinebusiness",
+                        "operationId": "__RUN_SCRIPT__",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+                      },
+                      "parameters": {
+                        "ScriptParameters/mode": "reduce",
+                        "ScriptParameters/now": "@outputs('Now')",
+                        "ScriptParameters/source": "@items('Each_export')?['key']",
+                        "ScriptParameters/text": "@substring(outputs('Text'), variables('Position'), min(__SLICE__, sub(length(outputs('Text')), variables('Position'))))",
+                        "ScriptParameters/last": "@lessOrEquals(sub(length(outputs('Text')), variables('Position')), __SLICE__)",
+                        "ScriptParameters/state": "@variables('State')",
+                        "ScriptParameters/exportedAt": "@string(outputs('File')?['LastModified'])"
+                      }
+                    }
+                  },
+                  "Keep_rows": {
+                    "type": "AppendToArrayVariable",
+                    "inputs": {
+                      "name": "Parts",
+                      "value": "@body('Reduce')?['result']?['rows']"
+                    },
+                    "runAfter": {
+                      "Reduce": [
+                        "Succeeded"
+                      ]
+                    }
+                  },
+                  "Keep_state": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "State",
+                      "value": "@body('Reduce')?['result']?['state']"
+                    },
+                    "runAfter": {
+                      "Keep_rows": [
+                        "Succeeded"
+                      ]
+                    }
+                  },
+                  "Move_on": {
+                    "type": "IncrementVariable",
+                    "inputs": {
+                      "name": "Position",
+                      "value": "@int(body('Reduce')?['result']?['consumed'])"
+                    },
+                    "runAfter": {
+                      "Keep_state": [
+                        "Succeeded"
+                      ]
+                    }
+                  }
+                },
+                "expression": "@greaterOrEquals(variables('Position'), length(outputs('Text')))",
+                "limit": {
+                  "count": 200,
+                  "timeout": "PT1H"
+                }
+              }
+            },
+            "else": {
+              "actions": {}
+            },
+            "runAfter": {
+              "Matches": [
+                "Succeeded"
+              ]
+            }
+          }
+        }
+      },
+      "Pack_files": {
+        "type": "Query",
+        "runAfter": {
+          "Each_export": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "from": "@body('List_exports')?['value']",
+          "where": "@and(not(equals(item()?['IsFolder'], true)), startsWith(toLower(item()?['Name']), 'communicationpacks'), endsWith(toLower(item()?['Name']), '.csv'), or(true, not(contains(toLower(item()?['Name']), 'archive'))))"
+        }
+      },
+      "Packs_found": {
+        "type": "If",
+        "expression": {
+          "and": [
+            {
+              "greater": [
+                "@length(body('Pack_files'))",
+                0
+              ]
+            }
+          ]
+        },
+        "actions": {
+          "Get_packs": {
+            "type": "OpenApiConnection",
+            "runAfter": {},
+            "inputs": {
+              "host": {
+                "connectionReferenceName": "shared_onedriveforbusiness",
+                "connectionName": "shared_onedriveforbusiness",
+                "operationId": "GetFileContent",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness"
+              },
+              "parameters": {
+                "id": "@last(sort(body('Pack_files'), 'LastModified'))?['Id']",
+                "inferContentType": false
+              }
+            }
+          },
+          "Keep_packs": {
+            "type": "SetVariable",
+            "inputs": {
+              "name": "Packs",
+              "value": "@base64ToString(body('Get_packs')?['$content'])"
+            },
+            "runAfter": {
+              "Get_packs": [
+                "Succeeded"
+              ]
+            }
+          }
+        },
+        "else": {
+          "actions": {}
+        },
+        "runAfter": {
+          "Pack_files": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Get_template": {
+        "type": "OpenApiConnection",
+        "runAfter": {
+          "Packs_found": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "host": {
+            "connectionReferenceName": "shared_sharepointonline",
+            "connectionName": "shared_sharepointonline",
+            "operationId": "GetFileContentByPath",
+            "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+          },
+          "parameters": {
+            "dataset": "__SITE_URL__",
+            "path": "__CLOUD_FOLDER__/week-ahead.page.html",
+            "inferContentType": false
+          }
+        }
+      },
+      "Render": {
+        "type": "OpenApiConnection",
+        "runAfter": {
+          "Get_template": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "host": {
+            "connectionReferenceName": "shared_excelonlinebusiness",
+            "connectionName": "shared_excelonlinebusiness",
+            "operationId": "__RUN_SCRIPT__",
+            "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+          },
+          "parameters": {
+            "ScriptParameters/mode": "render",
+            "ScriptParameters/now": "@outputs('Now')",
+            "ScriptParameters/parts": "@variables('Parts')",
+            "ScriptParameters/packs": "@variables('Packs')",
+            "ScriptParameters/template": "@base64ToString(body('Get_template')?['$content'])"
+          }
+        }
+      },
+      "Find_page": {
+        "type": "OpenApiConnection",
+        "runAfter": {
+          "Render": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "host": {
+            "connectionReferenceName": "shared_sharepointonline",
+            "connectionName": "shared_sharepointonline",
+            "operationId": "GetFileMetadataByPath",
+            "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+          },
+          "parameters": {
+            "dataset": "__SITE_URL__",
+            "path": "__DASHBOARD_FOLDER__/__OUTPUT_NAME__"
+          }
+        }
+      },
+      "Page_exists": {
+        "type": "If",
+        "expression": {
+          "and": [
+            {
+              "equals": [
+                "@outputs('Find_page')?['statusCode']",
+                200
+              ]
+            }
+          ]
+        },
+        "actions": {
+          "Update_page": {
+            "type": "OpenApiConnection",
+            "runAfter": {},
+            "inputs": {
+              "host": {
+                "connectionReferenceName": "shared_sharepointonline",
+                "connectionName": "shared_sharepointonline",
+                "operationId": "UpdateFile",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+              },
+              "parameters": {
+                "dataset": "__SITE_URL__",
+                "id": "@body('Find_page')?['Id']",
+                "body": "@body('Render')?['result']?['html']"
+              }
+            }
+          }
+        },
+        "else": {
+          "actions": {
+            "Create_page": {
+              "type": "OpenApiConnection",
+              "runAfter": {},
+              "inputs": {
+                "host": {
+                  "connectionReferenceName": "shared_sharepointonline",
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "CreateFile",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "__SITE_URL__",
+                  "folderPath": "__DASHBOARD_FOLDER__",
+                  "name": "__OUTPUT_NAME__",
+                  "body": "@body('Render')?['result']?['html']"
+                }
+              }
+            }
+          }
+        },
+        "runAfter": {
+          "Find_page": [
+            "Succeeded",
+            "Failed"
+          ]
+        }
+      }
+    }
+  }
+}

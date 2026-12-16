@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week Ahead - leadership communications outlook</title>
+<style>
+  :root {
+    --primary: #E60000; --white: #FFFFFF; --black: #000000;
+    --grey-1: #CCCABC; --grey-2: #B8B3A2; --grey-3: #8E8D83; --grey-4: #7A7870; --grey-5: #5A5D5C; --grey-6: #404040;
+    --bronze-2: #946F29; --surface: #ECEBE4; --surface-alt: #F5F0E1; --row-alt: #F8F7F2;
+    --warning-bg: #FDF6E3; --danger: #BD000C; --danger-bg: #FBE6E7; --info: #0C7EC6;
+    --font: "Frutiger 45 Light", "Frutiger", "Helvetica Neue", Arial, "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--white); color: var(--black); font-family: var(--font); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  button { font-family: inherit; font-size: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  [hidden] { display: none !important; }
+  .page { max-width: 1280px; margin: 0 auto; padding: 8px 48px 64px; }
+
+  /* The top bar: title, freshness and the actions on one line, the filters
+     under it. It stays on screen while the list scrolls, so what is filtered
+     is always in view. */
+  .topbar { position: sticky; top: 0; z-index: 10; background: var(--white); border-bottom: 1px solid var(--grey-1); }
+  .topbar-in { max-width: 1280px; margin: 0 auto; padding: 0 48px; }
+  .head { display: flex; justify-content: space-between; gap: 32px; align-items: center; padding: 14px 0 12px; }
+  .head-left { border-left: 3px solid var(--primary); padding-left: 12px; }
+  h1 { font-size: 22px; font-weight: 300; line-height: 1.15; margin: 0; white-space: nowrap; }
+  h1 b { font-weight: 600; }
+  .subtitle { font-size: 12.5px; color: var(--grey-4); margin-top: 2px; }
+  .head-right { display: flex; align-items: center; gap: 18px; }
+  .meta { display: flex; gap: 14px; font-size: 12px; white-space: nowrap; }
+  .meta span:first-child { color: var(--grey-4); margin-right: 5px; }
+  .meta b { color: var(--grey-6); font-weight: 600; }
+  .meta b.stale { color: var(--bronze-2); }
+  .meta .m-base, .meta .m-gen { display: none; }
+  .actions .btn { white-space: nowrap; }
+  /* The export menu opens under its button, right-aligned with the page edge. */
+  .cp-pop.menu { left: auto; right: 0; min-width: 190px; padding: 4px 0; }
+  .menu-item { display: block; width: 100%; padding: 6px 12px; font-size: 13px; color: var(--grey-6); white-space: nowrap; }
+  .menu-item:hover, .menu-item:focus-visible { background: var(--surface); color: var(--black); outline: none; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 28px; }
+  .tile { border-top: 1px solid var(--black); padding-top: 10px; }
+  .tile-label { font-size: 12.5px; color: var(--grey-5); }
+  .tile-value { font-size: 36px; font-weight: 300; line-height: 1.15; margin-top: 2px; }
+  .tile-value .sep { color: var(--grey-3); padding: 0 6px; }
+  .tile-sub { font-size: 11.5px; color: var(--grey-4); margin-top: 2px; }
+  .tile.p1 .tile-value { color: var(--primary); }
+  .tile.p1.zero .tile-value { color: var(--black); }
+  .tiles-caption { font-size: 11px; color: var(--grey-4); margin-top: 10px; }
+
+  /* The next four weeks as one slim row of days: a darker day has more
+     activities, a red corner dot marks a share-price-sensitive one. It answers
+     where leadership communication clusters, and a click jumps to the day. */
+  .strip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; margin: 26px 0 8px; }
+  .strip-title { font-size: 13px; font-weight: 600; color: var(--black); }
+  .strip-title span { font-weight: 400; color: var(--grey-4); margin-left: 8px; }
+  .legend { font-size: 11px; color: var(--grey-4); white-space: nowrap; display: flex; gap: 14px; align-items: center; }
+  .legend i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); margin-right: 5px; vertical-align: 1px; }
+  .legend .scale { display: inline-flex; gap: 2px; margin: 0 5px; vertical-align: -1px; }
+  .legend .scale b { width: 10px; height: 10px; border: 1px solid var(--grey-1); }
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .sw-label { font-size: 11.5px; color: var(--grey-5); margin-bottom: 3px; white-space: nowrap; }
+  .sw-label b { font-weight: 600; color: var(--grey-6); }
+  .sw.focus .sw-label b { color: var(--black); }
+  .sw-days, .sw-dates { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .sd { position: relative; height: 24px; border: 1px solid var(--surface); background: var(--white); font-size: 11px; color: var(--grey-6); text-align: center; }
+  .sd:disabled { cursor: default; }
+  .sd .cnt { line-height: 22px; }
+  .sd[data-shade="1"] { background: var(--surface); border-color: var(--surface); }
+  .sd[data-shade="2"] { background: var(--grey-1); border-color: var(--grey-1); }
+  .sd[data-shade="3"] { background: var(--grey-3); border-color: var(--grey-3); color: var(--white); }
+  .sd[data-shade="4"] { background: var(--grey-6); border-color: var(--grey-6); color: var(--white); }
+  .sd:not(:disabled):hover, .sd:focus-visible { outline: 2px solid var(--black); outline-offset: -1px; }
+  .sd .p1dot { position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 1px var(--white); }
+  .sd .p1dot.off { display: none; }
+  .sw-dates span { text-align: center; font-size: 10px; color: var(--grey-4); line-height: 1.4; margin-top: 1px; }
+  .sw-dates span.we { color: var(--grey-2); }
+  .strip-note { font-size: 11px; color: var(--grey-4); margin-top: 6px; }
+
+  .actions { display: flex; gap: 6px; align-items: center; }
+  .btn { font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--grey-1); border-radius: 2px; color: var(--grey-6); background: var(--white); }
+  .btn:hover { background: var(--surface); border-color: var(--grey-3); }
+
+  /* The filter bar: search, the four filters read most, the rest under
+     Advanced, and the active filters as removable chips underneath. */
+  .filter-bar { display: none; flex-wrap: wrap; align-items: center; gap: 8px 8px; padding: 10px 0 10px; border-top: 1px solid var(--surface); }
+  .js .filter-bar { display: flex; }
+  .fb-label { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--grey-4); margin-right: 4px; }
+  .search { position: relative; flex: 0 1 300px; }
+  .search input { width: 100%; font-family: inherit; font-size: 13px; padding: 6px 30px 6px 10px; border: 1px solid var(--grey-1); border-radius: 2px; background: var(--white); color: var(--black); }
+  .search input:hover { border-color: var(--grey-3); }
+  .search input:focus { outline: 2px solid var(--black); outline-offset: -1px; }
+  .search kbd { position: absolute; right: 8px; top: 6px; font-family: inherit; font-size: 11px; color: var(--grey-4); border: 1px solid var(--grey-1); padding: 0 5px; border-radius: 2px; }
+  .filter-adv { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; padding-top: 8px; border-top: 1px dashed var(--grey-1); }
+  .filter-adv[hidden] { display: none !important; }
+  .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+  .filter-chips:empty { display: none; }
+
+  /* A filter: a button that opens a checklist. Black, not red, marks a filter
+     in use: red on this page means share price sensitive. */
+  .cp { position: relative; }
+  .cp-trigger { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--grey-1); border-radius: 2px; background: var(--white); color: var(--grey-6); }
+  .cp-trigger:hover { background: var(--surface); border-color: var(--grey-3); }
+  .cp-trigger.open { border-color: var(--black); }
+  .cp-trigger.has-sel { border-color: var(--grey-6); color: var(--black); font-weight: 600; }
+  .cp-count { font-size: 11.5px; color: var(--grey-4); font-weight: 400; }
+  .cp-caret { width: 6px; height: 6px; border-right: 1.5px solid var(--grey-4); border-bottom: 1.5px solid var(--grey-4); transform: rotate(45deg); margin: -3px 0 0 4px; transition: transform .15s; }
+  .cp-trigger.open .cp-caret { transform: rotate(225deg); margin-top: 3px; }
+  .cp-pop { position: absolute; top: calc(100% + 3px); left: 0; z-index: 12; min-width: 250px; max-width: 340px; background: var(--white); border: 1px solid var(--grey-1); border-radius: 2px; box-shadow: 0 2px 8px rgba(0, 0, 0, .10); display: flex; flex-direction: column; max-height: 380px; }
+  .cp-pop[hidden] { display: none !important; }
+  .cp-search { margin: 8px 8px 4px; font-family: inherit; font-size: 12.5px; padding: 5px 8px; border: 1px solid var(--grey-1); border-radius: 2px; }
+  .cp-search:focus { outline: 2px solid var(--black); outline-offset: -1px; }
+  .cp-actions { display: flex; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--grey-1); background: var(--row-alt); }
+  .cp-action { font-size: 11.5px; padding: 2px 8px; border: 1px solid var(--grey-1); border-radius: 2px; background: var(--white); color: var(--grey-5); }
+  .cp-action:hover { color: var(--black); border-color: var(--grey-3); }
+  .cp-list { overflow-y: auto; padding: 4px 0; }
+  .cp-group { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--grey-3); padding: 8px 10px 2px; }
+  .cp-opt { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 13px; cursor: pointer; user-select: none; }
+  .cp-opt:hover { background: var(--surface); }
+  .cp-opt input { margin: 0; accent-color: var(--grey-6); cursor: pointer; }
+  .cp-opt .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cp-opt .n { font-size: 11.5px; color: var(--grey-4); }
+  .cp-opt.empty .t { color: var(--grey-3); }
+  .cp-opt[hidden] { display: none; }
+  .cp-hint { font-size: 11px; color: var(--grey-4); padding: 6px 10px 8px; border-top: 1px solid var(--surface); }
+  .adv-toggle[aria-expanded="true"] .cp-caret { transform: rotate(225deg); margin-top: 3px; }
+
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 2px 4px 2px 8px; background: var(--surface); border: 1px solid var(--grey-1); border-radius: 2px; color: var(--grey-6); }
+  .chip b { font-weight: 600; color: var(--grey-5); }
+  .chip .x { font-size: 13px; line-height: 1; color: var(--grey-4); padding: 1px 4px; border-radius: 2px; }
+  .chip .x:hover { color: var(--black); background: var(--white); }
+  .chip-clear { font-size: 12px; color: var(--info); padding: 2px 4px; }
+  .chip-clear:hover { text-decoration: underline; }
+  .fb-result { font-size: 12px; color: var(--grey-5); margin-right: 4px; }
+  .print-filters { display: none; }
+
+  /* Two views of the same activities: the list by day, and a calendar with one
+     row per executive. Without script both stay on the page, one after the other. */
+  .tabs { display: none; gap: 4px; margin-top: 24px; border-bottom: 1px solid var(--grey-1); align-items: flex-end; }
+  .js .tabs { display: flex; }
+  .tabs #expand { margin: 0 0 8px auto; }
+  .tab { padding: 8px 18px 9px; border-top: 3px solid transparent; font-size: 14px; font-weight: 600; color: var(--grey-5); }
+  .tab span { display: block; font-size: 12px; font-weight: 400; color: var(--grey-4); }
+  .tab:hover { background: var(--surface-alt); }
+  .tab[aria-selected="true"] { color: var(--black); border-top-color: var(--black); background: var(--white); }
+  .js #v-cal { display: none; }
+  .js.view-cal #v-cal { display: block; }
+  .js.view-cal #v-list { display: none; }
+  .view-cal #expand { display: none; }
+
+  .cal-q { font-size: 12.5px; color: var(--grey-4); margin: 22px 0 0; }
+  .js .cal-q { margin-top: 14px; }
+  .cal-scroll { overflow-x: auto; margin-top: 8px; }
+  table.cal { border-collapse: collapse; width: 100%; min-width: 1040px; table-layout: fixed; }
+  .cal col.c-ex { width: 200px; } .cal col.c-then { width: 224px; }
+  .cal th, .cal td { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; font-weight: 400; }
+  .cal thead th { font-size: 12.5px; color: var(--grey-6); border-bottom: 1px solid var(--black); padding-bottom: 6px; }
+  .cal thead th b { font-weight: 600; color: var(--black); margin-right: 4px; }
+  .cal thead th small { display: block; font-size: 11px; color: var(--grey-4); }
+  .cal tbody tr.cal-exec { border-top: 1px solid var(--surface); }
+  .cal tr.grp th { font-size: 12px; color: var(--grey-4); padding: 16px 0 4px; }
+  .cal th.ex { font-size: 13.5px; font-weight: 600; padding-top: 9px; color: var(--black); }
+  .cal td.then { font-size: 12.5px; color: var(--grey-5); padding-top: 9px; border-left: 1px solid var(--grey-1); padding-left: 12px; }
+  .cal td.then .later-item { display: block; width: 100%; padding: 2px 0; color: var(--grey-6); }
+  .cal td.then .later-item:hover { text-decoration: underline; }
+  .cal td.then .later-item b { font-weight: 600; margin-right: 4px; }
+  .cal td.then .later-more { color: var(--info); padding: 2px 0; }
+  .cal td.then .then-empty { color: var(--grey-3); }
+  .pcell { display: block; width: 100%; padding: 5px 8px 6px; border: 1px solid var(--grey-1); background: var(--white); margin-bottom: 4px; }
+  .pcell:last-child { margin-bottom: 0; }
+  .pcell.int { background: var(--surface); border-color: var(--surface); }
+  .pcell:hover, .pcell:focus-visible { border-color: var(--black); outline: none; }
+  .pcell .t { display: block; font-size: 13px; line-height: 1.3; color: var(--black); }
+  .pcell.p1 .t { color: var(--primary); }
+  .pcell .s { display: block; font-size: 11.5px; color: var(--grey-5); margin-top: 2px; }
+  .cal-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 11.5px; color: var(--grey-5); margin-top: 14px; align-items: center; }
+  .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .cal-legend .box { width: 22px; height: 12px; border: 1px solid var(--grey-1); background: var(--white); }
+  .cal-legend .box.int { background: var(--surface); border-color: var(--surface); }
+  .cal-legend .red { color: var(--primary); }
+
+  .cols-head { display: grid; grid-template-columns: 220px 1fr; gap: 16px; font-size: 11px; color: var(--grey-4); padding: 14px 0 4px; border-bottom: 1px solid var(--black); margin-top: 8px; }
+  .cols-head .inner { display: grid; grid-template-columns: 190px minmax(0, 1fr) 76px 72px 170px 14px; gap: 14px; }
+  .cols-head .r { text-align: right; }
+
+  .week { border-bottom: 1px solid var(--grey-1); }
+  .week-head { width: 100%; display: grid; grid-template-columns: 220px 1fr auto 24px; gap: 16px; align-items: baseline; padding: 16px 0 12px; }
+  .wk-title { font-size: 16px; font-weight: 600; }
+  .wk-title .tag { font-size: 11px; font-weight: 400; background: var(--surface); color: var(--grey-6); padding: 2px 7px; margin-left: 8px; vertical-align: 2px; }
+  .wk-dates { display: block; font-size: 12.5px; color: var(--grey-4); font-weight: 400; }
+  .wk-sum { font-size: 13px; color: var(--grey-5); }
+  .wk-sum .p1 { color: var(--primary); }
+  .wk-toggle { font-size: 12.5px; color: var(--grey-4); visibility: hidden; }
+  .js .wk-toggle { visibility: visible; }
+  .chev { width: 10px; height: 10px; border-right: 1.5px solid var(--grey-5); border-bottom: 1.5px solid var(--grey-5); transform: rotate(-45deg); margin-top: 4px; transition: transform .15s; visibility: hidden; }
+  .js .chev { visibility: visible; }
+  .week.open .chev { transform: rotate(45deg); }
+  .wk-top { padding: 0 0 14px 236px; font-size: 13px; color: var(--grey-5); display: none; }
+  .js .week:not(.open) .wk-top { display: block; }
+  .wk-top b { color: var(--grey-6); font-weight: 600; margin-right: 6px; }
+  .wk-top button { color: var(--black); }
+  .wk-top button:hover { text-decoration: underline; }
+  .wk-top .dot { color: var(--grey-3); padding: 0 6px; }
+  .wk-body { display: none; padding-bottom: 18px; }
+  .week.open .wk-body { display: block; }
+  .nomatch, .wk-empty { font-size: 13px; color: var(--grey-4); padding: 8px 0 18px 236px; }
+
+  .day { display: grid; grid-template-columns: 220px 1fr; gap: 16px; border-top: 1px solid var(--surface); padding: 8px 0; scroll-margin-top: 150px; }
+  .day-label { font-size: 13px; color: var(--grey-6); padding-top: 7px; }
+  .day-label b { font-weight: 600; margin-right: 4px; }
+  .day-none { font-size: 12.5px; color: var(--grey-3); padding: 7px 0; }
+  .day-note { font-size: 12.5px; color: var(--grey-5); padding: 7px 0; }
+  .day.flash, .row.flash { animation: flash 1.4s ease-out; }
+  @keyframes flash { 0% { background: var(--surface-alt); } 100% { background: transparent; } }
+
+  .row { width: 100%; display: grid; grid-template-columns: 190px minmax(0, 1fr) 76px 72px 170px 14px; gap: 14px; align-items: start; padding: 7px 8px; margin: 0 -8px; border-radius: 2px; }
+  .row:hover, .row:focus-visible { background: var(--row-alt); outline: none; }
+  .row:focus-visible { box-shadow: inset 2px 0 0 var(--black); }
+  .who { font-size: 13px; color: var(--black); }
+  /* One line per person, name first and in weight, level as a small tag: who
+     from GEB or GEB-1 is involved is the first thing the page is read for. */
+  .person { display: block; font-weight: 600; color: var(--black); line-height: 1.35; }
+  .person .lvl { display: inline-block; margin-left: 6px; padding: 0 5px; font-size: 10.5px; font-weight: 400; color: var(--grey-5); border: 1px solid var(--grey-1); border-radius: 2px; vertical-align: 1px; }
+  .person .lvl:empty { display: none; }
+  .person.none { font-weight: 400; color: var(--grey-5); }
+  .what-title { font-size: 13.5px; color: var(--black); }
+  .what-sub { font-size: 12px; color: var(--grey-4); }
+  .flag { display: inline-block; font-size: 11px; padding: 0 6px; margin-left: 6px; border-radius: 2px; vertical-align: 1px; }
+  .flag.short { background: var(--warning-bg); color: var(--bronze-2); }
+  .flag.gap { color: var(--grey-4); border: 1px solid var(--grey-1); }
+  .col-type, .col-band, .col-pri { font-size: 12.5px; color: var(--grey-6); padding-top: 1px; }
+  .col-band { text-align: right; }
+  .col-pri.p1 { color: var(--primary); }
+  .col-pri .sq { display: inline-block; width: 7px; height: 7px; margin-right: 6px; background: var(--grey-3); vertical-align: 1px; }
+  .col-pri.p1 .sq { background: var(--primary); }
+  .col-pri.p2 .sq { background: var(--grey-6); }
+  .col-pri.p4 .sq, .col-pri.p0 .sq { background: var(--grey-1); }
+  .arrow { width: 7px; height: 7px; border-right: 1.5px solid var(--grey-3); border-top: 1.5px solid var(--grey-3); transform: rotate(45deg); margin-top: 7px; }
+  .row:hover .arrow { border-color: var(--black); }
+
+  /* Events: one row per communication moment, its activities underneath */
+  .event { position: relative; margin: 3px -8px 5px; border-left: 2px solid var(--grey-6); }
+  .ev-open { position: absolute; top: 6px; right: 2px; padding: 6px 8px; border-radius: 2px; }
+  .ev-open:hover .arrow, .ev-open:focus-visible .arrow { border-color: var(--black); }
+  .ev-open:focus-visible { outline: 2px solid var(--black); outline-offset: -2px; }
+  .event-head { width: 100%; display: grid; grid-template-columns: 190px minmax(0, 1fr) 76px 72px 170px 14px; gap: 14px; align-items: start; padding: 8px 8px 8px 6px; background: var(--surface); }
+  .event-head:hover, .event-head:focus-visible { background: var(--surface-alt); outline: none; }
+  .ev-who { font-size: 13px; color: var(--black); }
+  .ev-title { font-size: 13.5px; font-weight: 600; color: var(--black); }
+  .ev-caret { display: inline-block; width: 0; height: 0; border-left: 6px solid var(--grey-5); border-top: 4px solid transparent; border-bottom: 4px solid transparent; margin-right: 8px; vertical-align: 1px; transition: transform .15s; visibility: hidden; }
+  .js .ev-caret { visibility: visible; }
+  .event.open .ev-caret { transform: rotate(90deg); }
+  .ev-sub { font-size: 12px; color: var(--grey-4); }
+  .ev-children { display: none; padding: 2px 0 6px; }
+  .event.open .ev-children { display: block; }
+  .ev-children .row { margin: 0; padding-left: 22px; grid-template-columns: 168px minmax(0, 1fr) 76px 72px 170px 14px; }
+  .when { display: block; font-size: 11px; color: var(--grey-4); }
+  .when:empty { display: none; }
+  .row.support .who, .row.support .what-title { color: var(--grey-5); }
+  .flag.sup { color: var(--grey-5); border: 1px solid var(--grey-1); background: var(--white); }
+  .dr-link { color: var(--info); }
+  .dr-link:hover { text-decoration: underline; }
+  .dr-list { margin: 6px 0 0; padding: 0; list-style: none; }
+  .dr-list li { padding: 6px 0; border-top: 1px solid var(--surface); font-size: 13px; }
+  .dr-list li .muted { color: var(--grey-4); }
+  .dr-list-title { font-size: 12px; color: var(--grey-4); margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--surface); }
+
+  /* What the page leaves out and how it counts: for the team that answers
+     questions about it, not for the reader of the week. It opens in the panel. */
+  .drawer.about-mode #dr-prev, .drawer.about-mode #dr-next { display: none; }
+  .about-link { font-size: 12px; color: var(--info); white-space: nowrap; }
+  .about-link:hover { text-decoration: underline; }
+  .about h3 { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+  .about h3 + p { margin-top: 0; }
+  .about section + section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--surface); }
+  .about p { font-size: 13px; color: var(--grey-6); margin: 0 0 8px; }
+  .about .terms { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 13px; }
+  .about .terms dt { font-weight: 600; color: var(--black); }
+  .about .terms dd { margin: 0; color: var(--grey-6); }
+
+  .scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .18); opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 20; }
+  .scrim.on { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 480px; max-width: 100vw; background: var(--white); border-left: 1px solid var(--grey-1); transform: translateX(100%); transition: transform .18s ease-out; z-index: 21; display: flex; flex-direction: column; }
+  .drawer.on { transform: none; }
+  .dr-head { padding: 22px 28px 16px; border-bottom: 1px solid var(--grey-1); }
+  .dr-top { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--grey-4); }
+  .dr-nav { display: flex; gap: 4px; }
+  .dr-nav button { border: 1px solid var(--grey-1); border-radius: 2px; padding: 2px 8px; font-size: 12px; color: var(--grey-6); }
+  .dr-nav button:hover:not(:disabled) { background: var(--surface); }
+  .dr-nav button:disabled { color: var(--grey-2); cursor: default; }
+  /* The close cross: where the eye goes first, beside the Close button at the foot. */
+  .dr-nav .dr-x { border-color: transparent; margin-left: 6px; padding: 0 6px; font-size: 20px; line-height: 1; color: var(--grey-5); }
+  .dr-nav .dr-x:hover { color: var(--black); background: var(--surface); }
+  .dr-title { font-size: 22px; font-weight: 300; line-height: 1.25; margin: 10px 0 6px; }
+  .dr-when { font-size: 13px; color: var(--grey-6); }
+  .dr-flags { margin-top: 8px; }
+  .dr-flags .flag { margin-left: 0; margin-right: 6px; }
+  .dr-flags .flag.p1 { background: var(--danger-bg); color: var(--danger); }
+  .dr-body { padding: 18px 28px 28px; overflow-y: auto; flex: 1; }
+  .dr-desc { font-size: 13.5px; color: var(--grey-6); margin: 0 0 18px; }
+  .dr-desc.none { color: var(--grey-3); }
+  .kv { display: grid; grid-template-columns: 140px 1fr; gap: 8px 14px; font-size: 13px; margin: 0; }
+  .kv dt { color: var(--grey-4); }
+  .kv dd { margin: 0; color: var(--black); }
+  .kv dd .muted { color: var(--grey-4); }
+  .kv-sep { grid-column: 1 / -1; border-top: 1px solid var(--surface); margin: 4px 0; }
+  .meter { display: flex; align-items: center; gap: 8px; }
+  .meter .track { width: 120px; height: 6px; background: var(--surface); }
+  .meter .fill { display: block; height: 6px; background: var(--grey-5); }
+  .dr-foot { padding: 14px 28px; border-top: 1px solid var(--grey-1); display: flex; justify-content: flex-end; font-size: 12.5px; }
+  .dr-close { font-size: 12.5px; color: var(--grey-6); border: 1px solid var(--grey-1); border-radius: 2px; padding: 3px 10px; }
+  .dr-close:hover { background: var(--surface); }
+
+  @media print {
+    @page { size: A4 portrait; margin: 12mm; }
+    body { font-size: 11px; }
+    .page { padding: 0; max-width: none; }
+    h1 { font-size: 24px; }
+    .topbar { position: static; border: 0; }
+    .topbar-in { padding: 0; }
+    .head { padding: 0; }
+    .meta { flex-direction: column; align-items: flex-end; gap: 2px; }
+    .meta .m-base, .meta .m-gen { display: block; }
+    .js .filter-bar { display: block; border: 0; padding: 6px 0 0; }
+    .filter-bar > :not(.print-filters), .actions, .about-link, .drawer, .scrim, .chev, .wk-toggle, .arrow, .cols-head, .tabs #expand { display: none !important; }
+    .print-filters { display: block; font-size: 11px; color: var(--grey-5); }
+    .tiles { margin-top: 18px; gap: 18px; }
+    .tile-value { font-size: 24px; }
+    .strip-head { margin-top: 16px; }
+    .wk-top { display: none !important; }
+    .wk-body { display: block !important; }
+    .ev-children { display: block !important; }
+    .ev-caret { display: none; }
+    .week:not(.focus) { break-inside: avoid-page; }
+    .week-head { grid-template-columns: 110px 1fr; padding: 10px 0 6px; }
+    .day { grid-template-columns: 70px 1fr; gap: 8px; padding: 4px 0; }
+    .day-label { padding-top: 3px; }
+    .row { grid-template-columns: 120px minmax(0, 1fr) 52px 50px 120px; gap: 8px; padding: 3px 8px; break-inside: avoid; }
+    .what-title { font-size: 11.5px; }
+    .who, .col-type, .col-band, .col-pri { font-size: 10.5px; }
+    .week:not(.focus) .row { grid-template-columns: 120px minmax(0, 1fr) 52px 120px; padding: 2px 8px; }
+    .week:not(.focus) .what-sub, .week:not(.focus) .col-band, .week:not(.focus) .day-none { display: none; }
+  }
+
+  @media print {
+    .tabs { display: none !important; }
+    .cal-scroll { overflow: visible; }
+    table.cal { min-width: 0; }
+    .cal col.c-ex { width: 90px; } .cal col.c-then { width: 110px; }
+    .cal th.ex, .cal thead th, .cal td.then { font-size: 9.5px; }
+    .pcell { padding: 2px 4px; break-inside: avoid; }
+    .pcell .t { font-size: 9.5px; } .pcell .s { font-size: 8px; }
+    .cal tr { break-inside: avoid; }
+  }
+
+  /* The one-pager: next week for an executive on one A4 landscape page --
+     the figures, what stands out, the week by day and one line per later week.
+     The script builds it from what the filters leave when the button is
+     pressed; on screen it never shows. Borders, not fills, carry the marks,
+     so it prints the same with background graphics switched off. */
+  #op-sheet { display: none; }
+  @page onepager { size: A4 landscape; margin: 10mm 12mm; }
+  @media print {
+    .onepager .topbar, .onepager .page, .onepager .drawer, .onepager .scrim { display: none !important; }
+    .onepager #op-sheet { display: block; page: onepager; font-size: 8.5pt; line-height: 1.3; color: var(--black); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  .op-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24pt; padding-bottom: 6pt; border-bottom: 1px solid var(--black); }
+  .op-title { border-left: 3pt solid var(--primary); padding-left: 9pt; }
+  .op-title h2 { font-size: 19pt; font-weight: 300; line-height: 1.1; margin: 0; }
+  .op-title h2 b { font-weight: 600; }
+  .op-title div { font-size: 8.5pt; color: var(--grey-5); margin-top: 2pt; }
+  .op-asof { font-size: 7.5pt; color: var(--grey-5); text-align: right; white-space: nowrap; }
+  .op-asof b { color: var(--grey-6); font-weight: 600; }
+  .op-filter { font-size: 8pt; color: var(--bronze-2); margin-top: 5pt; }
+  .op-top { display: grid; grid-template-columns: 210pt 1fr; gap: 22pt; margin-top: 9pt; }
+  .op-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt 14pt; align-content: start; }
+  .op-fig { border-top: 1px solid var(--grey-1); padding-top: 3pt; }
+  .op-fig b { display: block; font-size: 18pt; font-weight: 300; line-height: 1.1; }
+  .op-fig.p1 b { color: var(--primary); }
+  .op-fig span { font-size: 7.5pt; color: var(--grey-5); }
+  .op-sec { font-size: 7pt; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--grey-5); margin: 0 0 4pt; }
+  .op-sheet-week .op-sec { margin-top: 12pt; }
+  .op-list { list-style: none; margin: 0; padding: 0; }
+  .op-list li { display: grid; grid-template-columns: 48pt 118pt minmax(0, 1fr) auto; gap: 8pt; align-items: baseline; padding: 2.5pt 0; border-top: 1px solid var(--surface); }
+  .op-list li:last-child { border-bottom: 1px solid var(--surface); }
+  .op-list .d { color: var(--grey-5); white-space: nowrap; }
+  .op-list .w { font-weight: 600; }
+  .op-list .why { font-size: 7.5pt; color: var(--grey-5); white-space: nowrap; }
+  .op-list .why.p1 { color: var(--primary); }
+  .op-list .more, .op-empty { font-size: 7.5pt; color: var(--grey-4); padding-top: 3pt; }
+  .op-week { display: grid; gap: 7pt; }
+  .op-day h4 { font-size: 8pt; font-weight: 600; margin: 0 0 4pt; padding-bottom: 2pt; border-bottom: 1px solid var(--black); }
+  .op-day h4 span { font-weight: 400; color: var(--grey-5); }
+  .op-card { padding: 2pt 0 3pt 5pt; border-left: 2pt solid var(--grey-1); margin-bottom: 5pt; break-inside: avoid; }
+  .op-card.ext { border-left-color: var(--grey-5); }
+  .op-card.p1 { border-left-color: var(--primary); }
+  .op-card.p1 .op-what { color: var(--primary); }
+  .op-who { font-size: 7.5pt; font-weight: 600; color: var(--grey-6); }
+  .op-time { font-weight: 400; color: var(--grey-5); }
+  .op-what { font-size: 8.5pt; line-height: 1.25; margin-top: 1pt; }
+  .op-sub { font-size: 7pt; color: var(--grey-5); margin-top: 1pt; }
+  .op-day .op-none { font-size: 7.5pt; color: var(--grey-3); }
+  /* Denser steps, taken only when a busy week would not fit one page. */
+  .op-d1 .op-sub { display: none; }
+  .op-d1 .op-card { margin-bottom: 3pt; }
+  .op-d2 .op-card { padding: 1pt 0 1pt 4pt; margin-bottom: 2pt; }
+  .op-d2 .op-who, .op-d2 .op-what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .op-d2 .op-what { font-size: 8pt; }
+  .op-card.cut { display: none; }
+  .op-day .more { font-size: 7.5pt; color: var(--grey-4); }
+  .op-ahead li { grid-template-columns: 48pt 170pt minmax(0, 1fr); }
+  .op-ahead .top b { font-weight: 400; color: var(--primary); }
+  .op-foot { display: flex; justify-content: space-between; gap: 24pt; margin-top: 10pt; padding-top: 4pt; border-top: 1px solid var(--grey-1); font-size: 7pt; color: var(--grey-4); }
+  .op-key { display: inline-block; width: 2pt; height: 8pt; vertical-align: -1pt; margin: 0 3pt 0 8pt; background: var(--grey-1); }
+  .op-key.ext { background: var(--grey-5); } .op-key.p1 { background: var(--primary); }
+  /* Page 2, only when page 1 had to leave activities out: every one, by day. */
+  .op-full { break-before: page; }
+  .op-cols { column-count: 2; column-gap: 20pt; column-fill: auto; margin-top: 9pt; }
+  .op-cols h4 { font-size: 8pt; font-weight: 600; margin: 7pt 0 2pt; padding-bottom: 2pt; border-bottom: 1px solid var(--black); break-after: avoid; }
+  .op-cols h4:first-child { margin-top: 0; }
+  .op-cols h4 span { font-weight: 400; color: var(--grey-5); }
+  .op-row { display: grid; grid-template-columns: 32% minmax(0, 1fr) auto; gap: 6pt; align-items: baseline; padding: 1.5pt 0 1.5pt 5pt; border-left: 2pt solid var(--grey-1); border-bottom: 1px solid var(--surface); break-inside: avoid; line-height: 1.25; }
+  .op-row.ext { border-left-color: var(--grey-5); }
+  .op-row.p1 { border-left-color: var(--primary); }
+  .op-row.p1 .op-what { color: var(--primary); }
+  .op-row .op-what { font-size: 7.5pt; margin-top: 0; }
+  .op-row .op-sub { margin-top: 0; white-space: nowrap; }
+  .op-row.op-rest { display: block; border-left-color: transparent; color: var(--grey-4); }
+  .op-l1 .op-row { padding: 1pt 0 1pt 4pt; }
+  .op-l1 .op-row .op-who, .op-l1 .op-row .op-what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div class="topbar" id="topbar">
+ <div class="topbar-in">
+  <header class="head">
+    <div class="head-left">
+      <h1><b>Week Ahead</b></h1>
+      <div class="subtitle">GEB and GEB-1 · plans, not confirmations · Sprinklr social posts not included</div>
+    </div>
+    <div class="head-right">
+      <div class="meta">
+        <div><span>Horizon</span><b>{{ horizon_label }}</b></div>
+        <div><span>Data as of</span><b class="{{ asof_class }}">{{ asof_label }}{{ asof_note }}</b></div>
+        <div class="m-gen"><span>Generated</span><b>{{ generated_label }}</b></div>
+        <div class="m-base"><span>Base</span><b>GEB/GEB-1 involved · all priorities</b></div>
+      </div>
+      <button type="button" class="about-link" id="about">About this data</button>
+      <div class="actions">
+        <div class="cp" id="xlsx-menu"><button type="button" class="cp-trigger" id="xlsx" aria-haspopup="true" aria-expanded="false">Export to Excel <span class="cp-caret"></span></button><div class="cp-pop menu" id="xlsx-pop" role="menu" hidden><button type="button" class="menu-item" role="menuitem" data-period="focus">{{ focus_option }}</button><button type="button" class="menu-item" role="menuitem" data-period="all">All four weeks</button></div></div>
+        <button class="btn" id="onepager" title="Next week on one A4 landscape page, saved as a PDF to your downloads (Alt-click: print dialog)">One-pager PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="filter-bar" id="filter-bar">
+    <span class="fb-label">Filter</span>
+    <div class="search">
+      <input id="q" type="search" placeholder="Search activity, executive, team, channel..." aria-label="Search" autocomplete="off">
+      <kbd>/</kbd>
+    </div>
+    <div class="cp" id="f-person"></div>
+    <div class="cp" id="f-lvl"></div>
+    <div class="cp" id="f-type"></div>
+    <div class="cp" id="f-pri"></div>
+    <button type="button" class="cp-trigger adv-toggle" id="adv-toggle" aria-expanded="false" aria-controls="filter-adv">Advanced <span class="cp-count" id="adv-count"></span><span class="cp-caret"></span></button>
+    <div class="filter-adv" id="filter-adv" hidden>
+      <span class="fb-label">Advanced</span>
+      <div class="cp" id="f-div"></div>
+      <div class="cp" id="f-region"></div>
+      <div class="cp" id="f-team"></div>
+      <div class="cp" id="f-channel"></div>
+    </div>
+    <div class="filter-chips" id="filter-chips"></div>
+    <div class="print-filters" id="print-filters">Unfiltered: every GEB/GEB-1 activity in the horizon.</div>
+  </div>
+ </div>
+</div>
+{{ level_group }}
+{{ exec_group }}
+
+<div class="page">
+
+  <section class="tiles" aria-label="The focus week at a glance">
+{{ tiles }}
+  </section>
+  <div class="tiles-caption" id="tiles-caption">{{ tiles_caption }}</div>
+
+  <div class="strip-head">
+    <div class="strip-title">The next four weeks<span>Where does leadership communication cluster? Click a day to jump to it.</span></div>
+    <div class="legend"><span>Fewer<span class="scale"><b></b><b style="background: var(--surface)"></b><b style="background: var(--grey-1)"></b><b style="background: var(--grey-3)"></b><b style="background: var(--grey-6)"></b></span>more activities</span><span><i></i>Share price sensitive</span></div>
+  </div>
+  <div class="strip" id="strip">
+{{ strip }}
+  </div>
+  <div class="strip-note">Weeks further out show fewer activities because they are not entered yet, not because less is happening.</div>
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" id="tab-list" data-view="list" aria-selected="true" aria-controls="v-list">List<span>All four weeks, day by day</span></button>
+    <button class="tab" role="tab" id="tab-cal" data-view="cal" aria-selected="false" aria-controls="v-cal">Calendar<span>Who is on when, next week</span></button>
+    <button class="btn" id="expand">Expand all weeks</button>
+  </div>
+
+  <div id="v-list" role="tabpanel" aria-labelledby="tab-list">
+  <div class="cols-head" aria-hidden="true">
+    <span>Day</span><span class="inner"><span>GEB / GEB-1 involved</span><span>What</span><span>Type</span><span class="r">Reach</span><span>Priority</span><span></span></span>
+  </div>
+  <main id="weeks">
+{{ weeks }}
+  </main>
+  </div>
+
+  <div id="v-cal" role="tabpanel" aria-labelledby="tab-cal">
+    <p class="cal-q">{{ cal_question }}</p>
+    <div class="cal-scroll">
+      <table class="cal" id="cal">
+        <colgroup><col class="c-ex">{{ cal_cols }}<col class="c-then"></colgroup>
+        <thead><tr><th scope="col">Executive</th>{{ cal_heads }}<th scope="col">After next week<small>to {{ cal_until }}</small></th></tr></thead>
+        <tbody>
+{{ cal_rows }}
+        </tbody>
+      </table>
+    </div>
+    <div class="cal-nomatch day-none" id="cal-nomatch" hidden>No executive has an activity that matches the filters.</div>
+    <p class="cal-legend"><span><i class="box"></i>External</span><span><i class="box int"></i>Internal</span><span class="red">Red title: share price sensitive</span><span>An activity naming two executives appears in both rows and is counted once.</span></p>
+  </div>
+
+  <div class="about" id="about-content" hidden>
+    <section>
+      <h3>Not visible here</h3>
+      <!-- What the page leaves out, a term and one short line each. -->
+      <dl class="terms">
+{{ footer_lines }}
+      </dl>
+    </section>
+    <section>
+      <h3>Terms</h3>
+      <!-- One term a line, so a reader finds the one they need. -->
+      <dl class="terms">
+        <dt>Event</dt><dd>A communication pack with a GEB/GEB-1 activity and at least one more activity in these weeks.</dd>
+        <dt>Series</dt><dd>A pack running more than {{ series_weeks }} weeks. Only its GEB/GEB-1 activities are listed, each tagged with the series.</dd>
+        <dt>Supporting</dt><dd>Part of an event without a GEB/GEB-1 member. Shown inside the event, not counted.</dd>
+        <dt>Short notice</dt><dd>Entered less than {{ short_notice_days }} days before its date.</dd>
+        <dt>Reach</dt><dd>The planned audience band, not measured reach.</dd>
+      </dl>
+    </section>
+    <section>
+      <h3>Source</h3>
+      <dl class="terms">
+        <dt>System</dt><dd>Communication planning system</dd>
+        <dt>Counted</dt><dd>Activities with a GEB or GEB-1 executive recorded</dd>
+      </dl>
+    </section>
+  </div>
+</div>
+
+<section id="op-sheet" aria-hidden="true"></section>
+<div id="board-data" hidden>{{ detail_json }}</div>
+<div id="board-meta" hidden>{{ meta_json }}</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title" aria-hidden="true">
+  <div class="dr-head">
+    <div class="dr-top">
+      <span id="dr-id"></span>
+      <span class="dr-nav"><button id="dr-prev" aria-label="Previous activity">&#8249; Previous</button><button id="dr-next" aria-label="Next activity">Next &#8250;</button><button class="dr-x" id="dr-x" aria-label="Close" title="Close (Esc)">&#215;</button></span>
+    </div>
+    <div class="dr-title" id="dr-title"></div>
+    <div class="dr-when" id="dr-when"></div>
+    <div class="dr-flags" id="dr-flags"></div>
+  </div>
+  <div class="dr-body" id="dr-body"></div>
+  <div class="dr-foot"><button class="dr-close" id="dr-close">Close</button></div>
+</aside>
+
+<script>
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.CplanXlsx = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // Minimal .xlsx writer, no dependencies.
+  //
+  // Also inlined, byte for byte, into the coming-up page for its Excel export
+  // (pipeline/report/coming_up_render.py). An edit here therefore changes that
+  // page's golden file: regenerate it with
+  //   python pipeline/scripts/report_dashboard.py --board coming-up --update-golden
+  //
+  // Has a Python twin, pipeline/report/xlsx_writer.py, which the agent's Week
+  // Ahead tool writes the same workbook with. tests/test_xlsx_writer.py holds
+  // the two to the same bytes: change one, change the other.
+  //
+  // Why not CSV: the studio's exports are read in Excel, and CSV loses
+  // everything Excel is being used for -- column widths, a frozen header, real
+  // dates that sort, and above all outline groups. The pack export is a parent
+  // row with its activities beneath it, and "expand and collapse the pack" is
+  // an .xlsx feature (outlineLevel) that no CSV can carry. A generated CSV also
+  // hands Excel a locale guessing game over separators and date order.
+  //
+  // Why not a library: the studio ships as three static files served from disk,
+  // with no bundler and no CDN reachable from the corp network. An .xlsx is a
+  // ZIP of a handful of XML parts, and writing exactly the parts we need is
+  // less code than vendoring a general-purpose library would be.
+
+  const CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let i = 0; i < 256; i += 1) {
+      let c = i;
+      for (let k = 0; k < 8; k += 1) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      table[i] = c >>> 0;
+    }
+    return table;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i += 1) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  const encoder = new TextEncoder();
+
+  // ZIP is written with STORE (method 0). Deflate would need CompressionStream,
+  // which is async and not everywhere; an export of a few thousand rows is a
+  // handful of megabytes uncompressed, which a local download handles fine.
+  // Correctness over bytes: a valid archive every browser opens.
+  function zip(files) {
+    const parts = [];
+    const central = [];
+    let offset = 0;
+
+    files.forEach(file => {
+      const nameBytes = encoder.encode(file.name);
+      const data = file.data;
+      const sum = crc32(data);
+
+      const local = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(local.buffer);
+      lv.setUint32(0, 0x04034b50, true);   // local file header
+      lv.setUint16(4, 20, true);           // version needed
+      lv.setUint16(6, 0, true);            // flags
+      lv.setUint16(8, 0, true);            // method: store
+      lv.setUint16(10, 0, true);           // time
+      lv.setUint16(12, 0x0021, true);      // date: 1980-01-01, fixed so the
+                                           // same input always produces the
+                                           // same bytes
+      lv.setUint32(14, sum, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      local.set(nameBytes, 30);
+
+      parts.push(local, data);
+
+      const dir = new Uint8Array(46 + nameBytes.length);
+      const dv = new DataView(dir.buffer);
+      dv.setUint32(0, 0x02014b50, true);   // central directory header
+      dv.setUint16(4, 20, true);
+      dv.setUint16(6, 20, true);
+      dv.setUint16(8, 0, true);
+      dv.setUint16(10, 0, true);
+      dv.setUint16(12, 0, true);
+      dv.setUint16(14, 0x0021, true);
+      dv.setUint32(16, sum, true);
+      dv.setUint32(20, data.length, true);
+      dv.setUint32(24, data.length, true);
+      dv.setUint16(28, nameBytes.length, true);
+      dv.setUint32(42, offset, true);
+      dir.set(nameBytes, 46);
+      central.push(dir);
+
+      offset += local.length + data.length;
+    });
+
+    const centralSize = central.reduce((n, c) => n + c.length, 0);
+    const end = new Uint8Array(22);
+    const ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true);     // end of central directory
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+
+    return new Blob([...parts, ...central, end],
+      {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+
+  function esc(value) {
+    return String(value === null || value === undefined ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      // Control characters are illegal in XML 1.0 and Excel refuses the whole
+      // file over one of them. Source data has carried stray ones before.
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+  }
+
+  function columnName(index) {
+    let name = '';
+    let n = index + 1;
+    while (n > 0) {
+      const rem = (n - 1) % 26;
+      name = String.fromCharCode(65 + rem) + name;
+      n = Math.floor((n - 1) / 26);
+    }
+    return name;
+  }
+
+  // Excel's day zero is 1899-12-30 (the 1900 leap-year bug is baked into the
+  // format). Serials are written in the sheet's own frame of reference, so the
+  // date is read back as the local wall-clock time the studio displays -- not
+  // shifted by the reader's timezone.
+  function dateSerial(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    const local = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(),
+      date.getHours(), date.getMinutes(), date.getSeconds());
+    return (local / 86400000) + 25569;
+  }
+  // A calendar day as a whole serial. "2026-11-30" is that day wherever the
+  // file is opened: parsing it with Date would read UTC midnight, which is an
+  // hour into the day in Zurich and leaves a fraction Excel shows as 01:00.
+  function daySerial(value) {
+    let y, m, d;
+    const match = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+    if (match) {
+      y = +match[1]; m = +match[2] - 1; d = +match[3];
+    } else {
+      const date = value instanceof Date ? value : new Date(value);
+      if (Number.isNaN(date.getTime())) return null;
+      y = date.getFullYear(); m = date.getMonth(); d = date.getDate();
+    }
+    return (Date.UTC(y, m, d) - Date.UTC(1899, 11, 30)) / 86400000;
+  }
+
+
+  const CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+  const ROOT_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+  const WORKBOOK_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+  // Nine cell styles, in this order: 0 plain, 1 header (bold on a fill,
+  // wrapping so a narrow column's header can take two lines), 2 date/time,
+  // 3 bold (the pack summary rows), 4 date only (opt-in per cell with
+  // {date, dateOnly: true}; the coming-up export's day column), 5 title (the
+  // first line of options.title), 6 note (its further lines, grey), 7 plain
+  // wrapping and 8 bold wrapping (body cells of a column with wrap: true).
+  //
+  // Body cells are top-aligned: once one cell in a row wraps onto a second
+  // line, a bottom-aligned neighbour would sit a line lower than the text it
+  // belongs to. The base style carries the alignment as well: a cell written
+  // without s= falls back to it in LibreOffice, not to cellXfs 0, and sat at
+  // the bottom of the row while its styled neighbours sat at the top.
+  const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd"/></numFmts>
+<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5A5D5C"/><name val="Calibri"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFECEBE4"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" applyAlignment="1"><alignment vertical="top"/></xf></cellStyleXfs>
+<cellXfs count="9">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="bottom" wrapText="1"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+  // printTitleRow: the header row Excel repeats at the top of every printed
+  // page. A sheet name inside a reference is quoted, its own quotes doubled.
+  function workbookXml(sheetName, printTitleRow) {
+    const names = printTitleRow
+      ? `<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">${
+          esc(`'${sheetName.replace(/'/g, "''")}'!$${printTitleRow}:$${printTitleRow}`)}</definedName></definedNames>`
+      : '';
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets><sheet name="${esc(sheetName)}" sheetId="1" r:id="rId1"/></sheets>${names}
+</workbook>`;
+  }
+
+  function cellXml(ref, value, style) {
+    if (value === null || value === undefined || value === '') {
+      return style ? `<c r="${ref}" s="${style}"/>` : '';
+    }
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return `<c r="${ref}"${style ? ` s="${style}"` : ''}><v>${value}</v></c>`;
+    }
+    return `<c r="${ref}"${style ? ` s="${style}"` : ''} t="inlineStr"><is><t xml:space="preserve">${esc(value)}</t></is></c>`;
+  }
+
+  // Margins in inches, narrow: the sheets are wide, and every millimetre at
+  // the sides is type size once the page is scaled to one page width. In the
+  // footer "&" starts a code (&P page, &N pages, &8 font size), so a literal
+  // ampersand in the text is doubled.
+  function pageXml(print) {
+    const footer = print.footer
+      ? `<headerFooter><oddFooter>${esc(`&L&8${String(print.footer).replace(/&/g, '&&')}&R&8Page &P of &N`)}</oddFooter></headerFooter>`
+      : '';
+    return '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.5" header="0.2" footer="0.25"/>'
+      + `<pageSetup paperSize="9" orientation="${print.landscape ? 'landscape' : 'portrait'}"${
+          print.fitToWidth ? ' fitToWidth="1" fitToHeight="0"' : ''}/>`
+      + footer + '\n';
+  }
+
+  /**
+   * columns: [{header, width, wrap?: boolean}]
+   * rows:    [{cells: [...], level?: 0|1, bold?: boolean, collapsedChildren?: boolean}]
+   *          A cell may be a primitive, or {date: <Date|string>} for a real
+   *          date cell.
+   * title:   optional lines above the header -- the first large and bold, the
+   *          rest as grey notes -- then a thin spacer row. They say what the
+   *          file is and what it was filtered on, which nothing else in a
+   *          forwarded workbook does. The header, its frozen pane and the
+   *          filter row move down beneath them.
+   * print:   optional {landscape, fitToWidth, footer}: A4, every column on one
+   *          page width, the header repeated on each page, and a footer with
+   *          the given text on the left and "Page n of m" on the right.
+   */
+  function build(options) {
+    const sheetName = (options.sheetName || 'Sheet1').slice(0, 31);
+    const columns = options.columns || [];
+    const rows = options.rows || [];
+    const grouped = rows.some(row => (row.level || 0) > 0);
+    const title = options.title || [];
+    const print = options.print || null;
+    // Title lines, then one spacer row, then the header.
+    const headerRow = title.length ? title.length + 2 : 1;
+
+    const cols = columns.length
+      ? `<cols>${columns.map((c, i) =>
+          `<col min="${i + 1}" max="${i + 1}" width="${c.width || 18}" customWidth="1"/>`).join('')}</cols>`
+      : '';
+
+    const titleXml = title.length
+      ? title.map((line, i) => `<row r="${i + 1}"${i === 0 ? ' ht="21" customHeight="1"' : ''}>${
+          cellXml(`A${i + 1}`, line, i === 0 ? 5 : 6)}</row>`).join('')
+        + `<row r="${title.length + 1}" ht="6" customHeight="1"/>`
+      : '';
+
+    const header = `<row r="${headerRow}" s="1" customFormat="1">${
+      columns.map((c, i) => cellXml(`${columnName(i)}${headerRow}`, c.header, 1)).join('')}</row>`;
+
+    const body = rows.map((row, index) => {
+      const r = headerRow + 1 + index;
+      const level = row.level || 0;
+      const cells = (row.cells || []).map((value, i) => {
+        const ref = `${columnName(i)}${r}`;
+        const wrap = columns[i] && columns[i].wrap;
+        const style = row.bold ? (wrap ? 8 : 3) : (wrap ? 7 : 0);
+        if (value && typeof value === 'object' && 'date' in value) {
+          if (value.dateOnly) {
+            const day = daySerial(value.date);
+            return day === null ? cellXml(ref, '', style) : cellXml(ref, day, 4);
+          }
+          const serial = dateSerial(value.date);
+          return serial === null ? cellXml(ref, '', style) : cellXml(ref, serial, 2);
+        }
+        return cellXml(ref, value, style);
+      }).join('');
+      // Child rows start hidden so the file opens showing one line per pack --
+      // the overview the export exists for. Expanding is one click on the
+      // outline control Excel draws in the margin.
+      const hidden = level > 0 && options.collapsed ? ' hidden="1"' : '';
+      return `<row r="${r}"${level ? ` outlineLevel="${level}"` : ''}${hidden}>${cells}</row>`;
+    }).join('');
+
+    // summaryBelow="0" puts the parent row ABOVE its children, which is how a
+    // pack and its activities read. Excel's default is the other way round and
+    // would attach every pack's control to the row beneath its last activity.
+    const fitToPage = print && print.fitToWidth;
+    const sheetPr = grouped || fitToPage
+      ? `<sheetPr>${grouped ? '<outlinePr summaryBelow="0" summaryRight="0"/>' : ''}${
+          fitToPage ? '<pageSetUpPr fitToPage="1"/>' : ''}</sheetPr>`
+      : '';
+    const outlineState = grouped && options.collapsed
+      ? ' outlineLevelRow="1"'
+      : '';
+
+    // The header row AND the first column are frozen. These sheets are fifteen
+    // columns wide; with only the header pinned, scrolling right to reach the
+    // pillars or the pack ID loses the activity name, and every row becomes a
+    // line of values belonging to nothing.
+    const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+${sheetPr}<sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="${headerRow}" topLeftCell="B${headerRow + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"${outlineState}/>
+${cols}<sheetData>${titleXml}${header}${body}</sheetData>
+<autoFilter ref="A${headerRow}:${columnName(Math.max(0, columns.length - 1))}${headerRow + rows.length}"/>
+${print ? pageXml(print) : ''}</worksheet>`;
+
+    return zip([
+      {name: '[Content_Types].xml', data: encoder.encode(CONTENT_TYPES)},
+      {name: '_rels/.rels', data: encoder.encode(ROOT_RELS)},
+      {name: 'xl/workbook.xml', data: encoder.encode(workbookXml(sheetName, print ? headerRow : 0))},
+      {name: 'xl/_rels/workbook.xml.rels', data: encoder.encode(WORKBOOK_RELS)},
+      {name: 'xl/styles.xml', data: encoder.encode(STYLES)},
+      {name: 'xl/worksheets/sheet1.xml', data: encoder.encode(sheet)}
+    ]);
+  }
+
+  return {build, columnName, dateSerial, daySerial, crc32};
+});
+
+</script>
+<script>
+/* A small PDF writer: draws laid-out HTML as a vector PDF, page by page.
+ *
+ * It does not lay anything out itself. The browser lays the page out with
+ * its own CSS; this writer reads where every word, border and background
+ * ended up and draws exactly that -- text as real, searchable text in the
+ * standard Helvetica fonts (no font is embedded), borders and fills as
+ * rectangles. Change the HTML and the PDF follows, with no second layout to
+ * keep in step.
+ *
+ * What it draws: text (any size, regular or bold, any colour, uppercase via
+ * text-transform, letter-spacing, clipped text with an ellipsis), solid
+ * borders and solid background colours. What it does not draw: images, SVG,
+ * canvas, ::before/::after content, rounded corners, shadows, gradients,
+ * opacity. A page meant for this writer must keep to the first list; the
+ * Week Ahead tests fail when the one-pager uses anything from the second.
+ *
+ * Each word is placed where the browser put it and stretched to the width
+ * the browser gave it, so a page set in another font still lines up.
+ *
+ *   var blob = CplanPdf.fromElements([pageEl, ...],
+ *     {width: 297, height: 210, left: 12, top: 10, title: "..."});   // mm
+ */
+(function () {
+  "use strict";
+
+  // Advance widths (1/1000 em) of Helvetica and Helvetica-Bold for the
+  // WinAnsi codes 32-255, from Adobe's Core 14 font metrics.
+  var WIDTHS = {
+    regular: [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,0,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],
+    bold: [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,0,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556]
+  };
+  // The WinAnsi codes 128-159 that are not Latin-1.
+  var SPECIAL = {
+    0x20AC: 128, 0x201A: 130, 0x0192: 131, 0x201E: 132, 0x2026: 133, 0x2020: 134, 0x2021: 135,
+    0x02C6: 136, 0x2030: 137, 0x0160: 138, 0x2039: 139, 0x0152: 140, 0x017D: 142, 0x2018: 145,
+    0x2019: 146, 0x201C: 147, 0x201D: 148, 0x2022: 149, 0x2013: 150, 0x2014: 151, 0x02DC: 152,
+    0x2122: 153, 0x0161: 154, 0x203A: 155, 0x0153: 156, 0x017E: 158, 0x0178: 159
+  };
+  var PT = 72 / 25.4, PX = 0.75;      // points per mm, points per CSS pixel
+
+  function winAnsi(ch) {
+    var c = ch.charCodeAt(0);
+    if (c >= 32 && c < 127) return c;
+    if (c >= 160 && c <= 255) return c;
+    if (c === 0x2212) return 45;        // minus sign
+    if (c === 0x2009 || c === 0x202F) return 32;
+    return SPECIAL[c] || 63;            // anything else prints as ?
+  }
+  function encode(text) {
+    var out = [];
+    for (var i = 0; i < text.length; i++) out.push(winAnsi(text[i]));
+    return out;
+  }
+  function textWidth(codes, bold, size) {
+    var w = bold ? WIDTHS.bold : WIDTHS.regular, sum = 0;
+    codes.forEach(function (c) { sum += w[c - 32] || 0; });
+    return sum / 1000 * size;
+  }
+  // A PDF string in plain ASCII: the rest as octal escapes.
+  function pdfString(codes) {
+    return "(" + codes.map(function (c) {
+      if (c === 40 || c === 41 || c === 92) return "\\" + String.fromCharCode(c);
+      if (c < 32 || c > 126) return "\\" + ("00" + c.toString(8)).slice(-3);
+      return String.fromCharCode(c);
+    }).join("") + ")";
+  }
+  function utf16(text) {
+    var hex = "FEFF";
+    for (var i = 0; i < text.length; i++) hex += ("000" + text.charCodeAt(i).toString(16).toUpperCase()).slice(-4);
+    return "<" + hex + ">";
+  }
+  function n(x) { return (Math.round(x * 100) / 100).toString(); }
+
+  function rgb(css) {
+    var m = /rgba?\(([^)]+)\)/.exec(css || "");
+    if (!m) return null;
+    var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);
+    if (p.length > 3 && p[3] === 0) return null;
+    return [p[0] / 255, p[1] / 255, p[2] / 255];
+  }
+  function colour(c, op) { return n(c[0]) + " " + n(c[1]) + " " + n(c[2]) + " " + op; }
+
+  // --- One page: boxes first, words on top ------------------------------------
+  function drawPage(root, geo) {
+    var ops = [], origin = root.getBoundingClientRect();
+    var X = function (px) { return geo.left + (px - origin.left) * PX; };
+    var Y = function (px) { return geo.height - geo.top - (px - origin.top) * PX; };
+    var fill = function (c, x, y, w, h) {
+      if (w <= 0 || h <= 0) return;
+      ops.push(colour(c, "rg") + " " + n(X(x)) + " " + n(Y(y + h)) + " " + n(w * PX) + " " + n(h * PX) + " re f");
+    };
+
+    var els = [root].concat(Array.prototype.slice.call(root.querySelectorAll("*")));
+    els.forEach(function (el) {
+      if (!el.getClientRects().length) return;
+      var cs = getComputedStyle(el);
+      if (cs.visibility === "hidden") return;
+      var r = el.getBoundingClientRect(), bg = rgb(cs.backgroundColor);
+      if (bg) fill(bg, r.left, r.top, r.width, r.height);
+      ["Top", "Bottom", "Left", "Right"].forEach(function (side) {
+        var w = parseFloat(cs["border" + side + "Width"]) || 0, c = rgb(cs["border" + side + "Color"]);
+        if (!w || !c || cs["border" + side + "Style"] === "none") return;
+        if (side === "Top") fill(c, r.left, r.top, r.width, w);
+        if (side === "Bottom") fill(c, r.left, r.bottom - w, r.width, w);
+        if (side === "Left") fill(c, r.left, r.top, w, r.height);
+        if (side === "Right") fill(c, r.right - w, r.top, w, r.height);
+      });
+    });
+
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), node, range = document.createRange();
+    while ((node = walker.nextNode())) {
+      var host = node.parentElement;
+      if (!/\S/.test(node.data) || !host.getClientRects().length) continue;
+      var cs = getComputedStyle(host);
+      if (cs.visibility === "hidden") continue;
+      var size = parseFloat(cs.fontSize) * PX, bold = parseInt(cs.fontWeight, 10) >= 600;
+      var ink = rgb(cs.color) || [0, 0, 0], upper = cs.textTransform === "uppercase";
+      var spacing = cs.letterSpacing === "normal" ? 0 : (parseFloat(cs.letterSpacing) || 0) * PX;
+      // Where the text is cut off, and whether the cut shows an ellipsis.
+      var clip = null, ellipsis = false;
+      for (var a = host; a && a !== root.parentElement; a = a.parentElement) {
+        var acs = getComputedStyle(a);
+        if (acs.overflowX !== "visible") {
+          var ar = a.getBoundingClientRect();
+          clip = ar.right - (parseFloat(acs.borderRightWidth) || 0) - (parseFloat(acs.paddingRight) || 0);
+          ellipsis = acs.textOverflow === "ellipsis";
+          break;
+        }
+      }
+      var words = [], m, re = /\S+/g;
+      while ((m = re.exec(node.data))) {
+        range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
+        var box = range.getBoundingClientRect();
+        if (box.width) words.push({at: m.index, text: m[0], box: box});
+      }
+      var over = clip !== null && words.some(function (w) { return w.box.right > clip + 0.5; });
+      // Cut text shows the characters that fit before the ellipsis, then the
+      // ellipsis right after the last of them -- as the browser draws it.
+      var dots = textWidth([133], bold, size) / PX, limit = over ? clip - (ellipsis ? dots : 0) : Infinity;
+      for (var i = 0; i < words.length; i++) {
+        var w = words[i], base = w.box.bottom - 0.212 * parseFloat(cs.fontSize);
+        if (w.box.right <= limit + 0.5) { put(w.box.left, base, w.box.width, w.text); continue; }
+        if (!ellipsis) continue;
+        var k = w.text.length, end = w.box.left;
+        while (k > 0) {
+          range.setStart(node, w.at); range.setEnd(node, w.at + k);
+          if (range.getBoundingClientRect().right <= limit + 0.5) { end = range.getBoundingClientRect().right; break; }
+          k--;
+        }
+        if (k) put(w.box.left, base, end - w.box.left, w.text.slice(0, k));
+        put(Math.min(end, limit), base, dots, "…");
+        break;
+      }
+    }
+    // One word where the browser put it, stretched to the width it was given.
+    function put(x, base, width, text) {
+      var codes = encode(upper ? text.toUpperCase() : text), natural = textWidth(codes, bold, size) + spacing * codes.length;
+      var stretch = natural ? Math.max(50, Math.min(200, width * PX / natural * 100)) : 100;
+      ops.push("BT /" + (bold ? "F2 " : "F1 ") + n(size) + " Tf " + colour(ink, "rg") + " " +
+        n(spacing) + " Tc " + n(stretch) + " Tz 1 0 0 1 " + n(X(x)) + " " + n(Y(base)) +
+        " Tm " + pdfString(codes) + " Tj ET");
+    }
+    return ops.join("\n");
+  }
+
+  // --- The file ---------------------------------------------------------------
+  function fromElements(pages, opts) {
+    var geo = {width: opts.width * PT, height: opts.height * PT, left: opts.left * PT, top: opts.top * PT};
+    var objects = [];                                     // index + 1 is the object number
+    var add = function (body) { objects.push(body); return objects.length; };
+    var catalog = add(""), tree = add(""), info = add("<< /Title " + utf16(opts.title || "") + " /Producer (CPLAN) >>");
+    var regular = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+    var bold = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+    var kids = pages.map(function (el) {
+      var content = drawPage(el, geo);
+      var stream = add("<< /Length " + content.length + " >>\nstream\n" + content + "\nendstream");
+      return add("<< /Type /Page /Parent " + tree + " 0 R /MediaBox [0 0 " + n(geo.width) + " " + n(geo.height) + "]" +
+        " /Resources << /Font << /F1 " + regular + " 0 R /F2 " + bold + " 0 R >> >> /Contents " + stream + " 0 R >>");
+    });
+    objects[catalog - 1] = "<< /Type /Catalog /Pages " + tree + " 0 R >>";
+    objects[tree - 1] = "<< /Type /Pages /Count " + kids.length + " /Kids [" +
+      kids.map(function (k) { return k + " 0 R"; }).join(" ") + "] >>";
+    var out = "%PDF-1.4\n", offsets = [];
+    objects.forEach(function (body, i) { offsets.push(out.length); out += (i + 1) + " 0 obj\n" + body + "\nendobj\n"; });
+    var xref = out.length;
+    out += "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n" +
+      offsets.map(function (o) { return ("000000000" + o).slice(-10) + " 00000 n \n"; }).join("") +
+      "trailer\n<< /Size " + (objects.length + 1) + " /Root " + catalog + " 0 R /Info " + info + " 0 R >>\n" +
+      "startxref\n" + xref + "\n%%EOF\n";
+    return new Blob([out], {type: "application/pdf"});
+  }
+
+  window.CplanPdf = {fromElements: fromElements};
+})();
+
+</script>
+<script>
+(function () {
+  "use strict";
+  document.documentElement.classList.add("js");
+  var BOARD = JSON.parse(document.getElementById("board-data").textContent);
+  var DETAIL = BOARD.activities;
+  var EVENTS = BOARD.events;
+  var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  // Both tables come from the renderer, so they cannot drift from the Python copy.
+  var META = JSON.parse(document.getElementById("board-meta").textContent);
+  var FIELD_LABEL = META.field_labels;
+  var BAND_RANK = META.band_rank;
+
+  function parse(s) { var p = s.split("-"); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+  function wdm(s) { var d = parse(s); return WD[d.getUTCDay()] + " " + d.getUTCDate() + " " + MON[d.getUTCMonth()]; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function $(id) { return document.getElementById(id); }
+  function all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  var rows = all(".row");
+  var weeks = all(".week");
+  var events = all(".event");
+  var pcells = all(".pcell, .later-item");
+  var calRows = all(".cal-exec");
+  var hay = {};
+  Object.keys(DETAIL).forEach(function (k) {
+    var a = DETAIL[k];
+    hay[k] = [a.title, a.description, a.channel, a.lead, a.lead_team, a.type, a.region, a.tracking_id,
+      a.priority_label, a.divisions, a.campaign, a.pack, a.event ? EVENTS[a.event].title : ""].concat(a.people.map(function (p) { return p.name + " " + p.level; }))
+      .join(" ").toLowerCase();
+  });
+
+  // `shut` / `evShut`: a week or event the reader folded while a search had
+  // opened it. Search reopens it only on the next change of the search text.
+  // Every filter is a set of values: within a filter any value may match, and
+  // every filter in use must match.
+  var GROUPS = ["person", "lvl", "type", "pri", "div", "region", "team", "channel"];
+  var ADVANCED = ["div", "region", "team", "channel"];
+  var state = { q: "", open: {}, autoOpen: {}, shut: {}, ev: {}, evAuto: {}, evShut: {}, printing: false };
+  GROUPS.forEach(function (g) { state[g] = {}; });
+  weeks.forEach(function (w) { state.open[w.dataset.week] = w.classList.contains("focus"); });
+
+  function selected(group) { return Object.keys(state[group]).filter(function (v) { return state[group][v]; }); }
+  function filtersActive() { return !!state.q || GROUPS.some(function (g) { return selected(g).length > 0; }); }
+  var people = {};
+  function peopleOf(row) {
+    var k = row.dataset.key;
+    if (!people[k]) people[k] = JSON.parse(row.dataset.people || "[]");
+    return people[k];
+  }
+  function one(v) { return v ? [v] : []; }
+  var VALUES = {
+    person: peopleOf,
+    lvl: function (r) { return (r.dataset.levels || "").split(" ").filter(Boolean); },
+    type: function (r) { return one(r.dataset.type); },
+    pri: function (r) { return one(r.dataset.pri); },
+    div: function (r) { var d = DETAIL[r.dataset.key].divisions; return d ? d.split(/\s*,\s*/) : []; },
+    region: function (r) { return one(DETAIL[r.dataset.key].region); },
+    team: function (r) { return one(DETAIL[r.dataset.key].lead_team); },
+    channel: function (r) { return one(DETAIL[r.dataset.key].channel); }
+  };
+  function matches(row, g) { var s = state[g]; return VALUES[g](row).some(function (v) { return s[v]; }); }
+  function passes(row, except) {
+    var k = row.dataset.key;
+    if (state.q && !state.q.toLowerCase().split(/\s+/).filter(Boolean).every(function (t) { return hay[k].indexOf(t) >= 0; })) return false;
+    for (var i = 0; i < GROUPS.length; i++) {
+      var g = GROUPS[i];
+      if (g !== except && selected(g).length && !matches(row, g)) return false;
+    }
+    return true;
+  }
+  function topOf(keys) {
+    return keys.slice().sort(function (x, y) {
+      var a = DETAIL[x], b = DETAIL[y];
+      return (a.priority || 9) - (b.priority || 9) || (a.type === b.type ? 0 : a.type === "External" ? -1 : 1) ||
+        (BAND_RANK[b.band] || 0) - (BAND_RANK[a.band] || 0);
+    }).slice(0, 3);
+  }
+
+  function isLeader(r) { return r.dataset.support !== "1"; }
+  function rank(a) { return [a.priority || 9, a.type === "External" ? 0 : 1, -(BAND_RANK[a.band] || 0)]; }
+  function byRank(x, y) { var a = rank(x), b = rank(y); return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; }
+  function shortDay(s) { return wdm(s).split(" ").slice(0, 2).join(" "); }
+
+  function apply() {
+    var active = filtersActive();
+    var visible = {};
+    rows.forEach(function (r) { var ok = passes(r); r.hidden = !ok; if (ok && isLeader(r)) visible[r.dataset.key] = true; });
+    state.autoOpen = {}; state.evAuto = {};
+    events.forEach(function (e) {
+      var id = e.dataset.event + ":" + e.dataset.week;
+      var shown = all(".row", e).filter(function (r) { return !r.hidden; }).length;
+      e.hidden = !shown;
+      if (state.q && shown) state.evAuto[id] = true;
+      var open = !!(state.printing || state.ev[id] || (state.evAuto[id] && !state.evShut[id]));
+      e.classList.toggle("open", open);
+      e.querySelector(".event-head").setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    weeks.forEach(function (w) {
+      var shownRows = all(".row", w).filter(function (r) { return !r.hidden; });
+      var keys = shownRows.filter(isLeader).map(function (r) { return r.dataset.key; });
+      var n = keys.length, ext = keys.filter(function (k) { return DETAIL[k].type === "External"; }).length;
+      var p1 = keys.filter(function (k) { return DETAIL[k].priority === 1; }).length;
+      var total = all(".row", w).length;
+      var shownEvents = all(".event", w).filter(function (e) { return !e.hidden; }).length;
+      var evText = shownEvents ? " · " + plural(shownEvents, "event", "events") : "";
+      w.querySelector(".wk-sum-text").textContent = n
+        ? plural(n, "activity", "activities") + " · " + (n - ext) + " internal · " + ext + " external" + evText
+        : shownEvents ? (active ? "No GEB/GEB-1 activity matches" : "No GEB/GEB-1 activity") + evText
+        : (active && total ? "No matching activities" : "Nothing entered yet");
+      w.querySelector(".wk-sum .p1").textContent = p1 ? " · " + p1 + " share price sensitive" : "";
+      var nomatch = w.querySelector(".nomatch");
+      if (nomatch) nomatch.hidden = !(active && total && !shownRows.length);
+      all(".day", w).forEach(function (d) {
+        var dayRows = all(".row", d);
+        if (!dayRows.length) { d.hidden = active; return; }
+        d.hidden = dayRows.every(function (r) { return r.hidden; });
+      });
+      // The Top line: single activities, and each event once.
+      var entries = [], seen = {};
+      shownRows.forEach(function (r) {
+        var a = DETAIL[r.dataset.key];
+        if (!a.event) {
+          if (isLeader(r)) entries.push({ a: a, label: shortDay(a.day) + " · " + (a.people[0] ? a.people[0].name : "") + " · " + a.title + (a.priority === 1 ? " (P1)" : ""), open: function () { openDrawer(r.dataset.key); } });
+          return;
+        }
+        if (seen[a.event]) { if (byRank(a, seen[a.event].a) < 0) seen[a.event].a = a; if (a.day < seen[a.event].day) seen[a.event].day = a.day; return; }
+        seen[a.event] = { a: a, day: a.day, event: a.event };
+        entries.push(seen[a.event]);
+      });
+      entries.forEach(function (e) {
+        if (!e.event) return;
+        var key = e.event;
+        e.label = shortDay(e.day) + " · " + EVENTS[key].title + " (event" + (e.a.priority === 1 ? ", P1" : "") + ")";
+        e.open = function () { openEvent(key); };
+      });
+      var top = w.querySelector(".wk-top-items");
+      if (top) {
+        top.textContent = "";
+        entries.sort(function (x, y) { return byRank(x.a, y.a); }).slice(0, 3).forEach(function (e, i) {
+          if (i) { var dot = document.createElement("span"); dot.className = "dot"; dot.textContent = "·"; top.appendChild(dot); }
+          var b = document.createElement("button");
+          b.textContent = e.label;
+          b.onclick = e.open;
+          top.appendChild(b);
+        });
+        w.querySelector(".wk-top").hidden = !entries.length;
+      }
+      if (state.q && shownRows.length) state.autoOpen[w.dataset.week] = true;
+      var wk = w.dataset.week;
+      var open = !!(state.printing || state.open[wk] || (state.autoOpen[wk] && !state.shut[wk]));
+      w.classList.toggle("open", open);
+      w.querySelector(".week-head").setAttribute("aria-expanded", open ? "true" : "false");
+      w.querySelector(".wk-toggle").textContent = open ? "Hide" : "Show";
+    });
+    var focus = document.querySelector(".week.focus");
+    var fk = all(".row", focus).filter(function (r) { return !r.hidden && isLeader(r); }).map(function (r) { return DETAIL[r.dataset.key]; });
+    var tile = function (name, value) { var el = document.querySelector('[data-tile="' + name + '"]'); if (el) el.textContent = value; };
+    tile("count", fk.length);
+    tile("count-sub", plural(Object.keys(visible).length, "activity", "activities") + " across all four weeks");
+    tile("internal", fk.filter(function (a) { return a.type === "Internal"; }).length);
+    tile("external", fk.filter(function (a) { return a.type === "External"; }).length);
+    var p1n = fk.filter(function (a) { return a.priority === 1; }).length;
+    tile("p1", p1n);
+    document.querySelector(".tile.p1").classList.toggle("zero", !p1n);
+    tile("short", fk.filter(function (a) { return a.short_notice; }).length);
+    $("tiles-caption").dataset.base = $("tiles-caption").dataset.base || $("tiles-caption").textContent;
+    $("tiles-caption").textContent = $("tiles-caption").dataset.base + (active ? " Figures follow the filters above." : "");
+
+    var counts = {}, p1days = {}, max = 1;
+    Object.keys(visible).forEach(function (k) { var a = DETAIL[k]; counts[a.day] = (counts[a.day] || 0) + 1; if (a.priority === 1) p1days[a.day] = true; });
+    Object.keys(counts).forEach(function (d) { if (counts[d] > max) max = counts[d]; });
+    all(".sd").forEach(function (b) {
+      var n = counts[b.dataset.day] || 0;
+      b.disabled = !n;
+      b.querySelector(".cnt").textContent = n || "";
+      // Four shades, relative to the busiest day the filters leave.
+      b.dataset.shade = n ? Math.max(1, Math.ceil(4 * n / max)) : 0;
+      b.querySelector(".p1dot").classList.toggle("off", !p1days[b.dataset.day]);
+    });
+    all(".sw").forEach(function (s) {
+      var n = all(".sd", s).reduce(function (t, b) { return t + (counts[b.dataset.day] || 0); }, 0);
+      s.querySelector(".sw-count").textContent = plural(n, "activity", "activities");
+    });
+
+    pickers.forEach(function (p) { p.update(); });
+    renderChips(Object.keys(visible).length);
+    updateCalendar(active);
+    var allOpen = weeks.every(function (w) { return w.classList.contains("open"); });
+    $("expand").textContent = allOpen ? "Collapse to the focus week" : "Expand all weeks";
+    var parts = [];
+    if (state.q) parts.push('search "' + state.q + '"');
+    // The agent's tool words its workbook's filter line the same way, in this order.
+    ["person", "type", "pri", "lvl"].concat(ADVANCED).forEach(function (g) {
+      var s = selected(g); if (!s.length) return;
+      var text = s.map(function (v) { return g === "pri" ? "P" + v : v; }).join(", ");
+      parts.push(PREFIX[g] ? PREFIX[g] + " " + text : text);
+    });
+    $("print-filters").textContent = parts.length ? "Filtered: " + parts.join("; ") + ". Not every activity in the horizon is shown." : "Unfiltered: every GEB/GEB-1 activity in the horizon.";
+  }
+
+  // --- The filter bar -------------------------------------------------------
+  var LABEL = { person: "Executive", lvl: "Level", type: "Type", pri: "Priority",
+    div: "Division", region: "Region", team: "Lead team", channel: "Channel" };
+  var PREFIX = { person: "executive", div: "division", region: "region", team: "lead team", channel: "channel" };
+  var PRI_NAME = { "1": "Share price sensitive", "2": "Business gap critical", "3": "Standard", "4": "Deprioritised" };
+  Object.keys(DETAIL).forEach(function (k) { var a = DETAIL[k]; if (a.priority && a.priority_label) PRI_NAME[String(a.priority)] = a.priority_label; });
+  var leaders = rows.filter(isLeader);
+  function distinct(g) {
+    var seen = {};
+    leaders.forEach(function (r) { VALUES[g](r).forEach(function (v) { seen[v] = 1; }); });
+    return Object.keys(seen).sort(function (a, b) { return a.localeCompare(b); });
+  }
+  function fromSource(id) { return all("#" + id + " span").map(function (i) { return i.dataset.value; }); }
+  var LEVELS = fromSource("src-lvl");
+  var levelOf = {};
+  Object.keys(DETAIL).forEach(function (k) { DETAIL[k].people.forEach(function (p) { if (p.level) levelOf[p.name] = p.level; }); });
+  function personOptions() {
+    // Grouped by level, in the order the levels are listed; within a level,
+    // the renderer's order (most involved first).
+    var names = fromSource("src-person"), order = LEVELS.concat([""]);
+    return order.map(function (l) {
+      return { group: l || (LEVELS.length ? "Other" : ""), items: names.filter(function (n) { return (levelOf[n] || "") === l || (!l && LEVELS.indexOf(levelOf[n] || "") < 0); })
+        .map(function (n) { return { v: n, t: n }; }) };
+    }).filter(function (gr) { return gr.items.length; });
+  }
+  function plain(values, text) { return [{ group: "", items: values.map(function (v) { return { v: v, t: text ? text(v) : v }; }) }]; }
+
+  var pickers = [];
+  function Picker(g, groups, opts) {
+    var root = $("f-" + g); opts = opts || {};
+    var n = groups.reduce(function (t, gr) { return t + gr.items.length; }, 0);
+    if (!root || n < 2) { if (root) root.hidden = true; this.update = function () {}; return; }
+    this.g = g;
+    root.innerHTML = '<button type="button" class="cp-trigger" aria-haspopup="true" aria-expanded="false">' + LABEL[g] +
+      ' <span class="cp-count"></span><span class="cp-caret"></span></button>' +
+      '<div class="cp-pop" role="dialog" aria-label="' + LABEL[g] + '" hidden>' +
+      (opts.search ? '<input type="search" class="cp-search" placeholder="Search ' + LABEL[g].toLowerCase() + '..." autocomplete="off">' : "") +
+      '<div class="cp-actions"><button type="button" class="cp-action" data-act="all">Select all</button><button type="button" class="cp-action" data-act="none">Clear</button></div>' +
+      '<div class="cp-list">' + groups.map(function (gr) {
+        return (gr.group ? '<div class="cp-group">' + esc(gr.group) + "</div>" : "") + gr.items.map(function (o) {
+          return '<label class="cp-opt"><input type="checkbox" value="' + esc(o.v) + '"><span class="t" title="' + esc(o.t) + '">' + esc(o.t) + '</span><span class="n"></span></label>';
+        }).join("");
+      }).join("") + "</div>" +
+      (opts.hint ? '<div class="cp-hint">' + opts.hint + "</div>" : "") + "</div>";
+    var self = this, trigger = root.querySelector(".cp-trigger"), pop = root.querySelector(".cp-pop"), search = root.querySelector(".cp-search");
+    var boxes = all("input[type=checkbox]", root);
+    this.root = root; this.pop = pop; this.trigger = trigger;
+    this.toggle = function (on) {
+      on = typeof on === "boolean" ? on : pop.hidden;
+      if (on) pickers.forEach(function (p) { if (p !== self && p.toggle) p.toggle(false); });
+      pop.hidden = !on; trigger.classList.toggle("open", on); trigger.setAttribute("aria-expanded", on ? "true" : "false");
+      if (on) (search || boxes[0]).focus();
+    };
+    trigger.onclick = function (e) { e.stopPropagation(); self.toggle(); };
+    pop.onclick = function (e) { e.stopPropagation(); };
+    boxes.forEach(function (b) { b.onchange = function () { state[g][b.value] = b.checked; apply(); }; });
+    all(".cp-action", root).forEach(function (b) {
+      b.onclick = function () {
+        // "Select all" takes what the search box leaves in the list.
+        boxes.forEach(function (x) { if (b.dataset.act === "none") state[g][x.value] = false; else if (!x.closest(".cp-opt").hidden) state[g][x.value] = true; });
+        apply();
+      };
+    });
+    if (search) search.oninput = function () {
+      var t = search.value.trim().toLowerCase();
+      boxes.forEach(function (x) { x.closest(".cp-opt").hidden = !!t && x.value.toLowerCase().indexOf(t) < 0; });
+      all(".cp-group", root).forEach(function (h) {
+        var el = h.nextElementSibling, any = false;
+        while (el && !el.classList.contains("cp-group")) { if (!el.hidden) any = true; el = el.nextElementSibling; }
+        h.hidden = !any;
+      });
+    };
+    this.update = function () {
+      var s = selected(g).length;
+      trigger.classList.toggle("has-sel", s > 0);
+      trigger.querySelector(".cp-count").textContent = s ? "(" + s + ")" : "";
+      // Each value's count: what the other filters leave, with this value chosen.
+      var base = leaders.filter(function (r) { return passes(r, g); });
+      boxes.forEach(function (x) {
+        var c = base.filter(function (r) { return VALUES[g](r).indexOf(x.value) >= 0; }).length;
+        x.checked = !!state[g][x.value];
+        x.nextElementSibling.nextElementSibling.textContent = c;
+        x.closest(".cp-opt").classList.toggle("empty", !c);
+      });
+    };
+    pickers.push(this);
+  }
+  new Picker("person", personOptions(), { search: true, hint: "An activity with several executives shows when any chosen one is on it." });
+  new Picker("lvl", plain(LEVELS));
+  new Picker("type", plain(["Internal", "External"].filter(function (v) { return distinct("type").indexOf(v) >= 0; })));
+  new Picker("pri", plain(distinct("pri").filter(function (v) { return PRI_NAME[v]; }).sort(), function (v) { return "P" + v + " · " + PRI_NAME[v]; }));
+  new Picker("div", plain(distinct("div")), { search: true });
+  new Picker("region", plain(distinct("region")));
+  new Picker("team", plain(distinct("team")), { search: true });
+  new Picker("channel", plain(distinct("channel")), { search: true });
+  if (ADVANCED.every(function (g) { return $("f-" + g).hidden; })) $("adv-toggle").hidden = true;
+  $("adv-toggle").onclick = function () {
+    var open = $("filter-adv").hidden;
+    $("filter-adv").hidden = !open; this.setAttribute("aria-expanded", open ? "true" : "false");
+  };
+  document.addEventListener("click", function () { pickers.forEach(function (p) { if (p.toggle) p.toggle(false); }); });
+
+  function clearAll() { state.q = ""; $("q").value = ""; GROUPS.forEach(function (g) { state[g] = {}; }); apply(); }
+  function renderChips(shown) {
+    var host = $("filter-chips"), html = [];
+    if (state.q) html.push('<span class="chip"><b>Search:</b> “' + esc(state.q) + '”<button type="button" class="x" data-g="q" aria-label="Remove search">&#215;</button></span>');
+    GROUPS.forEach(function (g) {
+      var s = selected(g); if (!s.length) return;
+      var text = s.length > 2 ? s.length + " selected" : s.map(function (v) { return g === "pri" ? "P" + v : v; }).join(", ");
+      html.push('<span class="chip" title="' + esc(s.join(", ")) + '"><b>' + LABEL[g] + ":</b> " + esc(text) +
+        '<button type="button" class="x" data-g="' + g + '" aria-label="Remove ' + LABEL[g] + ' filter">&#215;</button></span>');
+    });
+    var adv = ADVANCED.reduce(function (t, g) { return t + selected(g).length; }, 0);
+    $("adv-count").textContent = adv ? "(" + adv + ")" : "";
+    $("adv-toggle").classList.toggle("has-sel", adv > 0);
+    if (html.length) {
+      html.unshift('<span class="fb-result">' + plural(shown, "activity", "activities") + " match</span>");
+      html.push('<button type="button" class="chip-clear" id="chip-clear">Clear all</button>');
+    }
+    host.innerHTML = html.join("");
+    all(".x", host).forEach(function (x) {
+      x.onclick = function () { if (x.dataset.g === "q") { state.q = ""; $("q").value = ""; } else state[x.dataset.g] = {}; apply(); };
+    });
+    if ($("chip-clear")) $("chip-clear").onclick = clearAll;
+  }
+
+  // The calendar follows the same filters as the list: a cell is hidden when
+  // its activity is, an executive row when nothing of theirs is left, and the
+  // day counts and the "after next week" column are recomputed from what shows.
+  var laterOpen = {};
+  function updateCalendar(active) {
+    var perDay = {};
+    // With executives chosen, a shared activity stays out of the other rows.
+    var chosen = selected("person").length > 0;
+    pcells.forEach(function (c) { c.hidden = !passes(c) || (chosen && !state.person[c.closest("tr").dataset.exec]); });
+    all("td[data-day] .pcell").forEach(function (c) {
+      if (!c.hidden) { perDay[c.dataset.day] = perDay[c.dataset.day] || {}; perDay[c.dataset.day][c.dataset.key] = true; }
+    });
+    all("#cal th[data-day]").forEach(function (h) {
+      h.querySelector("small").textContent = plural(Object.keys(perDay[h.dataset.day] || {}).length, "activity", "activities");
+    });
+    var shownRows = 0;
+    calRows.forEach(function (tr) {
+      var shown = all(".pcell, .later-item", tr).filter(function (c) { return !c.hidden; });
+      tr.hidden = !shown.length && active;
+      if (!tr.hidden) shownRows++;
+      var later = all(".later-item", tr), then = tr.querySelector(".then");
+      var open = !!laterOpen[tr.dataset.exec];
+      var seen = later.filter(function (c) { return !c.hidden; });
+      // Collapsed, only the first later activity shows; the rest are one click away.
+      seen.forEach(function (c, i) { c.style.display = (open || i === 0) ? "" : "none"; });
+      var more = then.querySelector(".later-more");
+      more.hidden = seen.length < 2;
+      more.textContent = open ? "Show fewer" : "+" + (seen.length - 1) + " more";
+      var none = then.querySelector(".then-empty");
+      none.hidden = seen.length > 0;
+      none.textContent = later.length ? "No match for the filters" : "Nothing entered yet";
+    });
+    all("#cal tr.grp").forEach(function (g) {
+      var el = g.nextElementSibling, any = false;
+      while (el && !el.classList.contains("grp")) { if (!el.hidden) any = true; el = el.nextElementSibling; }
+      g.hidden = !any;
+    });
+    $("cal-nomatch").hidden = shownRows > 0;
+  }
+  $("cal").addEventListener("click", function (e) {
+    var more = e.target.closest(".later-more");
+    if (!more) return;
+    var id = more.closest("tr").dataset.exec;
+    laterOpen[id] = !laterOpen[id];
+    apply();
+  });
+
+  function setView(v) {
+    document.documentElement.classList.toggle("view-cal", v === "cal");
+    all(".tab").forEach(function (t) { t.setAttribute("aria-selected", t.dataset.view === v ? "true" : "false"); });
+  }
+  all(".tab").forEach(function (t) { t.onclick = function () { setView(t.dataset.view); apply(); }; });
+
+  function jumpToDay(day) {
+    // A strip day jumps to the list: the calendar has no place to land on.
+    setView("list");
+    // A day's activities may sit inside an event placed on an earlier day:
+    // open that event too, and land on its first activity of the day.
+    var row = rows.filter(function (r) { return r.dataset.day === day && !r.hidden && isLeader(r); })[0];
+    var el = $("day-" + day);
+    var target = row && row.closest(".event") ? row : el;
+    if (!target) return;
+    var w = target.closest(".week");
+    state.open[w.dataset.week] = true; state.shut[w.dataset.week] = false;
+    var ev = target.closest(".event");
+    if (ev) { var id = ev.dataset.event + ":" + ev.dataset.week; state.ev[id] = true; state.evShut[id] = false; }
+    apply();
+    el = target;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  }
+
+  var current = null, lastFocus = null;
+  function visibleKeys() {
+    // Previous / Next walk what the open view shows, in its own order.
+    var cal = document.documentElement.classList.contains("view-cal");
+    var els = (cal ? pcells : rows).filter(function (r) { return !r.hidden && !(cal && r.style.display === "none"); });
+    var seen = {};
+    return els.map(function (r) { return r.dataset.key; }).filter(function (k) { return seen[k] ? false : (seen[k] = true); });
+  }
+  function openDrawer(k) {
+    var a = DETAIL[k]; if (!a) return;
+    if (current === null) lastFocus = document.activeElement;
+    current = k;
+    $("dr-id").textContent = a.tracking_id;
+    $("dr-title").textContent = a.title;
+    $("dr-when").textContent = wdm(a.start) + (a.time ? ", " + a.time : "") + (a.end !== a.start ? " – " + wdm(a.end) : "");
+    var f = "";
+    if (a.priority === 1) f += '<span class="flag p1">Share price sensitive</span>';
+    if (a.support) f += '<span class="flag sup">Supporting activity</span>';
+    if (a.series) f += '<span class="flag sup">Series</span>';
+    if (a.short_notice) f += '<span class="flag short">Short notice</span>';
+    if (a.completeness < 100) f += '<span class="flag gap">Incomplete data</span>';
+    $("dr-flags").innerHTML = f;
+    var muted = function (s) { return '<span class="muted">' + esc(s) + "</span>"; };
+    var kv = [
+      ["Executives", a.support ? muted("None recorded. Shown because it belongs to an event with GEB/GEB-1 involvement.")
+        : a.people.map(function (p) { return esc(p.name) + (p.level ? " " + muted(p.level) : ""); }).join("<br>") || muted("None recorded")],
+      ["Part of", a.event ? '<button class="dr-link" id="dr-event">' + esc(EVENTS[a.event].title) + " &#8250;</button>"
+        : a.series ? esc(a.series) + " " + muted("(series; its other activities are not shown)")
+        : a.pack && a.pack_count > 1 ? esc(a.pack) + " " + muted("(not grouped: " + a.pack_count + " activities in this horizon)")
+        : a.pack ? esc(a.pack) + " " + muted("(no other activity of this pack in the horizon)") : muted("Standalone activity")],
+      ["Type", esc(a.type) + (a.channel ? " · " + esc(a.channel) : "")],
+      ["Priority", a.priority ? "P" + a.priority + " · " + esc(a.priority_label) : esc(a.priority_label) || muted("Not set")],
+      ["Reach", a.band ? esc(a.band) + " " + muted("planned audience band") : muted("Not known")],
+      ["Target audience", a.target_audience ? esc(a.target_audience) : muted("Not entered")],
+      "sep",
+      ["Divisions", a.divisions ? esc(a.divisions) : muted("Not entered")],
+      ["Region", a.region ? esc(a.region) + (a.country ? " · " + esc(a.country) : "") : muted("Not entered")],
+      ["Lead", (a.lead ? esc(a.lead) : muted("Not entered")) + "<br>" + (a.lead_team ? esc(a.lead_team) : muted("Lead team not entered"))],
+      ["Campaign", a.campaign ? esc(a.campaign) : muted("None")],
+      "sep",
+      ["Entered", a.lead_time_days === null ? muted("Not known")
+        : a.lead_time_days < 0 ? plural(-a.lead_time_days, "day", "days") + " after its start date"
+        : plural(a.lead_time_days, "day", "days") + " before its date"],
+      ["Data completeness", '<span class="meter"><span class="track"><span class="fill" style="width:' + (+a.completeness) + '%"></span></span>' + (+a.completeness) + "%</span>" +
+        (a.missing.length ? muted("Missing: " + a.missing.map(function (m) { return FIELD_LABEL[m] || m; }).join(", ")) : "")]
+    ];
+    $("dr-body").innerHTML = '<p class="dr-desc' + (a.description ? "" : " none") + '">' + (a.description ? esc(a.description) : "No description entered.") + "</p>" +
+      '<dl class="kv">' + kv.map(function (r) { return r === "sep" ? '<div class="kv-sep"></div>' : "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("") + "</dl>";
+    var link = $("dr-event"); if (link) link.onclick = function () { openEvent(a.event); };
+    var list = visibleKeys(), pos = list.indexOf(k);
+    $("dr-prev").disabled = pos <= 0;
+    $("dr-next").disabled = pos < 0 || pos >= list.length - 1;
+    $("drawer").classList.add("on"); $("drawer").setAttribute("aria-hidden", "false");
+    $("scrim").classList.add("on");
+    $("dr-close").focus();
+  }
+  function openEvent(key) {
+    var ev = EVENTS[key]; if (!ev) return;
+    if (current === null) lastFocus = document.activeElement;
+    current = "event:" + key;
+    var acts = ev.activity_keys.map(function (k) { return DETAIL[k]; });
+    var leaders = acts.filter(function (a) { return !a.support; });
+    var muted = function (s) { return '<span class="muted">' + esc(s) + "</span>"; };
+    $("dr-id").textContent = "Communication pack";
+    $("dr-title").textContent = ev.title;
+    $("dr-when").textContent = (ev.first_day === ev.last_day ? wdm(ev.first_day) : wdm(ev.first_day) + " – " + wdm(ev.last_day)) +
+      " · " + plural(acts.length, "activity", "activities") + " in this horizon";
+    // The same rule as the event row: the highest priority among all its activities.
+    $("dr-flags").innerHTML = acts.some(function (a) { return a.priority === 1; }) ? '<span class="flag p1">Share price sensitive</span>' : "";
+    var people = [];
+    leaders.forEach(function (a) { a.people.forEach(function (p) { var t = esc(p.name) + (p.level ? " " + muted(p.level) : ""); if (people.indexOf(t) < 0) people.push(t); }); });
+    var types = {}; acts.forEach(function (a) { types[a.type] = 1; });
+    var top = acts.slice().sort(byRank)[0];
+    var biggest = acts.slice().sort(function (x, y) { return (BAND_RANK[y.band] || 0) - (BAND_RANK[x.band] || 0); })[0];
+    var kv = [
+      ["Executives", people.join("<br>") || muted("None recorded")],
+      ["Event lead", (ev.lead ? esc(ev.lead) : muted("Not known")) + "<br>" + (ev.lead_team ? esc(ev.lead_team) : muted("Lead team not known"))],
+      ["Types", esc(Object.keys(types).sort().join(" + "))],
+      ["Highest priority", top.priority ? "P" + top.priority + " · " + esc(top.priority_label) : esc(top.priority_label) || muted("Not set")],
+      ["Largest reach", biggest && biggest.band ? esc(biggest.band) + " " + muted("planned audience band") : muted("Not known")]
+    ];
+    var list = '<ul class="dr-list">' + ev.activity_keys.map(function (k) {
+      var a = DETAIL[k];
+      return '<li><button class="dr-link" data-key="' + esc(k) + '">' + esc(a.title) + "</button> " +
+        muted(shortDay(a.day) + " · " + (a.support ? "supporting" : a.people.map(function (p) { return p.name; }).join(", ")) + " · " + a.type + (a.priority ? " · P" + a.priority : "")) + "</li>";
+    }).join("") + "</ul>";
+    $("dr-body").innerHTML = '<p class="dr-desc' + (ev.description ? "" : " none") + '">' + (ev.description ? esc(ev.description) : "No description entered.") + "</p>" +
+      '<dl class="kv">' + kv.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("") + "</dl>" +
+      '<div class="dr-list-title">Activities in this event</div>' + list;
+    all("#dr-body .dr-list .dr-link").forEach(function (b) { b.onclick = function () { openDrawer(b.dataset.key); }; });
+    $("dr-prev").disabled = true; $("dr-next").disabled = true;
+    $("drawer").classList.add("on"); $("drawer").setAttribute("aria-hidden", "false");
+    $("scrim").classList.add("on");
+    $("dr-close").focus();
+  }
+  function closeDrawer() {
+    // Focus leaves the drawer before it is hidden: hiding an element that still
+    // holds focus strands a screen-reader user inside something invisible. The
+    // element that opened it may have been redrawn since (the Top line is
+    // rebuilt on every filter change), so focus is released when it is still
+    // inside after the attempt to return it.
+    if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus();
+    if ($("drawer").contains(document.activeElement)) document.activeElement.blur();
+    $("drawer").classList.remove("on", "about-mode"); $("drawer").setAttribute("aria-hidden", "true");
+    $("scrim").classList.remove("on");
+    current = null;
+  }
+  function openAbout() {
+    if (current === null) lastFocus = document.activeElement;
+    current = "about";
+    $("dr-id").textContent = "About this data";
+    $("dr-title").textContent = "What this page shows and leaves out";
+    $("dr-when").textContent = "Data as of " + metaValue("Data as of") + " · generated " + metaValue("Generated");
+    $("dr-flags").innerHTML = "";
+    $("dr-body").innerHTML = '<div class="about">' + $("about-content").innerHTML + "</div>";
+    $("dr-prev").disabled = true; $("dr-next").disabled = true;
+    $("drawer").classList.add("on", "about-mode"); $("drawer").setAttribute("aria-hidden", "false");
+    $("scrim").classList.add("on");
+    $("dr-close").focus();
+  }
+  $("about").onclick = openAbout;
+  function step(d) { var list = visibleKeys(), pos = list.indexOf(current); if (pos >= 0 && list[pos + d]) openDrawer(list[pos + d]); }
+
+  rows.concat(pcells).forEach(function (r) { r.onclick = function () { openDrawer(r.dataset.key); }; });
+  weeks.forEach(function (w) {
+    w.querySelector(".week-head").onclick = function () {
+      var i = w.dataset.week, now = w.classList.contains("open");
+      state.open[i] = !now; state.shut[i] = now; apply();
+    };
+  });
+  events.forEach(function (e) {
+    var id = e.dataset.event + ":" + e.dataset.week;
+    e.querySelector(".event-head").onclick = function () {
+      var now = e.classList.contains("open");
+      state.ev[id] = !now; state.evShut[id] = now; apply();
+    };
+    e.querySelector(".ev-open").onclick = function () { openEvent(e.dataset.event); };
+  });
+  all(".sd").forEach(function (b) { b.onclick = function () { jumpToDay(b.dataset.day); }; });
+  var q = $("q"), timer;
+  // A browser may restore the search text on reload; the filter starts from what is shown.
+  state.q = q.value.trim();
+  q.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { state.q = q.value.trim(); state.shut = {}; state.evShut = {}; apply(); }, 120); });
+  $("expand").onclick = function () {
+    var allOpen = weeks.every(function (w) { return w.classList.contains("open"); });
+    weeks.forEach(function (w) { state.open[w.dataset.week] = allOpen ? w.classList.contains("focus") : true; });
+    if (allOpen) state.autoOpen = {};
+    apply();
+  };
+  // No Print button: the One-pager PDF and the Excel export are the two ways
+  // out. The browser's own print (Ctrl+P) still gets the clean print layout.
+
+  // --- Excel export: exactly the rows the page shows, in its order ----------
+  // Long text columns wrap instead of running into their neighbour, which cut
+  // names off at the column edge. The widths are set so all sixteen columns
+  // fit one A4 landscape page width at about 70%, still legible on paper.
+  var XLSX_COLUMNS = [
+    {header: "Date", width: 11}, {header: "Day", width: 5}, {header: "Week", width: 6},
+    {header: "Executives", width: 22, wrap: true}, {header: "Level", width: 7},
+    {header: "Activity", width: 32, wrap: true}, {header: "Type", width: 9},
+    {header: "Channel", width: 16, wrap: true}, {header: "Priority", width: 15, wrap: true},
+    {header: "Reach", width: 9}, {header: "Lead team", width: 20, wrap: true},
+    {header: "Lead", width: 15, wrap: true}, {header: "Event / series", width: 22, wrap: true},
+    {header: "Short notice", width: 8}, {header: "Data %", width: 7}, {header: "Tracking ID", width: 20}];
+  function priorityText(a) { return a.priority ? "P" + a.priority + " " + a.priority_label : a.priority_label || ""; }
+  function levelText(list) {
+    var seen = {}; list.forEach(function (a) { a.people.forEach(function (p) { if (p.level) seen[p.level] = 1; }); });
+    return ["BoD", "GEB", "GEB-1"].filter(function (l) { return seen[l]; }).join(" · ");
+  }
+  function activityCells(a, iso) {
+    var tag = a.support ? "Supporting · " + EVENTS[a.event].title
+      : a.event ? EVENTS[a.event].title : a.series ? "Series: " + a.series : "";
+    return [{date: a.day, dateOnly: true}, shortDay(a.day).split(" ")[0], iso,
+      a.people.map(function (p) { return p.name; }).join(", "), levelText([a]), a.title,
+      a.type, a.channel, priorityText(a), a.band, a.lead_team, a.lead, tag,
+      a.short_notice ? "Yes" : "", +a.completeness, a.tracking_id];
+  }
+  // The parent row describes the event as the page's event row does -- all of
+  // its activities this week -- and says when a filter left fewer of them.
+  function eventCells(key, everyone, shown, iso) {
+    var leaders = everyone.filter(function (a) { return !a.support; });
+    var people = [];
+    leaders.forEach(function (a) { a.people.forEach(function (p) { if (people.indexOf(p.name) < 0) people.push(p.name); }); });
+    var types = {}; everyone.forEach(function (a) { types[a.type] = 1; });
+    var top = everyone.slice().sort(byRank)[0];
+    var biggest = everyone.slice().sort(function (x, y) { return (BAND_RANK[y.band] || 0) - (BAND_RANK[x.band] || 0); })[0];
+    var days = everyone.map(function (a) { return a.day; }).sort();
+    var span = days[0] === days[days.length - 1] ? wdm(days[0]) : wdm(days[0]) + " – " + wdm(days[days.length - 1]);
+    return [{date: days[0], dateOnly: true}, shortDay(days[0]).split(" ")[0], iso, people.join(", "),
+      levelText(leaders), EVENTS[key].title, Object.keys(types).sort().join(" + "), "",
+      priorityText(top), biggest.band, EVENTS[key].lead_team, EVENTS[key].lead,
+      "Event · " + span + " · " + plural(leaders.length, "GEB activity", "GEB activities") +
+        (everyone.length > leaders.length ? " + " + (everyone.length - leaders.length) + " supporting" : "") +
+        (shown.length < everyone.length ? " · filtered: " + shown.length + " of " + everyone.length + " shown" : ""),
+      "", "", ""];
+  }
+  // A forwarded file has to say on its own what it is: which weeks, which
+  // filter (the same sentence the printed page carries) and how fresh the
+  // data was.
+  function weekSpan(chosen) {
+    var first = chosen[0].dataset.iso, last = chosen[chosen.length - 1].dataset.iso;
+    return first === last ? "Week " + first : "Weeks " + first + "–" + last;
+  }
+  function metaValue(label) {
+    var hit = all(".meta div").filter(function (d) { return d.querySelector("span").textContent === label; })[0];
+    return hit ? hit.querySelector("b").textContent : "";
+  }
+  function xlsxTitle(chosen, out) {
+    var dates = function (w) { return w.querySelector(".wk-dates").textContent.split(" – "); };
+    // Counted as the page counts: supporting activities ride along, uncounted.
+    var activities = out.filter(function (r) { return !r.bold && r.cells[0] !== "" && String(r.cells[12]).indexOf("Supporting") !== 0; }).length;
+    var events = out.filter(function (r) { return r.bold; }).length;
+    return ["Week Ahead · " + weekSpan(chosen) + " · " + dates(chosen[0])[0] + " – " + dates(chosen[chosen.length - 1])[1],
+      $("print-filters").textContent,
+      "Data as of " + metaValue("Data as of") + " · generated " + metaValue("Generated") + " · " +
+        plural(activities, "activity", "activities") + (events ? ", " + plural(events, "event", "events") : "")];
+  }
+  function exportXlsx(period) {
+    var focusOnly = period === "focus";
+    var chosen = focusOnly ? weeks.filter(function (w) { return w.classList.contains("focus"); }) : weeks;
+    var out = [];
+    chosen.forEach(function (w) {
+      var iso = +w.dataset.iso;
+      all(".day", w).forEach(function (d) {
+        var items = d.querySelector(".day-items");
+        Array.prototype.forEach.call(items ? items.children : [], function (el) {
+          if (el.classList.contains("row") && !el.hidden) {
+            out.push({cells: activityCells(DETAIL[el.dataset.key], iso)});
+          } else if (el.classList.contains("event") && !el.hidden) {
+            var everyone = all(".row", el).map(function (r) { return DETAIL[r.dataset.key]; });
+            var shown = all(".row", el).filter(function (r) { return !r.hidden; })
+              .map(function (r) { return DETAIL[r.dataset.key]; });
+            if (!shown.length) return;
+            out.push({cells: eventCells(el.dataset.event, everyone, shown, iso), bold: true});
+            shown.forEach(function (a) { out.push({cells: activityCells(a, iso), level: 1}); });
+          }
+        });
+      });
+    });
+    if (!out.length) out.push({cells: ["", "", "", "", "", "No activities match the current filters"]});
+    // Year and padded week: a horizon across New Year reads 2026-W52_to_2027-W03.
+    var label = function (w) { return w.dataset.isoyear + "-W" + ("0" + w.dataset.iso).slice(-2); };
+    var name = "CPLAN_coming-up_" + label(chosen[0]) +
+      (chosen.length > 1 ? "_to_" + label(chosen[chosen.length - 1]) : "") + ".xlsx";
+    var blob = window.CplanXlsx.build({sheetName: "Coming up", columns: XLSX_COLUMNS, rows: out,
+      title: xlsxTitle(chosen, out),
+      print: {landscape: true, fitToWidth: true, footer: "CPLAN · Week Ahead · " + weekSpan(chosen)}});
+    saveBlob(blob, name);
+  }
+  // A file the page made itself goes to the browser's downloads, no dialog.
+  function saveBlob(blob, name) {
+    var link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 0);
+  }
+  // Export: a small menu, one entry per period, so the period is chosen and
+  // the file written in one click.
+  function xlsxMenu(on) {
+    $("xlsx-pop").hidden = !on; $("xlsx").classList.toggle("open", on);
+    $("xlsx").setAttribute("aria-expanded", on ? "true" : "false");
+    if (on) $("xlsx-pop").querySelector(".menu-item").focus();
+  }
+  $("xlsx").onclick = function (e) { e.stopPropagation(); pickers.forEach(function (p) { if (p.toggle) p.toggle(false); }); xlsxMenu($("xlsx-pop").hidden); };
+  $("xlsx-pop").onclick = function (e) { e.stopPropagation(); };
+  all("#xlsx-pop .menu-item").forEach(function (b) { b.onclick = function () { xlsxMenu(false); exportXlsx(b.dataset.period); }; });
+  document.addEventListener("click", function () { xlsxMenu(false); });
+  $("dr-close").onclick = closeDrawer;
+  $("dr-x").onclick = closeDrawer;
+  $("scrim").onclick = closeDrawer;
+  $("dr-prev").onclick = function () { step(-1); };
+  $("dr-next").onclick = function () { step(1); };
+  document.addEventListener("keydown", function (e) {
+    if (current !== null && e.key === "Escape") { closeDrawer(); return; }
+    if (!$("xlsx-pop").hidden && e.key === "Escape") { xlsxMenu(false); $("xlsx").focus(); return; }
+    var openPicker = pickers.filter(function (p) { return p.pop && !p.pop.hidden; })[0];
+    if (openPicker && e.key === "Escape") { openPicker.toggle(false); openPicker.trigger.focus(); return; }
+    if (e.key === "/" && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+    if (current !== null && (e.key === "ArrowDown" || e.key === "j")) { e.preventDefault(); step(1); return; }
+    if (current !== null && (e.key === "ArrowUp" || e.key === "k")) { e.preventDefault(); step(-1); return; }
+    if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); q.select(); }
+  });
+  // Print shows every week and every event; the reader's own state returns after.
+  // The one-pager prints its own sheet, so it leaves the fold state alone.
+  var pageTitle = document.title;
+  window.addEventListener("beforeprint", function () {
+    if (document.documentElement.classList.contains("onepager")) return;
+    state.printing = true; apply();
+  });
+  window.addEventListener("afterprint", function () {
+    document.documentElement.classList.remove("onepager");
+    document.title = pageTitle;
+    state.printing = false; apply();
+  });
+
+  // --- The one-pager --------------------------------------------------------
+  // Next week as an executive reads it: four figures, what stands out, the
+  // week by day, one line for each later week. Built from what the filters
+  // leave, so a filtered page prints a filtered sheet that says so.
+  var TOP_BAND = Math.max.apply(null, Object.keys(BAND_RANK).map(function (b) { return BAND_RANK[b]; }));
+  function longDay(s) { var d = parse(s); return wdm(s) + " " + d.getUTCFullYear(); }
+  function leadersIn(week) {
+    var seen = {};
+    return all(".row", week).filter(function (r) { return isLeader(r) && passes(r); })
+      .map(function (r) { return r.dataset.key; })
+      .filter(function (k) { return seen[k] ? false : (seen[k] = true); })
+      .map(function (k) { return DETAIL[k]; });
+  }
+  var fullDays = [];
+  function names(a) { return a.people.map(function (p) { return p.name; }).join(", "); }
+  // The start time leads the names, quieter than they are: it stays visible in
+  // the densest layouts, which cut the grey line and end long names early.
+  function who(a) { return (a.time ? '<span class="op-time">' + esc(a.time) + " · </span>" : "") + esc(names(a)); }
+  function standsOut(a) { return a.priority === 1 || (a.type === "External" && BAND_RANK[a.band] === TOP_BAND); }
+  function card(a) {
+    var sub = [a.channel, a.type, a.type === "External" ? a.band : ""].filter(Boolean).join(" · ");
+    return '<div class="op-card' + (a.type === "External" ? " ext" : "") + (a.priority === 1 ? " p1" : "") + '">' +
+      '<div class="op-who">' + who(a) + "</div>" +
+      '<div class="op-what">' + esc(a.title) + "</div>" +
+      '<div class="op-sub">' + esc(sub) + (a.event ? " · part of " + esc(EVENTS[a.event].title) : "") + "</div></div>";
+  }
+  function buildOnePager() {
+    var focus = document.querySelector(".week.focus");
+    var acts = leadersIn(focus).sort(byRank);
+    var first = focus.querySelector(".day").id.slice(4), monday = parse(first);
+    var days = [];
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(monday.getTime() + i * 864e5).toISOString().slice(0, 10);
+      var mine = acts.filter(function (a) { return a.day === d; });
+      if (i < 5 || mine.length) days.push({ day: d, acts: mine });
+    }
+    var execs = {}; acts.forEach(function (a) { a.people.forEach(function (p) { execs[p.name] = 1; }); });
+    var ext = acts.filter(function (a) { return a.type === "External"; }).length;
+    var p1 = acts.filter(function (a) { return a.priority === 1; }).length;
+    var span = wdm(days[0].day) + " – " + longDay(new Date(monday.getTime() + 6 * 864e5).toISOString().slice(0, 10));
+    var fig = function (n, label, cls) { return '<div class="op-fig' + (cls || "") + '"><b>' + n + "</b><span>" + label + "</span></div>"; };
+    // What stands out, in the order of the week.
+    var hl = acts.filter(standsOut).sort(function (x, y) { return x.day < y.day ? -1 : x.day > y.day ? 1 : byRank(x, y); });
+    var hlHtml = hl.length ? '<ul class="op-list">' + hl.slice(0, 5).map(function (a) {
+      return '<li><span class="d">' + esc(shortDay(a.day)) + '</span><span class="w">' + esc(names(a)) + "</span><span>" + esc(a.title) +
+        "</span>" + (a.priority === 1 ? '<span class="why p1">Share price sensitive</span>' : '<span class="why">External · reach ' + esc(a.band) + "</span>") + "</li>";
+    }).join("") + "</ul>" + (hl.length > 5 ? '<div class="more">+ ' + (hl.length - 5) + " more in the week below</div>" : "")
+      : '<div class="op-empty">No share-price-sensitive or high-reach external activity planned.</div>';
+    var weekHtml = '<div class="op-week" style="grid-template-columns: repeat(' + days.length + ', minmax(0, 1fr))">' +
+      days.map(function (d) {
+        return '<div class="op-day"><h4>' + esc(shortDay(d.day).split(" ")[0]) + " <span>" + esc(wdm(d.day).split(" ").slice(1).join(" ")) + "</span></h4>" +
+          (d.acts.length ? d.acts.map(card).join("") + '<div class="more" hidden></div>' : '<div class="op-none">Nothing planned</div>') + "</div>";
+      }).join("") + "</div>";
+    var ahead = weeks.filter(function (w) { return !w.classList.contains("focus"); }).map(function (w) {
+      var list = leadersIn(w).sort(byRank), shown = [], seenEv = {};
+      list.forEach(function (a) {
+        if (shown.length >= 3) return;
+        if (a.event) { if (seenEv[a.event]) return; seenEv[a.event] = 1; }
+        shown.push({ day: a.day, p1: a.priority === 1, label: shortDay(a.day) + " " + (a.event ? EVENTS[a.event].title : a.title) });
+      });
+      // The three that matter most, told in the order they happen.
+      shown = shown.sort(function (x, y) { return x.day < y.day ? -1 : x.day > y.day ? 1 : 0; })
+        .map(function (e) { return e.p1 ? "<b>" + esc(e.label) + "</b>" : esc(e.label); });
+      var n1 = list.filter(function (a) { return a.priority === 1; }).length;
+      return '<li><span class="d">Week ' + esc(w.dataset.iso) + '</span><span class="w">' + plural(list.length, "activity", "activities") +
+        (n1 ? ' · <span style="color: var(--primary)">' + n1 + " share price sensitive</span>" : "") + '</span><span class="top">' + (shown.join(" · ") || "Nothing entered yet") + "</span></li>";
+    }).join("");
+    var filtered = filtersActive() ? '<div class="op-filter">' + esc($("print-filters").textContent) + "</div>" : "";
+    var head = function (title, sub) {
+      return '<div class="op-head"><div class="op-title"><h2><b>Week Ahead</b> · Week ' + esc(focus.dataset.iso) + title + "</h2><div>" + esc(span) + sub + "</div></div>" +
+        '<div class="op-asof">Data as of <b>' + esc(metaValue("Data as of")) + "</b></div></div>" + filtered;
+    };
+    // The foot says when the data is from and nothing more about the source.
+    var foot = '<div class="op-foot"><span>CPLAN · Week Ahead · data as of ' + esc(metaValue("Data as of")) + " · generated " + esc(metaValue("Generated")) +
+      '</span><span><i class="op-key"></i>Internal<i class="op-key ext"></i>External<i class="op-key p1"></i>Share price sensitive</span></div>';
+    fullDays = days.filter(function (d) { return d.acts.length; });
+    var fullPage = function (title) {
+      return '<div class="op-full" hidden>' + head(title, " · every activity, most important first each day") + '<div class="op-cols"></div>' + foot + "</div>";
+    };
+    $("op-sheet").innerHTML = '<div class="op-p1">' +
+      head("", " · Communication activities with GEB and GEB-1 involvement") +
+      '<div class="op-top"><div><div class="op-sec">At a glance</div><div class="op-figs">' +
+        fig(acts.length, "activities") + fig(Object.keys(execs).length, "executives involved") +
+        fig(ext, "external") + fig(p1, "share price sensitive", p1 ? " p1" : "") + "</div></div>" +
+        '<div><div class="op-sec">Stands out</div>' + hlHtml + "</div></div>" +
+      '<div class="op-sheet-week"><div class="op-sec">The week by day</div>' + weekHtml + "</div>" +
+      '<div class="op-sheet-week"><div class="op-sec">Looking ahead <span style="text-transform: none; letter-spacing: 0; font-weight: 400">· later weeks are still being entered</span></div><ul class="op-list op-ahead">' + ahead + "</ul></div>" +
+      foot + "</div>" +
+      fullPage(" · full list") + fullPage(" · full list, continued");
+    fitSheet();
+    return "Week Ahead - Week " + focus.dataset.iso + " - " + span;
+  }
+  // One page, always: the sheet is laid out off screen at the page's own width
+  // and made denser step by step until it fits -- first without the channel
+  // lines, then one line per activity, then each day shows its most important
+  // activities and counts the rest. Only then does a second page follow with
+  // the full list, so a normal week stays one page.
+  // Off screen at the printed page's own width and type: the layout the print
+  // shows and the PDF writer draws.
+  function stageSheet(on) {
+    $("op-sheet").style.cssText = on ? "display: block; position: absolute; left: -10000px; top: 0; width: " +
+      273 * 96 / 25.4 + "px; font-size: 8.5pt; line-height: 1.3" : "";
+  }
+  function fitSheet() {
+    var sheet = $("op-sheet"), first = sheet.querySelector(".op-p1"), mm = 96 / 25.4, limit = 188 * mm;
+    stageSheet(true);
+    var tall = function () { return first.scrollHeight > limit; };
+    if (tall()) first.classList.add("op-d1");
+    if (tall()) first.classList.add("op-d2");
+    var dayCols = all(".op-day", first), most = Math.max.apply(null, dayCols.map(function (d) { return all(".op-card", d).length; }));
+    for (var cap = most - 1; tall() && cap >= 2; cap--) {
+      dayCols.forEach(function (d) {
+        var cards = all(".op-card", d), more = d.querySelector(".more");
+        cards.forEach(function (c, i) { c.classList.toggle("cut", i >= cap); });
+        if (more) { more.hidden = cards.length <= cap; more.textContent = "+ " + (cards.length - cap) + " more in the full list"; }
+      });
+    }
+    if (first.querySelector(".op-card.cut")) layoutFull(sheet, limit);
+    stageSheet(false);
+  }
+  // The full list gets two pages at most, each with its own head. It fills
+  // page 2 column by column and carries the rest to page 3 under a repeated
+  // day heading. Should even that not hold the week, the rows go to one line
+  // each, then every day lists its most important activities and counts the
+  // rest -- three pages is the limit, never a fourth.
+  function fullRow(a) {
+    return '<div class="op-row' + (a.type === "External" ? " ext" : "") + (a.priority === 1 ? " p1" : "") + '"><span class="op-who">' + who(a) +
+      '</span><span class="op-what">' + esc(a.title) + '</span><span class="op-sub">' + esc([a.channel, a.type === "External" ? a.band : ""].filter(Boolean).join(" · ")) + "</span></div>";
+  }
+  function fullRows(cap) {
+    return fullDays.map(function (d) {
+      var rest = d.acts.length - cap;
+      return "<h4>" + esc(shortDay(d.day).split(" ")[0]) + " <span>" + esc(wdm(d.day).split(" ").slice(1).join(" ")) + " · " +
+        plural(d.acts.length, "activity", "activities") + "</span></h4>" + d.acts.slice(0, cap).map(fullRow).join("") +
+        (rest > 0 ? '<div class="op-row op-rest">+ ' + rest + " more · the Excel export lists them all</div>" : "");
+    }).join("");
+  }
+  function firstSpill(cols) {
+    var edge = cols.getBoundingClientRect().right - 1;
+    return Array.prototype.slice.call(cols.children).filter(function (e) { return e.getBoundingClientRect().left >= edge; })[0];
+  }
+  function layoutFull(sheet, limit) {
+    var pages = all(".op-full", sheet), cols = pages.map(function (p) { return p.querySelector(".op-cols"); });
+    pages.forEach(function (p) { p.hidden = false; });
+    var height = limit - pages[0].scrollHeight - 4 * 96 / 25.4;
+    cols.forEach(function (c) { c.style.height = height + "px"; });
+    var most = Math.max.apply(null, fullDays.map(function (d) { return d.acts.length; }));
+    var steps = [[most, false], [most, true]];
+    for (var cap = most - 1; cap >= 1; cap--) steps.push([cap, true]);
+    for (var i = 0; i < steps.length; i++) {
+      pages.forEach(function (p) { p.classList.toggle("op-l1", steps[i][1]); });
+      cols[0].innerHTML = fullRows(steps[i][0]); cols[1].innerHTML = "";
+      var spill = firstSpill(cols[0]);
+      if (spill) {
+        if (spill.previousElementSibling && spill.previousElementSibling.tagName === "H4") spill = spill.previousElementSibling;
+        if (spill.tagName !== "H4") {
+          var day = spill; while (day.tagName !== "H4") day = day.previousElementSibling;
+          day = day.cloneNode(true); day.querySelector("span").textContent += " · continued";
+          cols[1].appendChild(day);
+        }
+        while (spill) { var next = spill.nextElementSibling; cols[1].appendChild(spill); spill = next; }
+      }
+      if (!firstSpill(cols[1])) break;
+    }
+    pages[1].hidden = !cols[1].children.length;
+  }
+  // The button saves the sheet as a PDF straight to the downloads: pdf.js
+  // draws the sheet exactly as laid out above, page by page, so the PDF and
+  // the print never differ and any change to the sheet reaches the PDF by
+  // itself. Alt-click -- and any failure of the writer -- opens the print
+  // dialog instead, with the same sheet.
+  function savePdf(title) {
+    var sheet = $("op-sheet"), pages;
+    stageSheet(true);
+    try {
+      pages = [sheet.querySelector(".op-p1")].concat(all(".op-full", sheet).filter(function (p) { return !p.hidden; }));
+      var blob = window.CplanPdf.fromElements(pages, {width: 297, height: 210, left: 12, top: 10, title: title});
+    } finally { stageSheet(false); }
+    saveBlob(blob, title + ".pdf");
+  }
+  function printSheet(title) {
+    document.title = title;
+    document.documentElement.classList.add("onepager");
+    window.print();
+  }
+  $("onepager").onclick = function (e) {
+    // The sheet is rebuilt each time; the title names the file.
+    var title = buildOnePager();
+    if (e.altKey) return printSheet(title);
+    try { savePdf(title); } catch (err) { printSheet(title); }
+  };
+
+  apply();
+})();
+</script>
+</body>
+</html>
+<!--ROWS
+[tile_count]
+    <div class="tile"><div class="tile-label">{{ label }}</div><div class="tile-value" data-tile="count">{{ value }}</div><div class="tile-sub" data-tile="count-sub">{{ sub }}</div></div>
+
+[tile_split]
+    <div class="tile"><div class="tile-label">Internal · External</div><div class="tile-value"><span data-tile="internal">{{ internal }}</span><span class="sep">·</span><span data-tile="external">{{ external }}</span></div><div class="tile-sub">by planned channel type</div></div>
+
+[tile_p1]
+    <div class="tile p1{{ zero }}"><div class="tile-label">Share price sensitive</div><div class="tile-value" data-tile="p1">{{ value }}</div><div class="tile-sub">priority 1 activities in the focus week</div></div>
+
+[tile_short]
+    <div class="tile"><div class="tile-label">Short notice</div><div class="tile-value" data-tile="short">{{ value }}</div><div class="tile-sub">entered less than {{ days }} days ahead</div></div>
+
+[strip_week]
+    <div class="sw{{ focus }}">
+      <div class="sw-label"><b>Week {{ iso_week }}</b> · <span class="sw-count">{{ count }}</span>{{ phrase }}</div>
+      <div class="sw-days">
+{{ days }}
+      </div>
+      <div class="sw-dates">{{ dates }}</div>
+    </div>
+
+[strip_day]
+        <button class="sd" data-day="{{ day }}" aria-label="{{ aria }}"{{ disabled }}><span class="cnt">{{ count }}</span><span class="p1dot{{ dot }}"></span></button>
+
+[strip_date]
+<span class="{{ weekend }}">{{ initial }} {{ number }}</span>
+
+[level_group]
+<div id="src-lvl" hidden>{{ chips }}</div>
+
+[level_chip]
+<span data-value="{{ value }}">{{ label }}</span>
+
+[exec_group]
+<div id="src-person" hidden>{{ options }}</div>
+
+[exec_option]
+<span data-value="{{ value }}">{{ label }}</span>
+
+[week]
+    <section class="week open{{ focus }}" data-week="{{ index }}" data-iso="{{ iso_week }}" data-isoyear="{{ iso_year }}">
+      <button class="week-head" aria-expanded="true"><span class="wk-title">Week {{ iso_week }}{{ tag }}<span class="wk-dates">{{ dates }}</span></span><span class="wk-sum"><span class="wk-sum-text">{{ summary }}</span><span class="p1">{{ p1_text }}</span></span><span class="wk-toggle">Hide</span><span class="chev"></span></button>
+{{ top }}
+      <div class="wk-body">
+{{ days }}
+        <div class="nomatch" hidden>No activity in this week matches the filters.</div>
+      </div>
+    </section>
+
+[week_tag]
+<span class="tag">{{ text }}</span>
+
+[week_top]
+      <div class="wk-top"><b>Top</b><span class="wk-top-items">{{ items }}</span></div>
+
+[week_empty]
+        <div class="wk-empty">Nothing entered yet for this week.</div>
+
+[day]
+        <div class="day" id="day-{{ day }}"><div class="day-label"><b>{{ weekday }}</b>{{ date }}</div><div class="day-items">
+{{ rows }}
+        </div></div>
+
+[day_none]
+          <div class="day-none">Nothing entered</div>
+
+[row]
+          <button class="row{{ support_class }}" data-key="{{ key }}" data-type="{{ type_attr }}" data-pri="{{ pri }}" data-levels="{{ levels }}" data-week="{{ week }}" data-day="{{ day }}" data-support="{{ support }}" data-event="{{ event }}" data-people="{{ people }}"><span class="who"><span class="when">{{ when }}</span>{{ who }}</span><span class="what"><span class="what-title">{{ title }}{{ flags }}</span><br><span class="what-sub">{{ sub }}</span></span><span class="col-type">{{ type }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span class="arrow"></span></button>
+
+[event]
+          <div class="event open" data-event="{{ key }}" data-week="{{ week }}"><button class="event-head" aria-expanded="true"><span class="ev-who">{{ who }}</span><span class="what"><span class="ev-title"><span class="ev-caret"></span>{{ title }}</span><br><span class="ev-sub">{{ sub }}</span></span><span class="col-type">{{ mix }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span></span></button><button class="ev-open" aria-label="Event details" title="Event details"><span class="arrow"></span></button><div class="ev-children">
+{{ rows }}
+          </div></div>
+
+[day_note]
+          <div class="day-note">{{ text }}</div>
+
+[flag_series]
+<span class="flag sup">Series: {{ title }}</span>
+
+[person]
+<span class="person">{{ name }}<span class="lvl">{{ level }}</span></span>
+
+[person_none]
+<span class="person none">No GEB/GEB-1 recorded</span>
+
+[flag_support]
+<span class="flag sup">Supporting</span>
+
+[flag_short]
+<span class="flag short">Short notice</span>
+
+[flag_gap]
+<span class="flag gap" title="{{ missing }}">Data {{ completeness }}%</span>
+
+[cal_col]
+<col>
+[cal_head]
+<th scope="col" data-day="{{ day }}"><b>{{ weekday }}</b>{{ date }}<small>{{ count }}</small></th>
+[cal_group]
+          <tr class="grp"><th colspan="{{ span }}" scope="colgroup">{{ label }}</th></tr>
+[cal_exec]
+          <tr class="cal-exec" data-exec="{{ exec }}"><th class="ex" scope="row">{{ name }}</th>{{ cells }}<td class="then">{{ later }}<button class="later-more" hidden></button><span class="then-empty"{{ empty_hidden }}>Nothing entered yet</span></td></tr>
+[cal_cell]
+<td data-day="{{ day }}">{{ items }}</td>
+[cal_item]
+<button class="pcell {{ kind }}{{ p1 }}" data-key="{{ key }}" data-type="{{ type_attr }}" data-pri="{{ pri }}" data-levels="{{ levels }}" data-day="{{ day }}" data-support="0" data-people="{{ people }}"><span class="t">{{ title }}</span><span class="s">{{ sub }}{{ flags }}</span></button>
+[cal_later]
+<button class="later-item" data-key="{{ key }}" data-type="{{ type_attr }}" data-pri="{{ pri }}" data-levels="{{ levels }}" data-day="{{ day }}" data-support="0" data-people="{{ people }}"><b>{{ when }}</b>{{ title }}</button>
+
+[footer_line]
+        <dt>{{ term }}</dt><dd>{{ text }}</dd>
+-->

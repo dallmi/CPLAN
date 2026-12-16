@@ -500,6 +500,10 @@ GEB/GEB-1 activities only. A pack running more than 8 weeks is a series rather
 than a moment: its activities stay single rows with a "Series" tag, and an event
 shows only in the weeks where it has a GEB/GEB-1 activity.
 
+A second way builds the same page in Power Automate, with no machine running:
+[`pipeline/cloud/README.md`](pipeline/cloud/README.md) (tested locally, not yet
+in the real environment).
+
 The filters sit in a bar at the top of the page that stays in view while the
 list scrolls: a search box, then Executive, Level, Type and Priority, and under
 **Advanced** Division, Region, Lead team and Channel. Each filter is a list of
