@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-12-16.5"
+$manifestVersion = "2026-12-16.6"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-12-16.5"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-16.5"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-16.6"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -940,6 +940,7 @@ $manifest = @(
     @{ Path = "pipeline\report\coming_up.py"; Marker = "def _zone_label"; Why = "the start time is shown as entered, with the time zone chosen for it (08:00 Abu Dhabi time) - an old copy writes Zurich behind every time" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "The place names the time zone, not where the activity is held"; Why = "the About panel says the place beside a time is its time zone - an old copy does not explain it" },
     @{ Path = "pipeline\report\coming_up_render.py"; Marker = "The start time first: of everything on the grey line"; Why = "the start time leads each row's grey line - an old copy writes channel and team only" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "The Monday comes from the strip"; Why = "the one-pager works for a week with nothing entered - in an old copy the button does nothing there" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "A double-barrelled name never breaks at its hyphen"; Why = "the one-pager moves a double-barrelled name to the next line whole - an old copy may break it after the hyphen" },
     @{ Path = "pipeline\studio\pdf.js";         Marker = "One ellipsis per cut line"; Why = "goes with the names kept whole in the template - an old copy can draw several ellipses on one shortened line" },
     @{ Path = "pipeline\studio\pdf.js";         Marker = "A word the browser broke over two lines"; Why = "a name broken at its hyphen is drawn line by line - an old copy draws it once, stretched wide and bold-looking across the column" },

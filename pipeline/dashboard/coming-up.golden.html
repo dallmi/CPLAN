@@ -2070,7 +2070,9 @@ ${print ? pageXml(print) : ''}</worksheet>`;
   function buildOnePager() {
     var focus = document.querySelector(".week.focus");
     var acts = leadersIn(focus).sort(byRank);
-    var first = focus.querySelector(".day").id.slice(4), monday = parse(first);
+    // The Monday comes from the strip, which draws every day: the list has no
+    // days for a week with nothing entered.
+    var monday = parse(document.querySelector(".sw.focus .sd").dataset.day);
     var days = [];
     for (var i = 0; i < 7; i++) {
       var d = new Date(monday.getTime() + i * 864e5).toISOString().slice(0, 10);

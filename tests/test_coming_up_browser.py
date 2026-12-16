@@ -791,6 +791,27 @@ def test_a_cut_line_of_several_pieces_ends_in_one_ellipsis(page):
     assert len([w for w in words if w == "\u2026"]) == 1, words
 
 
+@pytest.mark.parametrize("nothing_at_all", [False, True])
+def test_an_empty_week_still_gives_a_one_pager(page, tmp_path, nothing_at_all):
+    """The page lists no days for a week with no activity, and the button once
+    failed without a word because it read the Monday from that list."""
+    def change(data):
+        kept = [] if nothing_at_all else [a for a in data["activities"] if a["week"] > 0]
+        # Single activities only: an event may have lost its leadership rows.
+        data["activities"] = [dict(a, event="") for a in kept if not a.get("support")]
+        data["events"] = {}
+
+    _variant(page, tmp_path, change)
+    name, data = _save_pdf(page)
+    assert name == "Week Ahead - Week 49 - Mon 30 Nov – Sun 6 Dec 2026.pdf"
+    assert _pdf_pages(data) == 1
+    words = " ".join(_pdf_words(data))
+    assert words.count("Nothing planned") == 5
+    assert all(day in words for day in ("30 Nov", "1 Dec", "2 Dec", "3 Dec", "4 Dec"))
+    assert ("Nothing entered yet" in words) is nothing_at_all
+    assert page.messages == []
+
+
 def test_a_filtered_pdf_is_the_filtered_sheet(page):
     _open(page)
     _pick(page, "person", "Group CFO")
