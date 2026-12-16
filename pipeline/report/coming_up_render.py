@@ -111,8 +111,6 @@ def _plural(n, one, many):
 
 def focus_phrase(week, generated):
     """What the focus week is to the reader on the day the page was made."""
-    if week["partial"]:
-        return "rest of this week"
     return "next week" if _d(week["first_day"]) > generated.date() else "this week"
 
 
@@ -243,7 +241,7 @@ def _event_view(key, event, items, week, weeks, shown_before, levels_available):
     first, last = _d(days[0]), _d(days[-1])
     span = (weekday_day_month(first) if first == last
             else f"{weekday_day_month(first)} – {weekday_day_month(last)}")
-    sub = [f"Event · {span}",
+    sub = [f"Pack · {span}",
            _plural(len(leaders), "GEB activity", "GEB activities")
            + (f" + {supporting} supporting" if supporting else "")]
     if event["lead_team"]:
@@ -316,7 +314,7 @@ def _calendar_view(data, leaders, weeks, phrase):
         if others:
             sub.append("with " + ", ".join(others))
         if a.get("event"):
-            sub.append("part of event")
+            sub.append("part of a pack")
         return {**attrs(a),
                 "kind": "int" if a["type"] == "Internal" else "ext",
                 "p1": " p1" if a["priority"] == 1 else "",
@@ -377,8 +375,7 @@ def build_view(data):
     internal = sum(1 for a in focus if a["type"] == "Internal")
     p1 = sum(1 for a in focus if a["priority"] == 1)
     tiles = [
-        ("tile_count", {"label": esc("Activities in the rest of this week"
-                                     if weeks[0]["partial"] else f"Activities {phrase}"),
+        ("tile_count", {"label": esc(f"Activities {phrase}"),
                         "value": str(len(focus)),
                         "sub": esc(f"{_plural(len(leaders), 'activity', 'activities')} "
                                    "across all four weeks")}),
@@ -484,9 +481,8 @@ def build_view(data):
                 "entries": [("row", _row(e["activity"], levels_available)) if e["kind"] == "row"
                             else ("event", e["view"]) for e in day_entries] + notes,
             })
-        # A partial focus week says so in its tag; the dates stay bare.
         dates = f"{weekday_day_month(first)} – {weekday_day_month(last)}"
-        event_text = f" · {_plural(len(week_events), 'event', 'events')}" if week_events else ""
+        event_text = f" · {_plural(len(week_events), 'pack', 'packs')}" if week_events else ""
         # Every row shown is a leadership row or sits in an event that has one
         # this week, so a week with items always has leadership activities.
         summary = (f"{_plural(len(mine), 'activity', 'activities')} · "
@@ -507,31 +503,36 @@ def build_view(data):
     gaps = sum(1 for a in leaders if a["completeness"] < 100)
     # What the page leaves out, one short line a term -- a reader scans the
     # terms and reads only the line they care about.
-    footer = [("Social posts", "Planned in Sprinklr, not part of this source.")]
-    if data["hidden_excluded"]:
-        # The count is taken on load, across every file, date and activity --
-        # before the leadership filter and the horizon. Stating it as a fact
-        # about this view would tell a leadership reader that many of *their*
-        # activities are hidden, which nothing here can know.
-        n = data["hidden_excluded"]
-        footer.append(("Restricted", f"{_plural(n, 'row', 'rows')} marked not for general "
-                       f"circulation {'was' if n == 1 else 'were'} removed from the whole export. "
-                       "How many involve GEB/GEB-1 is unknown."))
+    footer = []
+    hidden = data.get("hidden_executives", 0)
+    if hidden:
+        # GEB/GEB-1 activities of these weeks only. The whole export's count
+        # says nothing a leadership reader can place, so it is not shown.
+        footer.append(("Non-public", f"{_plural(hidden, 'GEB/GEB-1 activity', 'GEB/GEB-1 activities')} "
+                       f"in these weeks {'is' if hidden == 1 else 'are'} excluded "
+                       "due to confidentiality."))
+    elif data["hidden_excluded"]:
+        footer.append(("Non-public", "Non-public activities are excluded due to confidentiality."))
     if gaps:
         footer.append(("Incomplete", f"{_plural(gaps, 'activity', 'activities')} "
                        f"{'has' if gaps == 1 else 'have'} incomplete planning data, "
                        "marked “Data %”."))
-    coverage = data.get("coverage")
-    if coverage:
-        footer.append(("In events", f"{coverage['geb_in_events']} of {coverage['geb_total']} "
-                       "GEB/GEB-1 activities; the rest stand alone."))
-        for title, days in coverage.get("series", []):
-            span = "no end date" if days is None else f"running {days} days"
-            footer.append(("Series", f"Not grouped: {title}, {span}."))
-        for title, count in coverage.get("packs_over_cap", []):
-            footer.append(("Too large", f"Not grouped: {title}, {count} activities."))
     if not levels_available:
         footer.append(("Levels", "GEB and GEB-1 cannot be told apart without the member list."))
+    # The page calls a grouped pack "Pack"; the data calls it `event`. An
+    # activity with its own row can belong to a pack too (a series, or the only
+    # one in these weeks), so the sentence counts rows, not membership.
+    # How far grouping reaches belongs to the definition of the term, not to
+    # what is missing: every one of these activities is on the page. Series and
+    # oversized packs are named in the refresh log, not here.
+    in_events = sum(1 for a in leaders if a.get("event"))
+    single = len(leaders) - in_events
+    event_coverage = ""
+    if in_events:
+        event_coverage = (f" {in_events} of the {len(leaders)} GEB/GEB-1 activities on this page "
+                          f"{'is' if in_events == 1 else 'are'} in such a row"
+                          + (f"; the other {single} {'has its' if single == 1 else 'have their'} "
+                             f"own {'row' if single == 1 else 'rows'}." if single else "."))
     age = int(data.get("export_age_days") or 0)
 
     calendar = _calendar_view(data, leaders, weeks, phrase)
@@ -556,7 +557,11 @@ def build_view(data):
             "meta_json": esc(json.dumps({"band_rank": BAND_RANK, "field_labels": FIELD_LABELS},
                                         ensure_ascii=False, sort_keys=True)),
             "short_notice_days": str(SHORT_NOTICE_DAYS),
+            "event_coverage": esc(event_coverage),
+            "left_out_hidden": "" if footer else " hidden",
             "series_weeks": str(SERIES_AFTER_DAYS // 7),
+            # Every label that names the focus week takes it from here.
+            "focus_phrase": esc(phrase),
             "focus_option": esc(phrase[:1].upper() + phrase[1:]),
             "xlsx_js": xlsx_writer(),
             "pdf_js": pdf_writer(),
@@ -586,7 +591,7 @@ def _top_label_row(activity):
 def _top_label_event(first_day, title, best):
     day = _d(first_day)
     suffix = ", P1" if best["priority"] == 1 else ""
-    return f"{WEEKDAYS[day.weekday()]} {day.day} · {title} (event{suffix})"
+    return f"{WEEKDAYS[day.weekday()]} {day.day} · {title} (pack{suffix})"
 
 
 # ---------------------------------------------------------------------------

@@ -1,5 +1,9 @@
 # Week Ahead in the agent: a table in the chat, the same Excel on request
 
+> **Changed 2026-12-16:** the focus week is always whole, from its Monday: the
+> current week Monday to Thursday, the next one from Friday. "The rest of the
+> current week, from today" below no longer holds.
+
 **Date:** 2026-11-30
 **Status:** approved 2026-11-30
 **Builds on:** [`2026-11-27-coming-up-exports-design.md`](2026-11-27-coming-up-exports-design.md),

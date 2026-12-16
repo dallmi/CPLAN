@@ -459,7 +459,7 @@ Put the question's filters into `table(...)`, as shown below. Show what it print
 
 All arguments are optional and they combine. Leave out what the question does not ask for.
 
-- `period="focus"` (the default) is the week ahead. From Monday to Thursday that is the rest of this week; from Friday to Sunday it is next week. Use `period="all"` for the next four weeks, "this month" or "the coming weeks".
+- `period="focus"` (the default) is one whole week, Monday to Sunday: from Monday to Thursday this week, from Friday to Sunday next week. Use `period="all"` for the next four weeks, "this month" or "the coming weeks".
 - `executive="<exact name>"`: one person, by the name the data holds. If the name does not match, the error lists every name; pick the one meant and run again. **Never map a role to a person** from your own knowledge ("the CFO", "our head of IR"): the data holds names, not roles. If the question names a role, ask which executive is meant.
 - `level=["GEB"]`, `["GEB-1"]` or `["BoD"]`.
 - `type=["External"]` or `["Internal"]`.

@@ -149,7 +149,7 @@ def test_the_log_line_reports_events_and_coverage(csv_dir, tmp_path, capsys):
     result = build(today=FRIDAY, input_dir=csv_dir, out=tmp_path / OUTPUT_NAME)
     line = [l for l in capsys.readouterr().out.splitlines() if "Wrote" in l][-1]
     assert result.events >= 1
-    assert f"{result.geb_in_events} in {result.events} event" in line
+    assert f"{result.geb_in_events} in {result.events} pack" in line
 
 
 def test_an_oversized_pack_is_named_in_the_log(csv_dir, tmp_path, capsys, monkeypatch):
@@ -164,7 +164,7 @@ def test_an_oversized_pack_is_named_in_the_log(csv_dir, tmp_path, capsys, monkey
 def test_the_log_says_how_many_activities_were_left_out(csv_dir, tmp_path, capsys):
     build(today=FRIDAY, input_dir=csv_dir, out=tmp_path / OUTPUT_NAME)
     out = capsys.readouterr().out
-    assert re.search(r"\d+ activit(y|ies) without GEB/GEB-1 outside any event left out", out)
+    assert re.search(r"\d+ activit(y|ies) without GEB/GEB-1 outside any pack shown left out", out)
 
 
 
@@ -182,7 +182,7 @@ def test_the_log_names_events_without_a_known_span(csv_dir, tmp_path, capsys):
     build(today=FRIDAY, input_dir=csv_dir, out=tmp_path / OUTPUT_NAME)
     out = capsys.readouterr().out
     # No pack list here: the fixture's one event has no dates to measure.
-    assert "event without a known pack span: Pack one" in out
+    assert "pack without a known span: Pack one" in out
 
 
 def test_the_log_names_a_series_without_an_end_date(tmp_path, capsys, monkeypatch):

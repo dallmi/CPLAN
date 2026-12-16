@@ -1,5 +1,9 @@
 # Coming up: a leadership outlook page built from the report's own scope
 
+> **Changed 2026-12-16:** the focus week is always whole, from its Monday: the
+> current week Monday to Thursday, the next one from Friday. "The rest of the
+> current week, from today" below no longer holds.
+
 **Date:** 2026-11-27
 **Status:** draft — design agreed on the mockup, data questions open (see the end)
 **Visual reference:** [`docs/mockups/coming-up.html`](../../mockups/coming-up.html), v0.2

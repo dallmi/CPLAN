@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-12-07.1"
+$manifestVersion = "2026-12-16.8"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-12-07.1"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-07.1"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-16.8"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -154,6 +154,8 @@ $manifest = @(
     @{ Path = "pipeline\scripts\check_dates.py"; Marker = "def report_clock";           Why = "the date check: formats, times, unreadable values, and which clock the start times are on - a NEW file; without it dates.cmd fails" },
     @{ Path = "pipeline\scripts\check_dates.py"; Marker = "off_hours_channels";         Why = "reads 'typed locally' on the Zurich clock, not the UTC digits, gives each zone its own verdict and lists off-hours starts by channel - an old copy misreads the export's UTC values" },
     @{ Path = "pipeline\scripts\check_dates.py"; Marker = "def report_periods";          Why = "breaks the clock question down by quarter of entry and takes --since - an old copy measures all years at once" },
+    @{ Path = "pipeline\scripts\check_dates.py"; Marker = "which is wrong for these";     Why = "the verdict matches the page, which shows the hour as entered with its zone - an old copy says the page converts" },
+    @{ Path = "dates.ps1";                     Marker = "planners type local time; the verdict says where they do not"; Why = "the help text matches the page, which no longer converts times" },
     @{ Path = "dates.ps1";                     Marker = '[string]$Since';                    Why = "-Since reaches the date check; without it the switch is silently ignored" },
     @{ Path = "dates.ps1";                     Marker = "check_dates";                       Why = "the launcher for the date check - double-clickable via dates.cmd" },
     @{ Path = "pipeline\scripts\process_cplan.py"; Marker = "def match_columns";           Why = "column matching and date parsing are their own functions, shared with the date check - an older copy keeps them inside transform() and check_dates.py fails to import" },
@@ -925,7 +927,7 @@ $manifest = @(
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function xlsxTitle"; Why = "the frozen Week Ahead page; list and calendar tabs, the one-pager print mode, and an Excel export with a title and filter line, print setup and wrapping columns" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function renderChips"; Why = "the filters sit in a bar at the top: multi-select lists with counts, an Advanced row for division, region, lead team and channel, the active filters as removable chips, and a close cross at the top of the detail panel - an old copy still has the chip row under the four-week strip" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "Four shades, relative to the busiest day"; Why = "the next four weeks are one slim row of shaded days instead of four bar charts - an old copy still spends a screen third on the bars" },
-    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function openAbout"; Why = "the notes on the data left the foot of the page for an About this data panel, with the two caveats a reader needs under the title - an old copy still ends in two blocks of definitions" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function openAbout"; Why = "the notes on the data left the foot of the page for an About this data panel, with the caveat a reader needs under the title - an old copy still ends in two blocks of definitions" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function fitSheet"; Why = "the One-pager prints its own executive sheet on A4 landscape - figures, what stands out, the week by day, the weeks after - and makes a busy week denser until it fits one page; an old copy prints the screen list shrunk" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "The foot says when the data is from and nothing more"; Why = "the one-pager foot no longer repeats the social posts caveat - an old copy still prints it" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "Only then does a second page follow"; Why = "a week too full for one page gets a second page with every activity, and the days on page 1 point to it - an old copy only counts what it left out" },
@@ -933,13 +935,29 @@ $manifest = @(
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "What the page leaves out, a term and one short line each"; Why = "the About panel lists what is not visible as short term lines - an old copy has four long sentences" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function savePdf"; Why = "One-pager PDF saves the PDF straight to the downloads, no print dialog; Alt-click opens the dialog - an old copy always opens the print dialog" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "No Print button: the One-pager PDF and the Excel export"; Why = "the header keeps two exports, One-pager PDF and Excel - an old copy still shows a Print button" },
-    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "The start time leads the names, quieter than they are"; Why = "the one-pager and the detail panel show each activity's start time in its own time zone - an old copy shows the date only" },
-    @{ Path = "pipeline\report\coming_up.py"; Marker = "def _start_time"; Why = "each activity carries its start time on the clock of its own time zone - an old copy has none and the new page shows no times" },
-    @{ Path = "pipeline\report\coming_up.py"; Marker = "The start time as SharePoint shows it"; Why = "the start time is shown on the Zurich clock, as SharePoint shows it - an old copy converts it to the activity's zone and puts the Americas' entries at night" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "The start time leads the names, quieter than they are"; Why = "the one-pager and the detail panel show each activity's start time - an old copy shows the date only" },
+    @{ Path = "pipeline\report\coming_up.py"; Marker = "def _start_time"; Why = "each activity carries its start time - an old copy has none and the new page shows no times" },
+    @{ Path = "pipeline\report\coming_up.py"; Marker = "def _zone_label"; Why = "the start time is shown as entered, with the time zone chosen for it (08:00 Abu Dhabi time) - an old copy writes Zurich behind every time" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "The place names the time zone, not where the activity is held"; Why = "the About panel says the place beside a time is its time zone - an old copy does not explain it" },
     @{ Path = "pipeline\report\coming_up_render.py"; Marker = "The start time first: of everything on the grey line"; Why = "the start time leads each row's grey line - an old copy writes channel and team only" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "Who is on when, {{ focus_phrase }}"; Why = "the calendar tab says this week or next week, as the page shows - an old copy always says next week. Copy it together with coming_up_render.py" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "Every label that names the focus week"; Why = "fills the week's name into the template - an old copy beside a new template stops on the unknown placeholder" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "The Monday comes from the strip"; Why = "the one-pager works for a week with nothing entered - in an old copy the button does nothing there" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "A double-barrelled name never breaks at its hyphen"; Why = "the one-pager moves a double-barrelled name to the next line whole - an old copy may break it after the hyphen" },
+    @{ Path = "pipeline\studio\pdf.js";         Marker = "One ellipsis per cut line"; Why = "goes with the names kept whole in the template - an old copy can draw several ellipses on one shortened line" },
+    @{ Path = "pipeline\studio\pdf.js";         Marker = "A word the browser broke over two lines"; Why = "a name broken at its hyphen is drawn line by line - an old copy draws it once, stretched wide and bold-looking across the column" },
     @{ Path = "pipeline\studio\pdf.js";         Marker = "draws laid-out HTML as a vector PDF"; Why = "the PDF writer behind One-pager PDF - without it the button falls back to the print dialog" },
     @{ Path = "pipeline\report\coming_up_render.py"; Marker = "PDF_WRITER_PATH"; Why = "inlines pdf.js into the Week Ahead page - an old copy leaves a placeholder the new template needs" },
     @{ Path = "pipeline\report\coming_up_render.py"; Marker = "one short line a term"; Why = "writes the not-visible notes as a term and a short line each - an old copy writes long sentences the new page cannot place" },
+    @{ Path = "pipeline\scripts\process_cplan.py"; Marker = "def _hidden_rows"; Why = "keeps dates and executives of non-public activities just long enough to count them - with an old copy the new data.py fails and the Week Ahead page is not built" },
+    @{ Path = "pipeline\report\data.py"; Marker = "def _hidden_executives"; Why = "counts the non-public GEB/GEB-1 activities of the period - an old copy has no count and the new coming_up.py fails" },
+    @{ Path = "pipeline\report\coming_up.py"; Marker = "scope.hidden_executives"; Why = "passes that count to the Week Ahead page - an old copy leaves the About panel with the general remark" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "How far grouping reaches belongs"; Why = "the About panel without social posts, Series and Too large lines - an old copy still lists them and cannot fill the new template" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "{{ event_coverage }}"; Why = "the Event term says in words how many activities belong to one - an old copy has no place for it" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "Activities in this pack"; Why = "the page says Pack where it said Event, and the social posts remark under the title is gone - an old copy still shows both" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "The page calls a grouped pack"; Why = "writes Pack in the rows, the week totals and the calendar - an old copy mixes Event and Pack on one page" },
+    @{ Path = "pipeline\report\week_ahead_tool.py"; Marker = "Pack / series"; Why = "the agent's table and Excel use the page's word Pack - an old copy still says Event" },
+    @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "pack without a known span"; Why = "the refresh log says pack like the page - an old copy says event" },
     @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "pack has no end date";               Why = "exports in, WeekAhead.html out; the log names series packs, open-ended ones included" },
     @{ Path = "pipeline\scripts\report_dashboard.py"; Marker = '"coming-up"';               Why = "the coming-up board is registered, so --check covers it like every other board" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "could not be built";           Why = "the refresh writes the coming-up page as its fourth, never-fatal step and names comingup.cmd when it cannot - an old copy stops after the standalone export" },
@@ -953,6 +971,10 @@ $manifest = @(
     # rebuilds the pack as its fifth step. A half-copied update leaves the agent
     # pointing at a tool or a file the delivery does not write.
     @{ Path = "pipeline\report\week_frame.py";   Marker = "def focus_window";                 Why = "the week rule, in a stdlib-only module the agent's sandbox can run - a NEW file; without it coming_up.py fails to import and the page is not built" },
+    @{ Path = "pipeline\report\week_frame.py";   Marker = "never the rest of it from today"; Why = "the focus week is always whole from its Monday, this week until Thursday and next week from Friday - an old copy starts it on the day of the refresh. Copy it together with coming_up.py and coming_up_render.py" },
+    @{ Path = "pipeline\report\coming_up.py";    Marker = "always whole from"; Why = "goes with the whole focus week in week_frame.py - an old copy beside a new week_frame.py crashes on the dropped partial field" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = 'esc(f"Activities {phrase}")'; Why = "names the focus week this week or next week - an old copy beside a new coming_up.py crashes on the dropped partial field" },
+    @{ Path = "pipeline\report\agent_builder.py"; Marker = "is one whole week, Monday to Sunday"; Why = "tells the agent its default period is a whole week - an old copy says the rest of this week" },
     @{ Path = "pipeline\report\coming_up.py";    Marker = "from pipeline.report.week_frame import"; Why = "the week rule moved into week_frame.py - an old copy still defines its own, which the agent's tool cannot share" },
     @{ Path = "pipeline\report\coming_up_render.py"; Marker = "from pipeline.report.week_frame import"; Why = "dates and the stale-export threshold come from week_frame.py - an old copy keeps its own copies" },
     @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "def page_data";              Why = "the page's data loader, shared with the agent pack - an old copy has none and build_agent_pack.py fails to import" },

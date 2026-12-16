@@ -131,14 +131,30 @@ def test_without_levels_there_is_no_level_filter(data):
     assert 'id="src-lvl"' in _render(data)
 
 
-def test_the_footer_names_hidden_rows(data):
-    page = _render(data)
-    assert ("<dt>Restricted</dt><dd>2 rows marked not for general circulation were removed "
-            "from the whole export. How many involve GEB/GEB-1 is unknown.</dd>") in page
-    assert "activities not for general circulation are excluded" not in page
-    none_hidden = copy.deepcopy(data)
-    none_hidden["hidden_excluded"] = 0
-    assert "not for general circulation" not in _render(none_hidden)
+def test_the_page_says_how_many_leadership_activities_are_not_public(data):
+    assert ("<dt>Non-public</dt><dd>1 GEB/GEB-1 activity in these weeks is excluded "
+            "due to confidentiality.</dd>") in _render(data)
+    several = copy.deepcopy(data)
+    several["hidden_executives"] = 3
+    assert "3 GEB/GEB-1 activities in these weeks are excluded" in _render(several)
+
+
+def test_without_a_leadership_count_the_remark_is_general(data):
+    general = copy.deepcopy(data)
+    general["hidden_executives"] = 0
+    page = _render(general)
+    assert "<dd>Non-public activities are excluded due to confidentiality.</dd>" in page
+    general["hidden_excluded"] = 0
+    assert "<dt>Non-public</dt>" not in _render(general)
+
+
+def test_not_visible_here_goes_when_nothing_is_left_out(data):
+    clean = copy.deepcopy(data)
+    clean["hidden_executives"] = clean["hidden_excluded"] = 0
+    assert "<section hidden>" not in _render(clean)
+    for activity in clean["activities"]:
+        activity["completeness"] = 100
+    assert "<section hidden>\n      <h3>Not visible here</h3>" in _render(clean)
 
 
 def test_a_stale_export_is_flagged(data):
@@ -149,15 +165,26 @@ def test_a_stale_export_is_flagged(data):
     assert "export 0 days old" not in _render(data)
 
 
-def test_a_partial_focus_week_says_so(data):
-    partial = copy.deepcopy(data)
-    partial["weeks"][0]["partial"] = True
-    page = _render(partial)
-    assert '<span class="tag">Rest of this week</span>' in page
-    assert "Activities in the rest of this week" in page
-    dates = re.search(r'<span class="wk-dates">(.*?)</span>', page).group(1)
-    assert "rest of this week" not in dates, "the tag already says it"
-    assert "rest of this week" not in _render(data)
+def test_the_focus_week_is_named_this_week_from_its_monday(data):
+    assert '<span class="tag">Next week</span>' in _render(data)
+    midweek = copy.deepcopy(data)
+    midweek["generated"] = "2026-12-02T07:00"
+    page = _render(midweek)
+    assert '<span class="tag">This week</span>' in page
+    assert "Activities this week" in page
+    assert "Mon 30 Nov – Sun 6 Dec" in page
+
+
+@pytest.mark.parametrize("generated, phrase, other", [
+    ("2026-11-27T07:00", "next week", "this week"), ("2026-12-02T07:00", "this week", "next week")])
+def test_every_label_names_the_week_the_page_shows(data, generated, phrase, other):
+    dated = copy.deepcopy(data)
+    dated["generated"] = generated
+    page = _render(dated)
+    assert f"Calendar<span>Who is on when, {phrase}</span>" in page
+    assert f'<th scope="col">After {phrase}<small>' in page
+    assert f'title="{phrase.capitalize()} on one A4 landscape page' in page
+    assert f"Who is on when, {other}" not in page and f">After {other}<" not in page
 
 
 def test_validate_catches_an_activity_outside_its_week(data):
@@ -259,7 +286,7 @@ def test_figures_exclude_supporting_activities(data):
     assert f'<span data-tile="internal">{internal}</span>' in page
     week50 = [a for a in leaders if a["week"] == 1]
     assert f"{len(week50)} activities · " in page
-    assert "· 1 event" in page
+    assert "· 1 pack" in page
 
 
 def test_the_event_drawer_data_is_in_board_data(data):
@@ -277,9 +304,28 @@ def test_an_event_title_with_markup_stays_text(data):
     assert "Day &lt;b&gt;&amp;&lt;/b&gt;" in page and "Day <b>&</b>" not in page
 
 
-def test_the_coverage_line_is_in_the_footer(data):
-    assert ("<dt>In events</dt><dd>9 of 31 GEB/GEB-1 activities; "
-            "the rest stand alone.</dd>") in _render(data)
+def test_the_page_says_pack_and_never_event(data):
+    """`event` is the data's word; a reader meets one word, the source's own."""
+    page = re.sub(r"<!--.*?-->|<style>.*?</style>", "", SCRIPT.sub("", BOARD_DATA.sub("", _render(data))),
+                  flags=re.DOTALL)
+    shown = re.sub(r"<[^>]+>", " ", page) + " ".join(
+        re.findall(r'(?:title|aria-label)="([^"]*)"', page))
+    titles = [a["title"] for a in data["activities"]] + [e["title"] for e in data["events"].values()]
+    # "Event" is also a channel in the source, which is why the group is not
+    # called that: a channel name is content and stays.
+    channels = {a["channel"] for a in data["activities"] if a["channel"]}
+    for text in sorted(titles, key=len, reverse=True) + [f"{c} ·" for c in channels]:
+        shown = shown.replace(text, "")
+    assert "Pack ·" in shown and "Pack details" in shown
+    assert not re.search(r"\bevents?\b", shown, re.IGNORECASE)
+    assert "Sprinklr" not in page
+
+
+def test_the_event_term_says_how_many_activities_belong_to_one(data):
+    page = _render(data)
+    assert ("shown together as one row. 9 of the 31 GEB/GEB-1 activities on this page are "
+            "in such a row; the other 22 have their own rows.</dd>") in page
+    assert "<dt>In events</dt>" not in page
 
 
 def test_validate_catches_a_supporting_activity_without_an_event(data):
@@ -343,7 +389,7 @@ def test_a_week_with_only_supporting_activities_shows_no_event(data):
 
 def test_the_terms_describe_supporting_activities(data):
     page = _render(data)
-    assert "<dt>Supporting</dt><dd>Part of an event without a GEB/GEB-1 member. Shown inside the event, not counted.</dd>" in page
+    assert "<dt>Supporting</dt><dd>An activity without a GEB/GEB-1 member that belongs to a pack. Shown inside the pack, not counted.</dd>" in page
     assert "Filter: an executive of GEB or GEB-1 level is recorded on the activity;" not in page
 
 
@@ -447,13 +493,13 @@ def test_the_footer_defines_series_with_the_threshold(data):
 
 
 
-def test_the_footer_names_series_and_does_not_call_them_unlinked(data):
+def test_packs_that_are_not_grouped_are_left_to_the_refresh_log(data):
     tagged = copy.deepcopy(data)
     tagged["coverage"]["series"] = [["Client letter series 2026", 347]]
+    tagged["coverage"]["packs_over_cap"] = [["Annual results", 31]]
     page = _render(tagged)
-    assert "<dt>Series</dt><dd>Not grouped: Client letter series 2026, running 347 days.</dd>" in page
-    assert "no pack links them to anything else" not in page
-    assert "the rest stand alone" in page
+    assert "Not grouped:" not in page and "<dt>Too large</dt>" not in page
+    assert page.count("<dt>Series</dt>") == 1
 
 
 def test_the_drawer_data_carries_the_series(data):
@@ -576,18 +622,18 @@ def test_markup_in_an_executive_name_stays_text_in_the_calendar(data):
 def test_a_row_leads_its_grey_line_with_the_start_time(data):
     data = copy.deepcopy(data)
     timed = data["activities"][0]
-    timed["time"] = "09:00 Zurich"
+    timed["time"] = "09:00 New York time"
     data["activities"][1]["time"] = ""
     rows = _rows(_render(data))
     sub = re.search(r'<span class="what-sub">(.*?)</span>', rows[0]).group(1)
-    assert sub.startswith("09:00 Zurich · ")
+    assert sub.startswith("09:00 New York time · ")
     untimed = re.search(r'<span class="what-sub">(.*?)</span>', rows[1]).group(1)
     assert not re.match(r"\d\d:\d\d", untimed)
 
 
 def test_the_drawer_data_carries_the_start_time(data):
     data = copy.deepcopy(data)
-    data["activities"][0]["time"] = "09:00 Zurich"
+    data["activities"][0]["time"] = "09:00 New York time"
     import html
     payload = json.loads(html.unescape(BOARD_DATA.search(_render(data)).group(1)))
-    assert payload["activities"]["a0"]["time"] == "09:00 Zurich"
+    assert payload["activities"]["a0"]["time"] == "09:00 New York time"

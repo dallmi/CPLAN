@@ -54,6 +54,9 @@ class Scope:
     # region filtering: that one is a question the reader asked, this one is
     # an answer the reader is not entitled to.
     hidden_excluded: int = 0
+    # How many of those name a GEB/GEB-1 executive and touch this report's
+    # period: the one part of `hidden_excluded` a leadership reader can place.
+    hidden_executives: int = 0
     # None when no membership list was supplied -- the state every machine
     # without the file is in, and the one that must render today's workbook.
     membership: object = None
@@ -179,6 +182,20 @@ def _resolve_window(days, config, ends=()):
     return first or last, last or first
 
 
+def _hidden_executives(load, config):
+    """Hidden activities with an executive in the period, as a number only."""
+    rows = load.hidden_rows
+    if rows is None or rows.empty:
+        return 0
+    starts, ends = (
+        pd.to_datetime(_column(rows, name, default=None), errors="coerce").dt.date.astype(object)
+        for name in ("start_date", "end_date"))
+    return sum(
+        1 for start, end, people in zip(starts, ends, _column(rows, "bod_geb"))
+        if not pd.isna(start) and derive.has_executives(people)
+        and config.covers(start, None if pd.isna(end) else end))
+
+
 def build_scope(load, config, membership=None, pack_load=None):
     frame = load.frame
     rows_read = len(frame)
@@ -214,6 +231,7 @@ def build_scope(load, config, membership=None, pack_load=None):
                      source_files=source_files,
                      duplicates_removed=load.duplicates_removed,
                      hidden_excluded=load.hidden_excluded,
+                     hidden_executives=_hidden_executives(load, config),
                      membership=membership,
                      packs=pack_frame,
                      pack_link=pack_link,
@@ -394,6 +412,7 @@ def build_scope(load, config, membership=None, pack_load=None):
         skipped_completeness_fields=skipped,
         duplicates_removed=load.duplicates_removed,
         hidden_excluded=load.hidden_excluded,
+        hidden_executives=_hidden_executives(load, config),
         membership=membership,
         unmatched_members=unmatched,
         packs=pack_frame,

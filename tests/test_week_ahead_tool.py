@@ -46,7 +46,7 @@ def test_unfiltered_focus_week_matches_the_page_tile(pack):
     t = tool.table(pack, today=FRIDAY)
     assert "**Week Ahead · Week 49 · Mon 30 Nov – Sun 6 Dec**" in t
     assert "Unfiltered: every GEB/GEB-1 activity in the horizon." in t
-    assert "Data as of Fri 27 Nov 2026 · 14 activities, 1 event" in t
+    assert "Data as of Fri 27 Nov 2026 · 14 activities, 1 pack" in t
     # 13 single activities + 1 event row (1 GEB activity, 2 supporting), plus the header line
     assert len(_table_rows(t)) == 1 + 14
     assert _table_rows(t)[0] == "| Day | Executive | Activity | Type | Priority | Reach |"
@@ -57,7 +57,7 @@ def test_a_row_reads_as_on_the_page(pack):
     t = tool.table(pack, today=FRIDAY)
     assert ("| Mon 30 Nov | President Investment Bank · GEB | Global Markets outlook media briefing"
             " | External | P1 Share price sensitive | < 1000 |") in t
-    assert "| Wed 2 Dec | Head APAC · GEB-1 | **Asia client forum 2026** (event, 1 activity) |" in t
+    assert "| Wed 2 Dec | Head APAC · GEB-1 | **Asia client forum 2026** (pack, 1 activity) |" in t
 
 
 def test_filters_combine_and_the_sentence_says_so(pack):
@@ -97,15 +97,24 @@ def test_a_filtered_event_counts_what_was_shown(pack):
 
 def test_an_event_cut_by_a_filter_says_how_much_is_shown(pack):
     t = tool.table(pack, today=FRIDAY, period="all", executive="Group CFO")
-    assert "(event, 1 of 5 activities shown)" in t
+    assert "(pack, 1 of 5 activities shown)" in t
 
 
-def test_midweek_question_drops_what_ended_and_moves_what_runs(pack):
+def test_a_midweek_question_still_shows_the_whole_week(pack):
     sel = tool.select(pack, today=date(2026, 12, 2))
-    assert sel.horizon.start == date(2026, 12, 2)
+    assert sel.horizon.start == date(2026, 11, 30)
     t = tool.table(pack, today=date(2026, 12, 2))
-    assert "Mon 30 Nov" not in t and "Tue 1 Dec" not in t and "Wed 2 Dec" in t
-    assert "Week 49 · Wed 2 Dec – Sun 6 Dec" in t
+    assert "Week 49 · Mon 30 Nov – Sun 6 Dec" in t
+    assert "Mon 30 Nov" in "".join(_table_rows(t)) and "Tue 1 Dec" in "".join(_table_rows(t))
+
+
+def test_a_friday_question_drops_what_ended_and_moves_what_runs(pack):
+    running = dict(pack.rows[0], start="2026-12-01", end="2026-12-09")
+    ended = dict(pack.rows[0], start="2026-12-01", end="2026-12-04")
+    pack.rows = [running, ended]
+    placed = tool.select(pack, today=date(2026, 12, 4))
+    assert placed.horizon.start == date(2026, 12, 7)
+    assert [r["day"] for r in tool._placed(pack, placed.horizon)] == ["2026-12-07"]
 
 
 def test_a_horizon_past_the_pack_names_the_missing_weeks(pack):
@@ -141,7 +150,7 @@ def test_all_weeks_come_one_table_per_week(pack):
     assert "**Week Ahead · Weeks 49–52 · Mon 30 Nov – Sun 27 Dec**" in t
     for week in (49, 50, 51, 52):
         assert f"**Week {week} · " in t
-    assert "· 31 activities, 4 events" in t
+    assert "· 31 activities, 4 packs" in t
 
 
 def test_load_finds_the_csv_beside_it(tmp_path, monkeypatch):
@@ -164,7 +173,7 @@ def test_the_workbook_is_named_and_written_like_the_pages(pack, tmp_path):
     assert ws.title == "Coming up"
     assert ws["A1"].value == "Week Ahead · Weeks 49–52 · Mon 30 Nov – Sun 27 Dec"
     assert ws["A3"].value == ("Data as of Fri 27 Nov 2026 · generated Fri 27 Nov 2026, 07:00"
-                              " · 31 activities, 4 events")
+                              " · 31 activities, 4 packs")
     assert ws.page_setup.orientation == "landscape"
 
 
@@ -176,7 +185,7 @@ def test_a_workbook_for_weeks_the_pack_does_not_hold_refuses(pack, tmp_path):
 def test_an_event_found_only_through_a_supporting_activity_says_so(pack):
     t = tool.table(pack, today=FRIDAY, search="Asia PRESS")
     assert "0 of 1" not in t
-    assert "(event, 1 supporting activity matches)" in t
+    assert "(pack, 1 supporting activity matches)" in t
 
 
 def test_no_excel_offer_when_no_week_is_in_the_pack(pack):

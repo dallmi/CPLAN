@@ -40,7 +40,7 @@ XLSX_COLUMNS = [
     {"header": "Activity", "width": 32, "wrap": True}, {"header": "Type", "width": 9},
     {"header": "Channel", "width": 16, "wrap": True}, {"header": "Priority", "width": 15, "wrap": True},
     {"header": "Reach", "width": 9}, {"header": "Lead team", "width": 20, "wrap": True},
-    {"header": "Lead", "width": 15, "wrap": True}, {"header": "Event / series", "width": 22, "wrap": True},
+    {"header": "Lead", "width": 15, "wrap": True}, {"header": "Pack / series", "width": 22, "wrap": True},
     {"header": "Short notice", "width": 8}, {"header": "Data %", "width": 7},
     {"header": "Tracking ID", "width": 20}]
 
@@ -324,7 +324,7 @@ def _event_cells(first, everyone, shown, iso):
     days = f["days"]
     span = _wdm(days[0]) if days[0] == days[-1] else f"{_wdm(days[0])} – {_wdm(days[-1])}"
     leaders = f["leaders"]
-    note = (f"Event · {span} · {len(leaders)} GEB "
+    note = (f"Pack · {span} · {len(leaders)} GEB "
             f"{'activity' if len(leaders) == 1 else 'activities'}"
             + (f" + {len(everyone) - len(leaders)} supporting" if len(everyone) > len(leaders) else "")
             + (f" · filtered: {len(shown)} of {len(everyone)} shown" if len(shown) < len(everyone) else ""))
@@ -435,7 +435,7 @@ def _asof(sel):
 def _counts(sel):
     text = f"{sel.activity_count} {'activity' if sel.activity_count == 1 else 'activities'}"
     if sel.event_count:
-        text += f", {sel.event_count} {'event' if sel.event_count == 1 else 'events'}"
+        text += f", {sel.event_count} {'pack' if sel.event_count == 1 else 'packs'}"
     return text
 
 
@@ -498,7 +498,7 @@ def table(pack=None, *, today=None, period="focus", **filters):
                                 if p["level"] in LEVELS else len(LEVELS))
                 who = ", ".join(_person(p, levels) for p in ranked)
                 cells = [_wdm(f["days"][0]), who,
-                         f"**{item['first']['event_title']}** (event, {count})",
+                         f"**{item['first']['event_title']}** (pack, {count})",
                          f["types"], _priority_text(f["top"]), f["biggest"]["band"]]
             lines.append("| " + " | ".join(_cell(c) for c in cells) + " |")
     if sel.weeks:

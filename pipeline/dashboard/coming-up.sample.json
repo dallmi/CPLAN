@@ -14,36 +14,33 @@
       "iso_week": 49,
       "first_day": "2026-11-30",
       "last_day": "2026-12-06",
-      "focus": true,
-      "partial": false
+      "focus": true
     },
     {
       "index": 1,
       "iso_week": 50,
       "first_day": "2026-12-07",
       "last_day": "2026-12-13",
-      "focus": false,
-      "partial": false
+      "focus": false
     },
     {
       "index": 2,
       "iso_week": 51,
       "first_day": "2026-12-14",
       "last_day": "2026-12-20",
-      "focus": false,
-      "partial": false
+      "focus": false
     },
     {
       "index": 3,
       "iso_week": 52,
       "first_day": "2026-12-21",
       "last_day": "2026-12-27",
-      "focus": false,
-      "partial": false
+      "focus": false
     }
   ],
   "levels_available": true,
   "hidden_excluded": 2,
+  "hidden_executives": 1,
   "activities": [
     {
       "tracking_id": "CP-0001237-261130-EXT",
@@ -54,7 +51,7 @@
       "end": "2026-11-30",
       "since": "",
       "until": "",
-      "time": "09:30 Zurich",
+      "time": "08:30 London time",
       "week": 0,
       "people": [
         {
@@ -93,7 +90,7 @@
       "end": "2026-11-30",
       "since": "",
       "until": "",
-      "time": "15:00 Zurich",
+      "time": "15:00 Zurich time",
       "week": 0,
       "people": [
         {
@@ -136,7 +133,7 @@
       "end": "2026-12-01",
       "since": "",
       "until": "",
-      "time": "11:15 Zurich",
+      "time": "10:15 London time",
       "week": 0,
       "people": [
         {
@@ -255,7 +252,7 @@
       "end": "2026-12-02",
       "since": "",
       "until": "",
-      "time": "07:00 Zurich",
+      "time": "07:00 Zurich time",
       "week": 0,
       "people": [
         {
@@ -294,7 +291,7 @@
       "end": "2026-12-02",
       "since": "",
       "until": "",
-      "time": "02:00 Zurich",
+      "time": "09:00 Shanghai time",
       "week": 0,
       "people": [],
       "type": "External",
@@ -328,7 +325,7 @@
       "end": "2026-12-02",
       "since": "",
       "until": "",
-      "time": "07:30 Zurich",
+      "time": "14:30 Shanghai time",
       "week": 0,
       "people": [
         {
@@ -367,7 +364,7 @@
       "end": "2026-12-02",
       "since": "",
       "until": "",
-      "time": "11:00 Zurich",
+      "time": "11:00 Zurich time",
       "week": 0,
       "people": [
         {
@@ -406,7 +403,7 @@
       "end": "2026-12-03",
       "since": "",
       "until": "",
-      "time": "18:45 Zurich",
+      "time": "18:45 Zurich time",
       "week": 0,
       "people": [
         {
@@ -482,7 +479,7 @@
       "end": "2026-12-03",
       "since": "",
       "until": "",
-      "time": "12:00 Zurich",
+      "time": "12:00 Zurich time",
       "week": 0,
       "people": [
         {
@@ -565,7 +562,7 @@
       "end": "2026-12-04",
       "since": "",
       "until": "",
-      "time": "16:00 Zurich",
+      "time": "16:00 Zurich time",
       "week": 0,
       "people": [
         {
@@ -643,7 +640,7 @@
       "end": "2026-12-04",
       "since": "",
       "until": "",
-      "time": "13:30 Zurich",
+      "time": "13:30 Zurich time",
       "week": 0,
       "people": [
         {
@@ -682,7 +679,7 @@
       "end": "2026-12-07",
       "since": "",
       "until": "",
-      "time": "16:00 Zurich",
+      "time": "16:00 New York time",
       "week": 1,
       "people": [
         {
@@ -721,7 +718,7 @@
       "end": "2026-12-08",
       "since": "",
       "until": "",
-      "time": "11:00 Zurich",
+      "time": "10:00 London time",
       "week": 1,
       "people": [
         {
@@ -760,7 +757,7 @@
       "end": "2026-12-09",
       "since": "",
       "until": "",
-      "time": "08:00 Zurich",
+      "time": "08:00 Zurich time",
       "week": 1,
       "people": [
         {
@@ -799,7 +796,7 @@
       "end": "2026-12-09",
       "since": "",
       "until": "",
-      "time": "15:00 Zurich",
+      "time": "09:00 New York time",
       "week": 1,
       "people": [
         {
@@ -838,7 +835,7 @@
       "end": "2026-12-10",
       "since": "",
       "until": "",
-      "time": "07:00 Zurich",
+      "time": "07:00 Zurich time",
       "week": 1,
       "people": [],
       "type": "External",
@@ -872,7 +869,7 @@
       "end": "2026-12-10",
       "since": "",
       "until": "",
-      "time": "09:30 Zurich",
+      "time": "09:30 Zurich time",
       "week": 1,
       "people": [
         {
@@ -911,7 +908,7 @@
       "end": "2026-12-10",
       "since": "",
       "until": "",
-      "time": "11:00 Zurich",
+      "time": "11:00 Zurich time",
       "week": 1,
       "people": [
         {
@@ -950,7 +947,7 @@
       "end": "2026-12-10",
       "since": "",
       "until": "",
-      "time": "14:00 Zurich",
+      "time": "14:00 Zurich time",
       "week": 1,
       "people": [
         {
@@ -1102,7 +1099,7 @@
       "end": "2026-12-11",
       "since": "",
       "until": "",
-      "time": "17:30 Zurich",
+      "time": "17:30 Zurich time",
       "week": 1,
       "people": [
         {
@@ -1144,7 +1141,7 @@
       "end": "2026-12-14",
       "since": "",
       "until": "",
-      "time": "09:00 Zurich",
+      "time": "10:00 Athens time",
       "week": 2,
       "people": [
         {
@@ -1453,7 +1450,7 @@
       "end": "2026-12-22",
       "since": "",
       "until": "",
-      "time": "08:00 Zurich",
+      "time": "08:00 Zurich time",
       "week": 3,
       "people": [
         {

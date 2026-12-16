@@ -36,18 +36,20 @@ def _geb_row(sp_id, tracking_id, name, start, **overrides):
     return report_fixtures._row(sp_id, tracking_id, name, start, **overrides)
 
 
-@pytest.mark.parametrize("today, start, focus_end, end, partial", [
-    (date(2026, 11, 27), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27), False),
-    (date(2026, 11, 30), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27), False),
-    (date(2026, 12, 2), date(2026, 12, 2), date(2026, 12, 6), date(2026, 12, 27), True),
-    (date(2026, 12, 5), date(2026, 12, 7), date(2026, 12, 13), date(2027, 1, 3), False),
+@pytest.mark.parametrize("today, start, focus_end, end", [
+    (date(2026, 11, 27), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27)),   # Fri
+    (date(2026, 11, 30), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27)),   # Mon
+    (date(2026, 12, 2), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27)),    # Wed
+    (date(2026, 12, 3), date(2026, 11, 30), date(2026, 12, 6), date(2026, 12, 27)),    # Thu
+    (date(2026, 12, 4), date(2026, 12, 7), date(2026, 12, 13), date(2027, 1, 3)),      # Fri
+    (date(2026, 12, 5), date(2026, 12, 7), date(2026, 12, 13), date(2027, 1, 3)),      # Sat
 ])
-def test_focus_window_follows_the_weekday(today, start, focus_end, end, partial):
+def test_focus_window_follows_the_weekday(today, start, focus_end, end):
     horizon = focus_window(today)
     assert (horizon.start, horizon.focus_end, horizon.end) == (start, focus_end, end)
     assert len(horizon.weeks) == 4
     assert horizon.weeks[0].focus and not any(w.focus for w in horizon.weeks[1:])
-    assert horizon.weeks[0].partial is partial
+    assert all(w.first_day == w.monday for w in horizon.weeks), "always whole weeks"
     assert horizon.weeks[0].first_day == start
     assert all(w.last_day.weekday() == 6 for w in horizon.weeks)
 
@@ -133,6 +135,22 @@ def test_hidden_rows_are_counted(tmp_path, monkeypatch):
     assert "Not for circulation" not in [a["title"] for a in data["activities"]]
 
 
+def test_only_hidden_leadership_activities_of_these_weeks_are_counted(tmp_path, monkeypatch):
+    hide = {HIDE_HEADER: "TRUE"}
+    nobody = {h: "" for h in _geb_row(0, "", "", "") if "GEB" in h}
+    assert nobody
+    _extra_rows(monkeypatch,
+                _geb_row(92, "IC-0092", "Secret in the weeks", "2025-03-18", **hide),
+                _geb_row(92, "IC-0092", "Secret in the weeks", "2025-03-18", **hide),
+                _geb_row(94, "IC-0094", "Secret long past", "2024-01-10",
+                         **{**hide, "End date": "2024-01-10"}),
+                _geb_row(95, "IC-0095", "Secret, no executive", "2025-03-18", **{**hide, **nobody}))
+    data = _data(tmp_path)
+    assert data["hidden_excluded"] == 4
+    assert data["hidden_executives"] == 1
+    assert "Secret" not in str(data)
+
+
 def test_an_empty_horizon_is_a_valid_object(tmp_path):
     data = _data(tmp_path, today=date(2030, 1, 4))
     assert data["activities"] == []
@@ -158,7 +176,7 @@ def test_the_object_carries_its_dates_and_week_shape(tmp_path):
     assert data["generated"] == "2025-03-14T07:00"
     assert data["export_date"] == "2025-03-14" and data["export_age_days"] == 0
     assert data["weeks"][0] == {"index": 0, "iso_week": 12, "first_day": "2025-03-17",
-                                "last_day": "2025-03-23", "focus": True, "partial": False}
+                                "last_day": "2025-03-23", "focus": True}
     activity = next(a for a in data["activities"] if a["title"] == "With a GEB/GEB-1 person")
     assert activity["type"] == "Internal"
     assert activity["priority"] == 2 and activity["priority_label"] == "label"
@@ -507,19 +525,27 @@ def _start_of(tmp_path, monkeypatch, start, zone="Europe/Zurich", **overrides):
 
 
 def test_an_activity_carries_its_start_time_as_sharepoint_shows_it(tmp_path, monkeypatch):
-    # On the Zurich clock, whatever the activity's own zone: the Americas
-    # often type their local time into a form on the Zurich clock, so a
-    # conversion would move a correct-looking entry to the night. The page
-    # shows what the source shows, and a wrong entry is fixed there.
-    activity = _start_of(tmp_path, monkeypatch, "20.03.2025 15:00",
+    # The hour as entered, never converted, beside the zone chosen for it.
+    activity = _start_of(tmp_path, monkeypatch, "20.03.2025 10:00",
                          zone="Eastern Standard Time (America) - GMT-5:00")
-    assert activity["time"] == "15:00 Zurich"
+    assert activity["time"] == "10:00 New York time"
 
 
-def test_a_utc_value_is_shown_on_the_zurich_clock(tmp_path, monkeypatch):
+@pytest.mark.parametrize("zone, shown", [
+    ("Near East Time - GMT+4:00", "08:00 Abu Dhabi time"),
+    ("European Central Time - GMT+1:00", "08:00 Zurich time"),
+    ("India Standard Time - GMT+5:30", "08:00 India time"),
+    ("", "08:00"),                       # no zone chosen: none is claimed
+    ("Some new zone - GMT+4:00", "08:00"),   # unmapped: no place to name
+])
+def test_the_chosen_zone_is_named_as_a_time(tmp_path, monkeypatch, zone, shown):
+    assert _start_of(tmp_path, monkeypatch, "20.03.2025 08:00", zone=zone)["time"] == shown
+
+
+def test_a_utc_value_is_shown_at_the_hour_the_form_shows(tmp_path, monkeypatch):
     # The export writes UTC; 14:45Z on 20 March is 15:45 in Zurich (CET).
     assert _start_of(tmp_path, monkeypatch, "2025-03-20T14:45:00Z",
-                     **{"End date": "2025-03-20T15:45:00Z"})["time"] == "15:45 Zurich"
+                     **{"End date": "2025-03-20T15:45:00Z"})["time"] == "15:45 Zurich time"
 
 
 def test_midnight_is_no_time_entered(tmp_path, monkeypatch):

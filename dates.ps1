@@ -8,9 +8,9 @@ archives) raw, before the pipeline parses them, and shows:
   - how many dates carry a time and how many are a date only (00:00)
   - values the pipeline cannot read - those rows drop out of every report
   - end dates before their start
-  - which clock the start times are on: the Week Ahead page converts them from
-    Zurich time to each activity's own zone. If the export holds them as typed
-    in that zone instead, the verdict says so and the page shifts them.
+  - which clock the start times are on: the Week Ahead page shows them as
+    entered, with the chosen time zone beside them. That is right where
+    planners type local time; the verdict says where they do not.
   - the same by quarter of entry, with the share that carries a time zone
   - Created / Modified by hour, which shows whether the export writes Zurich
     time or UTC

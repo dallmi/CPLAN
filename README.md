@@ -474,9 +474,9 @@ the refresh either; `refresh.cmd -NoAgentPack` skips it.
 ### Week Ahead page
 
 One HTML page for the head of corporate communications: the activities with a
-GEB or GEB-1 member recorded on them, in the working week ahead (the rest of
-this week Monday to Thursday, next week from Friday) and the three calendar
-weeks after it. It reads the same scope as the calendar workbook and the agent
+GEB or GEB-1 member recorded on them, in the focus week and the three calendar
+weeks after it. The focus week is this week Monday to Thursday and next week
+from Friday on, always whole from its Monday. It reads the same scope as the calendar workbook and the agent
 pack, through `report_calendar.resolve_scope`, so the three agree on which
 activities exist.
 
@@ -494,10 +494,10 @@ On a machine without one it goes to `<out>/coming-up/` — OneDrive's CPLAN
 `pipeline/output/coming-up/` otherwise. A copy left under the old name,
 `CPLAN_coming-up.html`, is named in the log until it is moved away. The rows are rendered on the server, so a copy opened where scripts
 are blocked still shows the complete list. Activities that share a
-communication pack collapse into one event row with their supporting
+communication pack collapse into one pack row with their supporting
 activities (same pack, no GEB/GEB-1 member) underneath; the figures count
 GEB/GEB-1 activities only. A pack running more than 8 weeks is a series rather
-than a moment: its activities stay single rows with a "Series" tag, and an event
+than a moment: its activities stay single rows with a "Series" tag, and a pack row
 shows only in the weeks where it has a GEB/GEB-1 activity.
 
 A second way builds the same page in Power Automate, with no machine running:
@@ -516,10 +516,11 @@ own, with **Clear all** beside them.
 Two exports, both in the browser and offline:
 
 - **Export to Excel** opens a small menu, next week or all four weeks, and
-  writes what the page shows for that period, with the current filters applied. Events are collapsible groups, and
+  writes what the page shows for that period, with the current filters applied. Packs are collapsible groups, and
   dates are real date cells. The writer is the studio's own
   `pipeline/studio/xlsx.js`, inlined into the page.
-- **One-pager (PDF)** prints next week for an executive on one A4 landscape
+- **One-pager (PDF)** prints the focus week, Monday to Friday (a weekend day
+  only when something is planned on it), for an executive on one A4 landscape
   page: four figures, what stands out (share-price-sensitive and high-reach
   external activities), the week by day with one card per activity, and one
   line for each later week. It follows the filters and says so, and a busy week

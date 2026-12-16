@@ -1471,6 +1471,31 @@ class ActivityLoad(NamedTuple):
     duplicates_removed: int = 0
     hidden_excluded: int = 0
     hidden_by_file: tuple = ()
+    # What `build_scope` needs to count the hidden leadership activities of its
+    # own period: dates and executives, no title. None when nothing was hidden.
+    # It must be reduced to a number there and never reach an artefact.
+    hidden_rows: object = None
+
+
+HIDDEN_ROW_COLUMNS = ("tracking_id", "start_date", "end_date", "bod_geb")
+
+
+def _hidden_rows(parts, visible):
+    """The hidden activities, each once, in the few columns a count needs.
+
+    The active and the archive list can both carry an activity; one that is
+    still visible through its other copy is not missing from the page.
+    """
+    if not parts:
+        return None
+    rows = pd.concat(parts, ignore_index=True)
+    if "tracking_id" not in rows.columns:
+        return rows
+    known = rows["tracking_id"].notna() & (rows["tracking_id"].astype(str).str.strip() != "")
+    repeated = known & rows.duplicated(subset=["tracking_id"], keep="first")
+    if "tracking_id" in visible.columns:
+        repeated |= known & rows["tracking_id"].isin(visible["tracking_id"])
+    return rows[~repeated].reset_index(drop=True)
 
 
 def load_activities(files):
@@ -1483,6 +1508,7 @@ def load_activities(files):
     frames = []
     raw_columns = {}
     hidden_by_file = []
+    hidden_parts = []
     for key, path in activity_files.items():
         source_type, is_archived = ACTIVITY_KEYS[key]
         log(f"Reading {path.name}...")
@@ -1494,8 +1520,12 @@ def load_activities(files):
         # calendar report share so the two can never disagree about how many
         # activities exist, which makes it the one place that guarantee also
         # holds for the rows deliberately left out.
+        marked = df
         df, excluded = exclude_hidden(df, path.name)
         if excluded:
+            hidden_parts.append(marked.loc[
+                marked[HIDE_COLUMN].fillna(False).astype(bool),
+                [c for c in HIDDEN_ROW_COLUMNS if c in marked.columns]])
             log(f"  {key}: {excluded} row(s) excluded (hide from public)")
             hidden_by_file.append((key, excluded))
         df["is_archived"] = is_archived
@@ -1529,7 +1559,8 @@ def load_activities(files):
 
     return ActivityLoad(combined, raw_columns, activity_files, dupes,
                         hidden_excluded=hidden_total,
-                        hidden_by_file=tuple(hidden_by_file))
+                        hidden_by_file=tuple(hidden_by_file),
+                        hidden_rows=_hidden_rows(hidden_parts, combined))
 
 
 PACK_KEY = "packs"

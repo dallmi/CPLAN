@@ -107,6 +107,7 @@
       });
     });
 
+    var cutLines = [];                  // clipping elements whose ellipsis is drawn
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), node, range = document.createRange();
     while ((node = walker.nextNode())) {
       var host = node.parentElement;
@@ -117,23 +118,26 @@
       var ink = rgb(cs.color) || [0, 0, 0], upper = cs.textTransform === "uppercase";
       var spacing = cs.letterSpacing === "normal" ? 0 : (parseFloat(cs.letterSpacing) || 0) * PX;
       // Where the text is cut off, and whether the cut shows an ellipsis.
-      var clip = null, ellipsis = false;
+      var clip = null, ellipsis = false, clipper = null;
       for (var a = host; a && a !== root.parentElement; a = a.parentElement) {
         var acs = getComputedStyle(a);
         if (acs.overflowX !== "visible") {
           var ar = a.getBoundingClientRect();
           clip = ar.right - (parseFloat(acs.borderRightWidth) || 0) - (parseFloat(acs.paddingRight) || 0);
           ellipsis = acs.textOverflow === "ellipsis";
+          clipper = a;
           break;
         }
       }
+      // One ellipsis per cut line, however many pieces of text the line holds:
+      // what follows the cut is not shown.
+      if (ellipsis && cutLines.indexOf(clipper) >= 0) continue;
       var words = [], m, re = /\S+/g;
       while ((m = re.exec(node.data))) {
-        range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
-        var box = range.getBoundingClientRect();
-        if (box.width) words.push({at: m.index, text: m[0], box: box});
+        lines(m.index, m[0]).forEach(function (w) { if (w.box.width) words.push(w); });
       }
-      var over = clip !== null && words.some(function (w) { return w.box.right > clip + 0.5; });
+      var over = clip !== null && (words.some(function (w) { return w.box.right > clip + 0.5; }) ||
+        (ellipsis && clipper.scrollWidth > clipper.clientWidth));
       // Cut text shows the characters that fit before the ellipsis, then the
       // ellipsis right after the last of them -- as the browser draws it.
       var dots = textWidth([133], bold, size) / PX, limit = over ? clip - (ellipsis ? dots : 0) : Infinity;
@@ -149,8 +153,28 @@
         }
         if (k) put(w.box.left, base, end - w.box.left, w.text.slice(0, k));
         put(Math.min(end, limit), base, dots, "…");
+        cutLines.push(clipper);
         break;
       }
+    }
+    // A word the browser broke over two lines -- "Keller-" and "Meier" after
+    // the hyphen -- as one piece per line. Measured whole, its box spans both
+    // lines, and the word would be drawn once, stretched across the column.
+    function lines(at, text) {
+      var rect = function (from, to) {
+        range.setStart(node, from); range.setEnd(node, to);
+        return range.getBoundingClientRect();
+      };
+      var whole = rect(at, at + text.length), first = rect(at, at + 1);
+      if (whole.height < first.height * 1.5) return [{at: at, text: text, box: whole}];
+      var out = [], from = 0, top = first.top;
+      for (var i = 1; i <= text.length; i++) {
+        var next = i < text.length ? rect(at + i, at + i + 1) : null;
+        if (next && next.top < top + first.height / 2) continue;
+        out.push({at: at + from, text: text.slice(from, i), box: rect(at + from, at + i)});
+        if (next) { from = i; top = next.top; }
+      }
+      return out;
     }
     // One word where the browser put it, stretched to the width it was given.
     function put(x, base, width, text) {

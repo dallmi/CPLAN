@@ -160,7 +160,7 @@ def test_a_search_hit_in_a_supporting_activity_opens_its_event(page):
     # Supporting activities are never counted: nothing in the focus week matches.
     assert page.text_content('[data-tile="count"]') == "0"
     summary = page.text_content('.week[data-week="1"] .wk-sum')
-    assert "1 event" in summary and "No matching" not in summary
+    assert "1 pack" in summary and "No matching" not in summary
 
 
 def test_the_event_drawer_lists_and_opens_its_activities(page):
@@ -353,11 +353,11 @@ def test_the_notes_on_the_data_open_in_the_panel_not_on_the_page(page):
     page.click("#about")
     assert page.locator("#drawer.on").count() == 1
     body = page.inner_text("#dr-body")
-    assert "Sprinklr" in body and "Communication planning system" in body
+    assert "Sprinklr" not in body and "Communication planning system" in body
     # The terms are a list to look up, not a paragraph to read.
     terms = page.eval_on_selector_all("#dr-body .terms dt", "els => els.map(e => e.textContent)")
-    assert terms[:5] == ["Social posts", "Restricted", "Incomplete", "In events", "Event"]
-    assert terms[5:8] == ["Series", "Supporting", "Short notice"]
+    assert terms[:3] == ["Non-public", "Incomplete", "Pack"]
+    assert terms[3:6] == ["Series", "Supporting", "Short notice"]
     assert "Every entry is a plan" not in body
     assert page.is_hidden("#dr-prev") and page.is_hidden("#dr-next")
     page.keyboard.press("Escape")
@@ -462,7 +462,7 @@ def test_the_excel_export_of_next_week(page, tmp_path):
     assert ws.title == "Coming up"
     header = [c.value for c in ws[HEAD]]
     assert header[:6] == ["Date", "Day", "Week", "Executives", "Level", "Activity"]
-    assert "Event / series" in header and "Tracking ID" in header
+    assert "Pack / series" in header and "Tracking ID" in header
     assert ws.max_row - HEAD == _expected_rows(page, '.week[data-week="0"]')
     assert isinstance(ws.cell(FIRST, 1).value, dt.datetime) and ws.cell(FIRST, 1).value.hour == 0
     forum = next(r for r in range(FIRST, ws.max_row + 1) if ws.cell(r, 6).value == "Asia client forum 2026")
@@ -700,6 +700,118 @@ def test_the_pdf_shows_every_word_of_the_sheet_and_nothing_else(page):
     assert "".join(_pdf_words(data)) == "".join(_sheet_words(page))
 
 
+@pytest.mark.parametrize("today, monday", [
+    ("2025-03-17", "17 Mar"), ("2025-03-19", "17 Mar"), ("2025-03-20", "17 Mar"),
+    ("2025-03-14", "17 Mar"),
+])
+def test_the_one_pager_runs_monday_to_friday_on_any_day(page, tmp_path, monkeypatch, today, monday):
+    """Built on a Wednesday it once ran Wednesday to Sunday, with two empty
+    weekend columns: the week started on the day of the refresh."""
+    from datetime import date
+
+    from pipeline.scripts import report_coming_up
+    from tests.report_fixtures import write_activity_csvs
+
+    monkeypatch.setattr("pipeline.report.membership.default_path", lambda directory: None)
+    write_activity_csvs(tmp_path / "csv")
+    out = tmp_path / "week.html"
+    report_coming_up.build(today=date.fromisoformat(today), input_dir=tmp_path / "csv", out=out)
+    page.emulate_media(media="screen")
+    page.goto(out.as_uri())
+    page.evaluate("window.print = () => {}")
+    page.click("#onepager", modifiers=["Alt"])
+    heads = page.eval_on_selector_all("#op-sheet .op-day h4", "hs => hs.map(h => h.textContent)")
+    assert [h.split()[0] for h in heads] == ["Mon", "Tue", "Wed", "Thu", "Fri"]
+    assert heads[0].endswith(monday)
+
+
+def test_a_name_wrapped_at_its_hyphen_is_drawn_line_by_line(page):
+    """A double-barrelled name broken after its hyphen was once drawn as one
+    word on the second line, stretched to the width of the whole column."""
+    _open(page)
+    text = page.evaluate("""async () => {
+        const box = document.createElement("div");
+        box.style.cssText = "position: absolute; left: 0; top: 0; width: 170px; font: 600 14px/18px Arial, Helvetica, sans-serif";
+        box.textContent = "Anna Example Muster-Beispiel";
+        document.body.append(box);
+        const blob = window.CplanPdf.fromElements([box], {width: 297, height: 210, left: 12, top: 10});
+        box.remove();
+        return blob.text();
+    }""")
+    drawn = re.findall(r"([\d.]+) Tz 1 0 0 1 ([\d.]+) ([\d.]+) Tm \((.*?)\) Tj", text)
+    assert [w for *_, w in drawn] == ["Anna", "Example", "Muster-", "Beispiel"]
+    assert all(90 <= float(stretch) <= 110 for stretch, *_ in drawn), drawn
+    assert float(drawn[3][2]) < float(drawn[2][2]), "the second half sits on the next line"
+
+
+def _double_names(times):
+    def change(data):
+        for a in data["activities"]:
+            for p in a["people"]:
+                p["name"] = "Sabrina Muster-Beispiel"
+            a["people"] = a["people"] + [{"name": "Jean-Pierre Example", "level": "GEB-1"}]
+            a["time"] = "09:00 Zurich time"
+        _fuller(times)(data)
+    return change
+
+
+@pytest.mark.parametrize("times", [1, 3, 6, 12])
+def test_a_double_barrelled_name_stays_on_one_line(page, tmp_path, times):
+    """At every density: "Muster-Beispiel" moves to the next line whole."""
+    _variant(page, tmp_path, _double_names(times))
+    _, data = _save_pdf(page)
+    words = _pdf_words(data)
+    assert any(w.startswith("Muster-Beispiel") for w in words)
+    assert not any(w in ("Muster-", "Jean-") for w in words)
+    _onepager(page, opened=False)
+    try:
+        # Lines, not boxes: a name cut by an ellipsis has two boxes on one line.
+        broken = page.evaluate("""() => [...document.querySelectorAll('#op-sheet .op-keep')]
+            .filter(e => new Set([...e.getClientRects()].map(r => Math.round(r.top))).size > 1)
+            .map(e => e.textContent)""")
+        assert page.locator("#op-sheet .op-keep").count() > 0 and broken == []
+    finally:
+        _screen(page)
+
+
+def test_a_cut_line_of_several_pieces_ends_in_one_ellipsis(page):
+    _open(page)
+    text = page.evaluate("""async () => {
+        const box = document.createElement("div");
+        box.style.cssText = "position: absolute; left: 0; top: 0; width: 120px; font: 600 14px/18px Arial, Helvetica, sans-serif;" +
+          " white-space: nowrap; overflow: hidden; text-overflow: ellipsis";
+        box.innerHTML = "Anna <span>Muster-Beispiel</span>, Example, <span>Jean-Pierre</span> Example";
+        document.body.append(box);
+        const blob = window.CplanPdf.fromElements([box], {width: 297, height: 210, left: 12, top: 10});
+        box.remove();
+        return blob.text();
+    }""")
+    words = _pdf_words(text.encode("latin-1"))
+    assert words[0] == "Anna" and words[-1] == "\u2026"
+    assert len([w for w in words if w == "\u2026"]) == 1, words
+
+
+@pytest.mark.parametrize("nothing_at_all", [False, True])
+def test_an_empty_week_still_gives_a_one_pager(page, tmp_path, nothing_at_all):
+    """The page lists no days for a week with no activity, and the button once
+    failed without a word because it read the Monday from that list."""
+    def change(data):
+        kept = [] if nothing_at_all else [a for a in data["activities"] if a["week"] > 0]
+        # Single activities only: an event may have lost its leadership rows.
+        data["activities"] = [dict(a, event="") for a in kept if not a.get("support")]
+        data["events"] = {}
+
+    _variant(page, tmp_path, change)
+    name, data = _save_pdf(page)
+    assert name == "Week Ahead - Week 49 - Mon 30 Nov – Sun 6 Dec 2026.pdf"
+    assert _pdf_pages(data) == 1
+    words = " ".join(_pdf_words(data))
+    assert words.count("Nothing planned") == 5
+    assert all(day in words for day in ("30 Nov", "1 Dec", "2 Dec", "3 Dec", "4 Dec"))
+    assert ("Nothing entered yet" in words) is nothing_at_all
+    assert page.messages == []
+
+
 def test_a_filtered_pdf_is_the_filtered_sheet(page):
     _open(page)
     _pick(page, "person", "Group CFO")
@@ -810,7 +922,7 @@ def test_the_excel_export_says_what_it_holds(page, tmp_path):
     assert ws["A2"].value == "Unfiltered: every GEB/GEB-1 activity in the horizon."
     # The page's own tile: 14 activities next week, supporting ones not counted.
     assert ws["A3"].value == ("Data as of Fri 27 Nov 2026 · generated Fri 27 Nov 2026, 07:00"
-                              " · 14 activities, 1 event")
+                              " · 14 activities, 1 pack")
     assert ws.freeze_panes == f"B{FIRST}"
     assert ws.auto_filter.ref.startswith(f"A{HEAD}:")
 
@@ -833,7 +945,7 @@ def test_long_text_wraps_instead_of_being_cut_off(page, tmp_path):
     _, wb = _download(page, tmp_path, "focus")
     ws = wb.active
     header = [c.value for c in ws[HEAD]]
-    for name in ("Executives", "Activity", "Lead team", "Event / series"):
+    for name in ("Executives", "Activity", "Lead team", "Pack / series"):
         assert ws.cell(FIRST, header.index(name) + 1).alignment.wrap_text, name
     assert not ws.cell(FIRST, header.index("Tracking ID") + 1).alignment.wrap_text
 
