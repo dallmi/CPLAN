@@ -135,6 +135,22 @@ def test_hidden_rows_are_counted(tmp_path, monkeypatch):
     assert "Not for circulation" not in [a["title"] for a in data["activities"]]
 
 
+def test_only_hidden_leadership_activities_of_these_weeks_are_counted(tmp_path, monkeypatch):
+    hide = {HIDE_HEADER: "TRUE"}
+    nobody = {h: "" for h in _geb_row(0, "", "", "") if "GEB" in h}
+    assert nobody
+    _extra_rows(monkeypatch,
+                _geb_row(92, "IC-0092", "Secret in the weeks", "2025-03-18", **hide),
+                _geb_row(92, "IC-0092", "Secret in the weeks", "2025-03-18", **hide),
+                _geb_row(94, "IC-0094", "Secret long past", "2024-01-10",
+                         **{**hide, "End date": "2024-01-10"}),
+                _geb_row(95, "IC-0095", "Secret, no executive", "2025-03-18", **{**hide, **nobody}))
+    data = _data(tmp_path)
+    assert data["hidden_excluded"] == 4
+    assert data["hidden_executives"] == 1
+    assert "Secret" not in str(data)
+
+
 def test_an_empty_horizon_is_a_valid_object(tmp_path):
     data = _data(tmp_path, today=date(2030, 1, 4))
     assert data["activities"] == []

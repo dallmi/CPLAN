@@ -275,7 +275,7 @@
   .about-link:hover { text-decoration: underline; }
   .about h3 { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
   .about h3 + p { margin-top: 0; }
-  .about section + section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--surface); }
+  .about section:not([hidden]) + section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--surface); }
   .about p { font-size: 13px; color: var(--grey-6); margin: 0 0 8px; }
   .about .terms { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 13px; }
   .about .terms dt { font-weight: 600; color: var(--black); }
@@ -719,17 +719,15 @@
       <h3>Not visible here</h3>
       <!-- What the page leaves out, a term and one short line each. -->
       <dl class="terms">
-        <dt>Social posts</dt><dd>Planned in Sprinklr, not part of this source.</dd>
-        <dt>Restricted</dt><dd>2 rows marked not for general circulation were removed from the whole export. How many involve GEB/GEB-1 is unknown.</dd>
+        <dt>Non-public</dt><dd>1 GEB/GEB-1 activity in these weeks is excluded due to confidentiality.</dd>
         <dt>Incomplete</dt><dd>4 activities have incomplete planning data, marked “Data %”.</dd>
-        <dt>In events</dt><dd>9 of 31 GEB/GEB-1 activities; the rest stand alone.</dd>
       </dl>
     </section>
     <section>
       <h3>Terms</h3>
       <!-- One term a line, so a reader finds the one they need. -->
       <dl class="terms">
-        <dt>Event</dt><dd>A communication pack with a GEB/GEB-1 activity and at least one more activity in these weeks.</dd>
+        <dt>Event</dt><dd>Several activities of one communication pack, at least one of them with GEB/GEB-1, shown together as one row. 9 of the 31 GEB/GEB-1 activities on this page belong to an event; the other 22 have their own rows.</dd>
         <dt>Series</dt><dd>A pack running more than 8 weeks. Only its GEB/GEB-1 activities are listed, each tagged with the series.</dd>
         <dt>Supporting</dt><dd>Part of an event without a GEB/GEB-1 member. Shown inside the event, not counted.</dd>
         <dt>Short notice</dt><dd>Entered less than 7 days before its date.</dd>

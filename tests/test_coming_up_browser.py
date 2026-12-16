@@ -353,11 +353,11 @@ def test_the_notes_on_the_data_open_in_the_panel_not_on_the_page(page):
     page.click("#about")
     assert page.locator("#drawer.on").count() == 1
     body = page.inner_text("#dr-body")
-    assert "Sprinklr" in body and "Communication planning system" in body
+    assert "Sprinklr" not in body and "Communication planning system" in body
     # The terms are a list to look up, not a paragraph to read.
     terms = page.eval_on_selector_all("#dr-body .terms dt", "els => els.map(e => e.textContent)")
-    assert terms[:5] == ["Social posts", "Restricted", "Incomplete", "In events", "Event"]
-    assert terms[5:8] == ["Series", "Supporting", "Short notice"]
+    assert terms[:3] == ["Non-public", "Incomplete", "Event"]
+    assert terms[3:6] == ["Series", "Supporting", "Short notice"]
     assert "Every entry is a plan" not in body
     assert page.is_hidden("#dr-prev") and page.is_hidden("#dr-next")
     page.keyboard.press("Escape")

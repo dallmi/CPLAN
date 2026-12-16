@@ -131,14 +131,30 @@ def test_without_levels_there_is_no_level_filter(data):
     assert 'id="src-lvl"' in _render(data)
 
 
-def test_the_footer_names_hidden_rows(data):
-    page = _render(data)
-    assert ("<dt>Restricted</dt><dd>2 rows marked not for general circulation were removed "
-            "from the whole export. How many involve GEB/GEB-1 is unknown.</dd>") in page
-    assert "activities not for general circulation are excluded" not in page
-    none_hidden = copy.deepcopy(data)
-    none_hidden["hidden_excluded"] = 0
-    assert "not for general circulation" not in _render(none_hidden)
+def test_the_page_says_how_many_leadership_activities_are_not_public(data):
+    assert ("<dt>Non-public</dt><dd>1 GEB/GEB-1 activity in these weeks is excluded "
+            "due to confidentiality.</dd>") in _render(data)
+    several = copy.deepcopy(data)
+    several["hidden_executives"] = 3
+    assert "3 GEB/GEB-1 activities in these weeks are excluded" in _render(several)
+
+
+def test_without_a_leadership_count_the_remark_is_general(data):
+    general = copy.deepcopy(data)
+    general["hidden_executives"] = 0
+    page = _render(general)
+    assert "<dd>Non-public activities are excluded due to confidentiality.</dd>" in page
+    general["hidden_excluded"] = 0
+    assert "<dt>Non-public</dt>" not in _render(general)
+
+
+def test_not_visible_here_goes_when_nothing_is_left_out(data):
+    clean = copy.deepcopy(data)
+    clean["hidden_executives"] = clean["hidden_excluded"] = 0
+    assert "<section hidden>" not in _render(clean)
+    for activity in clean["activities"]:
+        activity["completeness"] = 100
+    assert "<section hidden>\n      <h3>Not visible here</h3>" in _render(clean)
 
 
 def test_a_stale_export_is_flagged(data):
@@ -276,9 +292,11 @@ def test_an_event_title_with_markup_stays_text(data):
     assert "Day &lt;b&gt;&amp;&lt;/b&gt;" in page and "Day <b>&</b>" not in page
 
 
-def test_the_coverage_line_is_in_the_footer(data):
-    assert ("<dt>In events</dt><dd>9 of 31 GEB/GEB-1 activities; "
-            "the rest stand alone.</dd>") in _render(data)
+def test_the_event_term_says_how_many_activities_belong_to_one(data):
+    page = _render(data)
+    assert ("shown together as one row. 9 of the 31 GEB/GEB-1 activities on this page belong "
+            "to an event; the other 22 have their own rows.</dd>") in page
+    assert "<dt>In events</dt>" not in page
 
 
 def test_validate_catches_a_supporting_activity_without_an_event(data):
@@ -446,13 +464,13 @@ def test_the_footer_defines_series_with_the_threshold(data):
 
 
 
-def test_the_footer_names_series_and_does_not_call_them_unlinked(data):
+def test_packs_that_are_not_grouped_are_left_to_the_refresh_log(data):
     tagged = copy.deepcopy(data)
     tagged["coverage"]["series"] = [["Client letter series 2026", 347]]
+    tagged["coverage"]["packs_over_cap"] = [["Annual results", 31]]
     page = _render(tagged)
-    assert "<dt>Series</dt><dd>Not grouped: Client letter series 2026, running 347 days.</dd>" in page
-    assert "no pack links them to anything else" not in page
-    assert "the rest stand alone" in page
+    assert "Not grouped:" not in page and "<dt>Too large</dt>" not in page
+    assert page.count("<dt>Series</dt>") == 1
 
 
 def test_the_drawer_data_carries_the_series(data):

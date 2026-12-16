@@ -503,31 +503,33 @@ def build_view(data):
     gaps = sum(1 for a in leaders if a["completeness"] < 100)
     # What the page leaves out, one short line a term -- a reader scans the
     # terms and reads only the line they care about.
-    footer = [("Social posts", "Planned in Sprinklr, not part of this source.")]
-    if data["hidden_excluded"]:
-        # The count is taken on load, across every file, date and activity --
-        # before the leadership filter and the horizon. Stating it as a fact
-        # about this view would tell a leadership reader that many of *their*
-        # activities are hidden, which nothing here can know.
-        n = data["hidden_excluded"]
-        footer.append(("Restricted", f"{_plural(n, 'row', 'rows')} marked not for general "
-                       f"circulation {'was' if n == 1 else 'were'} removed from the whole export. "
-                       "How many involve GEB/GEB-1 is unknown."))
+    footer = []
+    hidden = data.get("hidden_executives", 0)
+    if hidden:
+        # GEB/GEB-1 activities of these weeks only. The whole export's count
+        # says nothing a leadership reader can place, so it is not shown.
+        footer.append(("Non-public", f"{_plural(hidden, 'GEB/GEB-1 activity', 'GEB/GEB-1 activities')} "
+                       f"in these weeks {'is' if hidden == 1 else 'are'} excluded "
+                       "due to confidentiality."))
+    elif data["hidden_excluded"]:
+        footer.append(("Non-public", "Non-public activities are excluded due to confidentiality."))
     if gaps:
         footer.append(("Incomplete", f"{_plural(gaps, 'activity', 'activities')} "
                        f"{'has' if gaps == 1 else 'have'} incomplete planning data, "
                        "marked “Data %”."))
-    coverage = data.get("coverage")
-    if coverage:
-        footer.append(("In events", f"{coverage['geb_in_events']} of {coverage['geb_total']} "
-                       "GEB/GEB-1 activities; the rest stand alone."))
-        for title, days in coverage.get("series", []):
-            span = "no end date" if days is None else f"running {days} days"
-            footer.append(("Series", f"Not grouped: {title}, {span}."))
-        for title, count in coverage.get("packs_over_cap", []):
-            footer.append(("Too large", f"Not grouped: {title}, {count} activities."))
     if not levels_available:
         footer.append(("Levels", "GEB and GEB-1 cannot be told apart without the member list."))
+    # How far grouping reaches belongs to the definition of an event, not to
+    # what is missing: every one of these activities is on the page. Series and
+    # oversized packs are named in the refresh log, not here.
+    in_events = sum(1 for a in leaders if a.get("event"))
+    single = len(leaders) - in_events
+    event_coverage = ""
+    if in_events:
+        event_coverage = (f" {in_events} of the {len(leaders)} GEB/GEB-1 activities on this page "
+                          f"{'belongs' if in_events == 1 else 'belong'} to an event"
+                          + (f"; the other {single} {'has its' if single == 1 else 'have their'} "
+                             f"own {'row' if single == 1 else 'rows'}." if single else "."))
     age = int(data.get("export_age_days") or 0)
 
     calendar = _calendar_view(data, leaders, weeks, phrase)
@@ -552,6 +554,8 @@ def build_view(data):
             "meta_json": esc(json.dumps({"band_rank": BAND_RANK, "field_labels": FIELD_LABELS},
                                         ensure_ascii=False, sort_keys=True)),
             "short_notice_days": str(SHORT_NOTICE_DAYS),
+            "event_coverage": esc(event_coverage),
+            "left_out_hidden": "" if footer else " hidden",
             "series_weeks": str(SERIES_AFTER_DAYS // 7),
             "focus_option": esc(phrase[:1].upper() + phrase[1:]),
             "xlsx_js": xlsx_writer(),

@@ -358,6 +358,7 @@ def build_data(scope, horizon, generated, export_date):
                    if levels_available else []),
         "executives": executive_index(activities),
         "hidden_excluded": int(scope.hidden_excluded or 0),
+        "hidden_executives": int(scope.hidden_executives or 0),
         "activities": activities,
         "events": event_objects,
         "coverage": {"geb_total": len(leaders),
