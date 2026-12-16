@@ -725,6 +725,25 @@ def test_the_one_pager_runs_monday_to_friday_on_any_day(page, tmp_path, monkeypa
     assert heads[0].endswith(monday)
 
 
+def test_a_name_wrapped_at_its_hyphen_is_drawn_line_by_line(page):
+    """A double-barrelled name broken after its hyphen was once drawn as one
+    word on the second line, stretched to the width of the whole column."""
+    _open(page)
+    text = page.evaluate("""async () => {
+        const box = document.createElement("div");
+        box.style.cssText = "position: absolute; left: 0; top: 0; width: 170px; font: 600 14px/18px Arial, Helvetica, sans-serif";
+        box.textContent = "Anna Example Muster-Beispiel";
+        document.body.append(box);
+        const blob = window.CplanPdf.fromElements([box], {width: 297, height: 210, left: 12, top: 10});
+        box.remove();
+        return blob.text();
+    }""")
+    drawn = re.findall(r"([\d.]+) Tz 1 0 0 1 ([\d.]+) ([\d.]+) Tm \((.*?)\) Tj", text)
+    assert [w for *_, w in drawn] == ["Anna", "Example", "Muster-", "Beispiel"]
+    assert all(90 <= float(stretch) <= 110 for stretch, *_ in drawn), drawn
+    assert float(drawn[3][2]) < float(drawn[2][2]), "the second half sits on the next line"
+
+
 def test_a_filtered_pdf_is_the_filtered_sheet(page):
     _open(page)
     _pick(page, "person", "Group CFO")
