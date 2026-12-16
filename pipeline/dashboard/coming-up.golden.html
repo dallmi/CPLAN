@@ -1669,7 +1669,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
 
   // The calendar follows the same filters as the list: a cell is hidden when
   // its activity is, an executive row when nothing of theirs is left, and the
-  // day counts and the "after next week" column are recomputed from what shows.
+  // day counts and the "after this/next week" column are recomputed from what shows.
   var laterOpen = {};
   function updateCalendar(active) {
     var perDay = {};

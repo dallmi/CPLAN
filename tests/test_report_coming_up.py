@@ -175,6 +175,18 @@ def test_the_focus_week_is_named_this_week_from_its_monday(data):
     assert "Mon 30 Nov – Sun 6 Dec" in page
 
 
+@pytest.mark.parametrize("generated, phrase, other", [
+    ("2026-11-27T07:00", "next week", "this week"), ("2026-12-02T07:00", "this week", "next week")])
+def test_every_label_names_the_week_the_page_shows(data, generated, phrase, other):
+    dated = copy.deepcopy(data)
+    dated["generated"] = generated
+    page = _render(dated)
+    assert f"Calendar<span>Who is on when, {phrase}</span>" in page
+    assert f'<th scope="col">After {phrase}<small>' in page
+    assert f'title="{phrase.capitalize()} on one A4 landscape page' in page
+    assert f"Who is on when, {other}" not in page and f">After {other}<" not in page
+
+
 def test_validate_catches_an_activity_outside_its_week(data):
     broken = copy.deepcopy(data)
     broken["activities"][0]["day"] = broken["weeks"][2]["first_day"]

@@ -452,7 +452,7 @@
       <button type="button" class="about-link" id="about">About this data</button>
       <div class="actions">
         <div class="cp" id="xlsx-menu"><button type="button" class="cp-trigger" id="xlsx" aria-haspopup="true" aria-expanded="false">Export to Excel <span class="cp-caret"></span></button><div class="cp-pop menu" id="xlsx-pop" role="menu" hidden><button type="button" class="menu-item" role="menuitem" data-period="focus">{{ focus_option }}</button><button type="button" class="menu-item" role="menuitem" data-period="all">All four weeks</button></div></div>
-        <button class="btn" id="onepager" title="Next week on one A4 landscape page, saved as a PDF to your downloads (Alt-click: print dialog)">One-pager PDF</button>
+        <button class="btn" id="onepager" title="{{ focus_option }} on one A4 landscape page, saved as a PDF to your downloads (Alt-click: print dialog)">One-pager PDF</button>
       </div>
     </div>
   </header>
@@ -501,7 +501,7 @@
 
   <div class="tabs" role="tablist" id="tabs">
     <button class="tab" role="tab" id="tab-list" data-view="list" aria-selected="true" aria-controls="v-list">List<span>All four weeks, day by day</span></button>
-    <button class="tab" role="tab" id="tab-cal" data-view="cal" aria-selected="false" aria-controls="v-cal">Calendar<span>Who is on when, next week</span></button>
+    <button class="tab" role="tab" id="tab-cal" data-view="cal" aria-selected="false" aria-controls="v-cal">Calendar<span>Who is on when, {{ focus_phrase }}</span></button>
     <button class="btn" id="expand">Expand all weeks</button>
   </div>
 
@@ -519,7 +519,7 @@
     <div class="cal-scroll">
       <table class="cal" id="cal">
         <colgroup><col class="c-ex">{{ cal_cols }}<col class="c-then"></colgroup>
-        <thead><tr><th scope="col">Executive</th>{{ cal_heads }}<th scope="col">After next week<small>to {{ cal_until }}</small></th></tr></thead>
+        <thead><tr><th scope="col">Executive</th>{{ cal_heads }}<th scope="col">After {{ focus_phrase }}<small>to {{ cal_until }}</small></th></tr></thead>
         <tbody>
 {{ cal_rows }}
         </tbody>
@@ -915,7 +915,7 @@
 
   // The calendar follows the same filters as the list: a cell is hidden when
   // its activity is, an executive row when nothing of theirs is left, and the
-  // day counts and the "after next week" column are recomputed from what shows.
+  // day counts and the "after this/next week" column are recomputed from what shows.
   var laterOpen = {};
   function updateCalendar(active) {
     var perDay = {};

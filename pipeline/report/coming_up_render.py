@@ -560,6 +560,8 @@ def build_view(data):
             "event_coverage": esc(event_coverage),
             "left_out_hidden": "" if footer else " hidden",
             "series_weeks": str(SERIES_AFTER_DAYS // 7),
+            # Every label that names the focus week takes it from here.
+            "focus_phrase": esc(phrase),
             "focus_option": esc(phrase[:1].upper() + phrase[1:]),
             "xlsx_js": xlsx_writer(),
             "pdf_js": pdf_writer(),
