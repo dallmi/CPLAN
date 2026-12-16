@@ -10,6 +10,7 @@ connector answers the way the caller says it does.
 """
 
 import base64
+import json
 import re
 from datetime import datetime, timezone
 
@@ -40,6 +41,14 @@ def _substring(text, start, count):
     if start < 0 or count < 0 or 2 * (start + count) > len(units):
         raise RunFailed(f"substring({start}, {count}) is outside the text")
     return units[2 * start:2 * (start + count)].decode("utf-16-le", "replace")
+
+
+def _union(lists):
+    """Every different item once, in order; Power Automate takes the last copy's place as the first's."""
+    out = []
+    for items in lists:
+        out += [item for item in items if item not in out]
+    return out
 
 
 class Simulator:
@@ -104,8 +113,9 @@ class Simulator:
             "concat": lambda: "".join(a), "join": lambda: a[1].join(a[0]),
             "toLower": lambda: a[0].lower(), "startsWith": lambda: a[0].lower().startswith(a[1].lower()),
             "endsWith": lambda: a[0].lower().endswith(a[1].lower()), "contains": lambda: a[1] in a[0],
-            "substring": lambda: _substring(*a), "int": lambda: int(a[0]), "string": lambda: str(a[0]),
-            "sort": lambda: sorted(a[0], key=lambda entry: entry[a[1]]), "last": lambda: a[0][-1],
+            "substring": lambda: _substring(*a), "int": lambda: int(a[0]), "string": lambda: a[0] if isinstance(a[0], str) else json.dumps(a[0], ensure_ascii=False),
+            "json": lambda: json.loads(a[0]), "createArray": lambda: list(a), "union": lambda: _union(a),
+            "sort": lambda: sorted(a[0], key=lambda entry: entry[a[1]]), "last": lambda: a[0][-1] if a[0] else None,
             "base64ToString": lambda: base64.b64decode(a[0]).decode("utf-8"),
             "utcNow": lambda: self.now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f") + "0Z",
             "variables": lambda: self.variables[a[0]], "item": lambda: item, "items": lambda: self.items[a[0]],
@@ -166,6 +176,11 @@ class Simulator:
         elif kind == "Query":
             kept = [i for i in self.value(inputs["from"]) if self.value(inputs["where"], i)]
             self.results[name] = {"outputs": {"body": kept}, "body": kept}
+        elif kind == "Select":
+            chosen = [self.value(inputs["select"], i) for i in self.value(inputs["from"])]
+            self.results[name] = {"outputs": {"body": chosen}, "body": chosen}
+        elif kind == "AppendToStringVariable":
+            self.variables[inputs["name"]] += self.value(inputs["value"])
         elif kind == "InitializeVariable":
             for variable in inputs["variables"]:
                 self.variables[variable["name"]] = self.value(variable["value"])

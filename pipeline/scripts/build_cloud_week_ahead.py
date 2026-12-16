@@ -109,7 +109,11 @@ def _ascii(text):
 
 
 def office_script():
-    core = CORE.read_text(encoding="utf-8")
+    return assemble(CORE.read_text(encoding="utf-8"))
+
+
+def assemble(core):
+    """The hand-written code with the tables and the list of its own functions put in."""
     marker = "//@@TABLES@@"
     if core.count(marker) != 1:
         raise SystemExit(f"{CORE.name}: expected one {marker} line")
@@ -208,6 +212,10 @@ def content(action):
     return f"base64ToString(body('{action}')?['$content'])"
 
 
+def export_prefixes():
+    return [{"key": key, "prefix": process_cplan.INPUT_FILES[key].split("*")[0].lower()} for key in EXPORTS]
+
+
 def flow():
     left = "sub(length(outputs('Text')), variables('Position'))"
     slices = {
@@ -237,11 +245,9 @@ def flow():
                        "expression": "@greaterOrEquals(variables('Position'), length(outputs('Text')))",
                        "limit": {"count": 200, "timeout": "PT1H"}},
     }
-    prefixes = [{"key": key, "prefix": process_cplan.INPUT_FILES[key].split("*")[0].lower()}
-                for key in EXPORTS]
     actions = {
         "Now": compose("@utcNow()"),
-        "Exports": compose(prefixes, after("Now")),
+        "Exports": compose(export_prefixes(), after("Now")),
         "Parts": variable("Parts", "array", [], after("Exports")),
         "Position": variable("Position", "integer", 0, after("Parts")),
         "State": variable("State", "string", "", after("Position")),
@@ -309,9 +315,13 @@ def outputs():
 
 
 def main(argv=None):
+    return write_outputs(outputs(), argv)
+
+
+def write_outputs(files, argv=None):
     check = "--check" in (sys.argv[1:] if argv is None else argv)
     stale = []
-    for path, text in outputs().items():
+    for path, text in files.items():
         if path.is_file() and path.read_bytes() == text.encode("utf-8"):
             continue
         stale.append(path.name)
