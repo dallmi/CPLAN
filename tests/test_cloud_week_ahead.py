@@ -126,7 +126,7 @@ def test_member_list_mistakes_stop_the_run():
 
 def test_the_probe_builds_a_small_page(tmp_path):
     for members in (None, MEMBERS):
-        assert "Self-check passed." in run_calls([{"workbook": members, "args": ["probe"]}])[0]["result"]["message"]
+        assert "Self-check passed (2)." in run_calls([{"workbook": members, "args": ["probe"]}])[0]["result"]["message"]
     broken = tmp_path / "broken.ts"
     text = SCRIPT.read_text(encoding="utf-8")
     broken.write_text(text.replace("channel: strip(row.channel)", "channel: strip(row.start as unknown as string)"),
@@ -169,5 +169,7 @@ def test_the_script_keeps_the_office_scripts_rules():
     for forbidden in (r":\s*any\b", r"\bas any\b", r"<any>", r"\beval\(", r"\bfetch\(", r"\bIntl\b", r"\bconsole\b",
                       r"TextEncoder", r"\bfunction\*", r"toLocale", r"\?\?=", r"^import\b", r"^export\b"):
         assert not re.search(forbidden, code, flags=re.M), forbidden
+    # Excel's conversion to asynchronous code loses values around a function taken as a parameter.
+    assert not re.findall(r"\w+\??: \([^)]*\) =>", code)
     callbacks = re.findall(r"\.(?:map|filter|some|every|forEach|reduce|sort|find)\(([^)=]{0,40})", code)
     assert callbacks and not [c for c in callbacks if re.match(r"\s*(?:function|[A-Za-z_.]+\s*$)", c)]

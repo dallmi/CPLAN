@@ -12,9 +12,8 @@
  *   reduce   one slice of one activity export -> the rows the page can need
  *   packs    the pack export -> what the page needs of each pack
  *   render   all reduced rows (in `text`, one JSON list) + packs + page template -> the
- *            finished page. `parts` is not read: the first run that filled this list
- *            failed on 2026-12-16; whether the list was the cause is unproven. It stays in the
- *            signature because the flow's saved settings name it.
+ *            finished page. `parts` is not read; it stays in the signature because
+ *            the flow's saved settings name it.
  *
  * The exports are sliced because the Excel connector takes 5 MB per request. A slice
  * may end anywhere: the script reads whole records only and returns `consumed`, the
@@ -25,6 +24,11 @@
  *
  * Rows marked "hide from public" are dropped in `reduce` and only counted. Messages
  * carry counts, never names or titles: they stay in the flow's run history.
+ *
+ * Excel converts a script to asynchronous code before it runs. A function that calls a
+ * function it was GIVEN becomes asynchronous, and its callers can be handed a promise
+ * instead of the value (2026-12-16: "value.replace is not a function"). So no function
+ * here takes a function as a parameter.
  *
  * Office Scripts rules this file keeps: no `any`, arrow functions in array callbacks,
  * no Intl, no TextEncoder, no network. ASCII only, so it survives copy and paste.
@@ -276,9 +280,14 @@ function main(
 ): RunResult {
   if (mode === "probe") {
     const members = readMembers(workbook);
-    const checked = explained("Self-check", () => selfCheck(members));
+    try {
+      selfCheck(members);
+    } catch (error) {
+      throw explained("Self-check", error as Error);
+    }
     return result("Office Scripts run here. " +
-      (members ? members.length + " entries in the member list. " : "The workbook holds no member list. ") + checked);
+      (members ? members.length + " entries in the member list." : "The workbook holds no member list.") +
+      " Self-check passed (2).");
   }
   if (mode === "reduce") return reduceSlice(now, source, text, last, state, exportedAt);
   if (mode === "packs") {
@@ -289,12 +298,12 @@ function main(
   }
   if (mode === "render") {
     const members = readMembers(workbook);
-    let page = result("");
-    explained("Render", () => {
-      page = renderPage(members, now, text, packs, template);
-      return "";
-    });
-    return page;
+    try {
+      const page = renderPage(members, now, text, packs, template);
+      return page;
+    } catch (error) {
+      throw explained("Render", error as Error);
+    }
   }
   throw new Error("Unknown mode: " + mode);
 }
@@ -304,20 +313,14 @@ function result(message: string): RunResult {
 }
 
 /**
- * Runs one step. An error of the language itself ("x is not a function") names no place
- * in a flow's run history, so the functions it passed through are added. Errors this
- * script raises on purpose stay as they are.
+ * An error of the language itself ("x is not a function") names no place in a flow's run
+ * history, so the functions it passed through are added. Errors this script raises on
+ * purpose stay as they are.
  */
-function explained(step: string, run: () => string): string {
-  try {
-    const done = run();
-    return done;
-  } catch (error) {
-    const raised = error as Error;
-    if (raised.name === "Error") throw raised;
-    const places = String(raised.stack || "").split("\n").slice(1, 9).map((line) => line.trim()).join(" < ");
-    throw new Error(step + ": " + raised.name + ": " + raised.message + " [" + places + "]");
-  }
+function explained(step: string, raised: Error): Error {
+  if (raised.name === "Error") return raised;
+  const places = String(raised.stack || "").split("\n").slice(1, 9).map((line) => line.trim()).join(" < ");
+  return new Error(step + ": " + raised.name + ": " + raised.message + " [" + places + "]");
 }
 
 // ------------------------------------------------------------------ text, as Python reads it
@@ -826,7 +829,7 @@ function reduceSlice(now: string, source: string, text: string, last: boolean, s
       throw new Error(source + ": a row has " + record.length + " values under " + headers.length + " columns.");
     }
     part.read++;
-    const cell = (name: string): Cell => stripControl(cellOf(record, columns, name));
+    const cell = (name: string): Cell => cleanCell(record, columns, name);
     const start = parseDate(cell("start_date"));
     const end = parseDate(cell("end_date"));
     const inWeeks = start !== null && zurichDay(start) <= horizon.end &&
@@ -843,7 +846,7 @@ function reduceSlice(now: string, source: string, text: string, last: boolean, s
     if ((start === null && trimmed(cell("start_date")) !== "") ||
         (end === null && trimmed(cell("end_date")) !== "")) part.unreadable++;
     if (start !== null && inWeeks) {
-      part.rows.push({ at: part.ids.length, row: readRow(cell, start, end, SOURCES[source]) });
+      part.rows.push({ at: part.ids.length, row: readRow(record, columns, start, end, SOURCES[source]) });
     }
     part.ids.push(cell("tracking_id"));
     part.modified.push(parseDate(cell("modified")));
@@ -855,33 +858,50 @@ function reduceSlice(now: string, source: string, text: string, last: boolean, s
   return out;
 }
 
-function readRow(cell: (name: string) => Cell, start: number, end: number | null, source: string): Row {
-  const value = (name: string): Cell => {
-    const raw = TABLES.htmlColumns.indexOf(name) >= 0 ? stripHtml(cell(name)) : cell(name);
-    return TABLES.lookupColumns.indexOf(name) >= 0 ? parseLookup(raw, name === "bod_geb" ? "; " : ", ") : raw;
-  };
-  const text = (name: string): string => {
-    const found = value(name);
-    return found === null ? "" : found;
-  };
-  const trackingId = cell("tracking_id");
+/** One cell without control characters. */
+function cleanCell(record: string[], columns: Map<string, number>, name: string): Cell {
+  return stripControl(cellOf(record, columns, name));
+}
+
+/** One cell as the page shows it: without HTML, and a lookup as its names. */
+function shownCell(record: string[], columns: Map<string, number>, name: string): Cell {
+  const cell = cleanCell(record, columns, name);
+  const raw = TABLES.htmlColumns.indexOf(name) >= 0 ? stripHtml(cell) : cell;
+  return TABLES.lookupColumns.indexOf(name) >= 0 ? parseLookup(raw, name === "bod_geb" ? "; " : ", ") : raw;
+}
+
+function shownText(record: string[], columns: Map<string, number>, name: string): string {
+  const found = shownCell(record, columns, name);
+  return found === null ? "" : found;
+}
+
+function readRow(record: string[], columns: Map<string, number>, start: number, end: number | null,
+                 source: string): Row {
+  const trackingId = cleanCell(record, columns, "tracking_id");
   const segments = trackingId === null ? [] : trackingId.split("-");
   return {
     trackingId: trackingId,
-    title: value("activity_name"),
-    description: value("activity_description"),
-    start: start, end: end, created: parseDate(cell("created")),
-    bodGeb: text("bod_geb"),
-    bodGebEmail: parseEmails(stripHtml(cell("bod_geb"))),
+    title: shownCell(record, columns, "activity_name"),
+    description: shownCell(record, columns, "activity_description"),
+    start: start, end: end, created: parseDate(cleanCell(record, columns, "created")),
+    bodGeb: shownText(record, columns, "bod_geb"),
+    bodGebEmail: parseEmails(stripHtml(cleanCell(record, columns, "bod_geb"))),
     source: source,
-    timeZone: text("time_zone"),
-    channel: text("channel"), priority: text("priority"), audience: text("audience"),
-    targetAudience: text("target_audience"), lead: text("lead"), leadTeam: text("lead_team"),
-    divisions: text("business_division"), region: text("region"), campaign: text("campaign"),
-    pack: text("communication_pack"), packId: text("communication_pack_cpid"),
+    timeZone: shownText(record, columns, "time_zone"),
+    channel: shownText(record, columns, "channel"),
+    priority: shownText(record, columns, "priority"),
+    audience: shownText(record, columns, "audience"),
+    targetAudience: shownText(record, columns, "target_audience"),
+    lead: shownText(record, columns, "lead"),
+    leadTeam: shownText(record, columns, "lead_team"),
+    divisions: shownText(record, columns, "business_division"),
+    region: shownText(record, columns, "region"),
+    campaign: shownText(record, columns, "campaign"),
+    pack: shownText(record, columns, "communication_pack"),
+    packId: shownText(record, columns, "communication_pack_cpid"),
     trackingPackId: segments.length >= 2 ? segments[0] + "-" + segments[1] : "",
     blank: TABLES.completenessInternal.filter((name) =>
-      name === "start_date" ? false : name === "end_date" ? end === null : isBlank(value(name)))
+      name === "start_date" ? false : name === "end_date" ? end === null : isBlank(shownCell(record, columns, name)))
   };
 }
 
@@ -1755,7 +1775,7 @@ function renderPage(members: Member[] | null, now: string, parts: string, packs:
 
 // ------------------------------------------------------------------ self-check
 /** Reduce, packs and render over made-up rows: seconds instead of a whole run. */
-function selfCheck(members: Member[] | null): string {
+function selfCheck(members: Member[] | null): void {
   const now = "2026-03-11T06:30:00.1234567Z";
   const people = '"[{""Claims"":""i:0#.f|membership|a@example.invalid"",""DisplayName"":""Placeholder, Anna""}]"';
   const head = "Tracking ID,Title,Activity,Start date,End date,Created,Modified,BOD GEB,Region,Channel,Priority," +
@@ -1786,11 +1806,15 @@ function selfCheck(members: Member[] | null): string {
   const page = renderPage(members, now, "[" + parts.join(",") + "]", packs, template);
   const expected = "Week 11: 2 GEB/GEB-1 activities, 2 in 1 pack row. 4 rows read, 1 hidden, 1 packs.";
   if (page.message.indexOf(expected) !== 0) throw new Error("Self-check: unexpected result: " + page.message);
-  for (const text of ["Check A", "Check B", "Check C", "Check pack", "Anna Placeholder"]) {
+  for (const text of ["Check A", "Check B", "Check C", "Check pack", "Anna Placeholder", "Text &amp; more",
+    '"priority_label": "High"', '"channel": "Intranet"', '"region": "Global"', '"lead_time_days": 11']) {
     if (page.html.indexOf(text) < 0) throw new Error("Self-check: the page lacks " + text);
   }
   if (page.html.indexOf("[object") >= 0 || page.html.indexOf("Check D") >= 0) {
     throw new Error("Self-check: the page holds something it must not.");
   }
-  return "Self-check passed.";
+  // A converted callback can also answer wrongly without an error; every row here lacks only its time zone.
+  if (page.html.split('"missing": ["time_zone"]').length !== 4) {
+    throw new Error("Self-check: the missing fields are counted wrongly.");
+  }
 }

@@ -184,7 +184,7 @@ def test_every_script_call_names_every_parameter():
         given = {k.split("/")[1]: v for k, v in parameters.items() if k.startswith("ScriptParameters/")}
         assert set(given) == declared
         assert "" not in given.values()
-        assert given["parts"] == []  # a filled list is what the first real run failed on
+        assert given["parts"] == []  # the rows travel in `text`
 
 
 def test_only_the_live_flow_touches_the_live_page():
