@@ -195,8 +195,11 @@ def cloud_page(files, now, exported, members=None, slice_size=20_000):
             state = answer["result"]["state"]
             assert answer["result"]["consumed"] > 0
             position += answer["result"]["consumed"]
+    packs = ""
+    if PACKS in files:
+        packs = run_calls([{"workbook": members, "args": call("packs", text=files[PACKS])}])[0]["result"]["rows"]
     answer = run_calls([{"workbook": members, "args": call(
-        "render", now=stamp, parts=parts, packs=files.get(PACKS, ""),
+        "render", now=stamp, parts=parts, packs=packs,
         template=PAGE.read_text(encoding="utf-8"))}])[0]
     assert "error" not in answer, answer
     return answer["result"]

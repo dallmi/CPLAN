@@ -37,8 +37,9 @@ LOCAL_DIR = REPO_DIR / "data" / "cloud-flow"
 TEST_PAGE, LIVE_PAGE = "WeekAhead_cloud.html", "WeekAhead.html"
 CLOUD_FOLDER = "cloud"
 # Characters of an export per script call. The Excel connector takes 5 MB per request;
-# a character is at most 3 bytes there, and a quote is doubled.
-SLICE = 1_000_000
+# a quote takes 2 bytes there, so a slice stays below 4 MB. Each call costs about 12 s,
+# most of it for starting Excel, so fewer and larger slices are faster.
+SLICE = 2_000_000
 RUN_SCRIPT = "__RUN_SCRIPT__"
 PARAMETER = "ScriptParameters/"
 

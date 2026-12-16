@@ -276,6 +276,7 @@
                         "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
                       },
                       "parameters": {
+                        "ScriptParameters/now": "@outputs('Now')",
                         "ScriptParameters/source": "@items('Each_export')?['key']",
                         "ScriptParameters/text": "@substring(outputs('Text'), variables('Position'), min(__SLICE__, sub(length(outputs('Text')), variables('Position'))))",
                         "ScriptParameters/last": "@lessOrEquals(sub(length(outputs('Text')), variables('Position')), __SLICE__)",
@@ -284,8 +285,7 @@
                         "ScriptParameters/exportedAt": "@string(outputs('File')?['LastModified'])",
                         "ScriptParameters/packs": "-",
                         "ScriptParameters/template": "-",
-                        "ScriptParameters/mode": "reduce",
-                        "ScriptParameters/now": "@outputs('Now')"
+                        "ScriptParameters/mode": "reduce"
                       }
                     }
                   },
@@ -385,14 +385,42 @@
               }
             }
           },
+          "Read_packs": {
+            "type": "OpenApiConnection",
+            "runAfter": {
+              "Get_packs": [
+                "Succeeded"
+              ]
+            },
+            "inputs": {
+              "host": {
+                "connectionReferenceName": "shared_excelonlinebusiness",
+                "connectionName": "shared_excelonlinebusiness",
+                "operationId": "__RUN_SCRIPT__",
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+              },
+              "parameters": {
+                "ScriptParameters/now": "-",
+                "ScriptParameters/source": "-",
+                "ScriptParameters/text": "@base64ToString(body('Get_packs')?['$content'])",
+                "ScriptParameters/last": true,
+                "ScriptParameters/state": "-",
+                "ScriptParameters/parts": [],
+                "ScriptParameters/exportedAt": "-",
+                "ScriptParameters/packs": "-",
+                "ScriptParameters/template": "-",
+                "ScriptParameters/mode": "packs"
+              }
+            }
+          },
           "Keep_packs": {
             "type": "SetVariable",
             "inputs": {
               "name": "Packs",
-              "value": "@base64ToString(body('Get_packs')?['$content'])"
+              "value": "@body('Read_packs')?['result']?['rows']"
             },
             "runAfter": {
-              "Get_packs": [
+              "Read_packs": [
                 "Succeeded"
               ]
             }
@@ -443,6 +471,7 @@
             "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
           },
           "parameters": {
+            "ScriptParameters/now": "@outputs('Now')",
             "ScriptParameters/source": "-",
             "ScriptParameters/text": "-",
             "ScriptParameters/last": true,
@@ -451,8 +480,7 @@
             "ScriptParameters/exportedAt": "-",
             "ScriptParameters/packs": "@variables('Packs')",
             "ScriptParameters/template": "@base64ToString(body('Get_template')?['$content'])",
-            "ScriptParameters/mode": "render",
-            "ScriptParameters/now": "@outputs('Now')"
+            "ScriptParameters/mode": "render"
           }
         }
       },

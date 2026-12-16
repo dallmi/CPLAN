@@ -147,7 +147,7 @@ def test_character_references_are_python_s():
              "&copy2", "&apos;", "&Auml", "&#55296;", "&#x1F680;"]
     rows = "".join(f'"{n}",2026-12-16,FALSE,n{i}\n' for i, n in enumerate(names))
     part = json.loads(_reduce("Activity,Start date,Hide from public,Tracking ID\n" + rows)["result"]["rows"])
-    assert [entry["row"]["description"] for entry in part["entries"]] == [html.unescape(n).strip() for n in names]
+    assert [entry["row"]["description"] for entry in part["rows"]] == [html.unescape(n).strip() for n in names]
 
 
 def test_the_script_keeps_the_office_scripts_rules():

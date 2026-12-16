@@ -9,7 +9,8 @@
  * Modes (the flow calls them in this order):
  *   probe    says that scripts may run here, and how many members the workbook lists
  *   reduce   one slice of one activity export -> the rows the page can need
- *   render   all reduced rows + pack export + page template -> the finished page
+ *   packs    the pack export -> what the page needs of each pack
+ *   render   all reduced rows + packs + page template -> the finished page
  *
  * The exports are sliced because the Excel connector takes 5 MB per request. A slice
  * may end anywhere: the script reads whole records only and returns `consumed`, the
@@ -158,7 +159,11 @@ interface Part {
   hiddenRows: { mark: string; led: boolean }[];
   read: number;
   unreadable: number;
-  entries: { id: Cell; modified: number | null; row: Row | null }[];
+  // Every visible row by position: tracking ID and last change decide which copy counts.
+  // Only a row of these weeks is carried itself. Kept flat, for the 5 MB of `render`.
+  ids: Cell[];
+  modified: (number | null)[];
+  rows: { at: number; row: Row }[];
 }
 
 interface Person { name: string; level: string; }
@@ -269,6 +274,12 @@ function main(
       (members ? members.length + " entries in the member list." : "The workbook holds no member list."));
   }
   if (mode === "reduce") return reduceSlice(now, source, text, last, state, exportedAt);
+  if (mode === "packs") {
+    const list = readPacks(text);
+    const out = result(list.length + " packs read");
+    out.rows = JSON.stringify(list);
+    return out;
+  }
   if (mode === "render") {
     return renderPage(readMembers(workbook), now, parts, packs, template);
   }
@@ -778,7 +789,7 @@ function reduceSlice(now: string, source: string, text: string, last: boolean, s
   const part: Part = {
     source: source, last: last, exportedAt: requireTime(exportedAt, "exportedAt"),
     columns: names.filter((name, i) => names.indexOf(name) === i && columns.has(name)),
-    hidden: 0, hiddenRows: [], read: 0, unreadable: 0, entries: []
+    hidden: 0, hiddenRows: [], read: 0, unreadable: 0, ids: [], modified: [], rows: []
   };
   for (const record of slice.records) {
     if (record.length > headers.length) {
@@ -801,11 +812,11 @@ function reduceSlice(now: string, source: string, text: string, last: boolean, s
     }
     if ((start === null && trimmed(cell("start_date")) !== "") ||
         (end === null && trimmed(cell("end_date")) !== "")) part.unreadable++;
-    const entry: { id: Cell; modified: number | null; row: Row | null } = {
-      id: cell("tracking_id"), modified: parseDate(cell("modified")), row: null
-    };
-    if (start !== null && inWeeks) entry.row = readRow(cell, start, end, SOURCES[source]);
-    part.entries.push(entry);
+    if (start !== null && inWeeks) {
+      part.rows.push({ at: part.ids.length, row: readRow(cell, start, end, SOURCES[source]) });
+    }
+    part.ids.push(cell("tracking_id"));
+    part.modified.push(parseDate(cell("modified")));
   }
   const out = result(source + ": " + part.read + " rows read");
   out.consumed = slice.consumed + offset;
@@ -1052,7 +1063,11 @@ function readPacks(text: string): PackInfo[] {
 // ------------------------------------------------------------------ the page's data
 function survivingRows(parts: Part[]): Row[] {
   const entries: { id: Cell; modified: number | null; row: Row | null }[] = [];
-  for (const part of parts) for (const entry of part.entries) entries.push(entry);
+  for (const part of parts) {
+    const first = entries.length;
+    part.ids.forEach((id, i) => entries.push({ id: id, modified: part.modified[i], row: null }));
+    for (const found of part.rows) entries[first + found.at].row = found.row;
+  }
   const order = sortedOrder(entries.map((entry) =>
     [entry.modified === null, entry.modified === null ? 0 : -entry.modified]));
   const seen = new Set<Cell>();
@@ -1069,7 +1084,7 @@ function survivingRows(parts: Part[]): Row[] {
 /** Hidden leadership activities of these weeks: each once, and not if another copy is visible. */
 function countHiddenLed(parts: Part[]): number {
   const seen = new Set<string>();
-  for (const part of parts) for (const entry of part.entries) seen.add(fingerprint(entry.id));
+  for (const part of parts) for (const id of part.ids) seen.add(fingerprint(id));
   let count = 0;
   for (const part of parts) {
     for (const row of part.hiddenRows) {
@@ -1696,7 +1711,7 @@ function renderPage(members: Member[] | null, now: string, parts: string[], pack
   }
   const rowsRead = read.reduce((sum, part) => sum + part.read, 0);
   if (rowsRead === 0) throw new Error("The exports hold no activities. The page was not rebuilt.");
-  const packList = readPacks(packs);
+  const packList: PackInfo[] = packs === "" ? [] : JSON.parse(packs);
   const data = buildData(read, packList, members, requireTime(now, "now"),
     read.reduce((newest, part) => Math.max(newest, part.exportedAt), 0));
   const unreadable = read.reduce((sum, part) => sum + part.unreadable, 0);

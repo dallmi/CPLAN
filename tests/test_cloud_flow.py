@@ -179,7 +179,7 @@ def test_every_script_call_names_every_parameter():
     assert "template" in declared
     calls = [a["inputs"]["parameters"] for _, a, _ in walk(definition()["definition"]["actions"])
              if a["type"] == "OpenApiConnection" and a["inputs"]["host"]["operationId"] == "RunScriptProd"]
-    assert len(calls) == 2
+    assert len(calls) == 3
     for parameters in calls:
         given = {k.split("/")[1]: v for k, v in parameters.items() if k.startswith("ScriptParameters/")}
         assert set(given) == declared

@@ -149,7 +149,7 @@ def conn(api, operation, parameters, run_after=None):
 
 # The Excel connector requires every parameter of the script that shows no default, and
 # an empty text counts as none. A mode never reads the parameters it is not given here.
-UNUSED = {"source": "-", "text": "-", "last": True, "state": "-", "parts": [],
+UNUSED = {"now": "-", "source": "-", "text": "-", "last": True, "state": "-", "parts": [],
           "exportedAt": "-", "packs": "-", "template": "-"}
 
 
@@ -254,8 +254,10 @@ def flow():
             {"and": [{"greater": ["@length(body('Pack_files'))", 0]}]},
             {"Get_packs": conn(ONEDRIVE, "GetFileContent",
                                {"id": f"@{newest('Pack_files')}?['Id']", "inferContentType": False}),
-             "Keep_packs": set_variable("SetVariable", "Packs", f"@{content('Get_packs')}",
-                                        after("Get_packs"))},
+             "Read_packs": run_script({"mode": "packs", "text": f"@{content('Get_packs')}"},
+                                      after("Get_packs")),
+             "Keep_packs": set_variable("SetVariable", "Packs", "@body('Read_packs')?['result']?['rows']",
+                                        after("Read_packs"))},
             {}, after("Pack_files")),
         "Get_template": conn(SHAREPOINT, "GetFileContentByPath", {
             "dataset": "__SITE_URL__", "path": "__CLOUD_FOLDER__/" + PAGE.name,
