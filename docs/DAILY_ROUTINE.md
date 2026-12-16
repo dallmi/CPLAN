@@ -79,7 +79,7 @@ written to `CPLAN\dashboard\WeekAhead.html` in the synced library (on a
 machine without that folder: `<OneDrive>/Projekte/CPLAN/Output/coming-up/`),
 always under that name, so a link to it stays current. Its line in the refresh
 window names the focus week and the counts, e.g. `(week 49, 14 + 19
-activities, 9 in 3 events)`: how many leadership activities belong to an event,
+activities, 9 in 3 packs)`: how many leadership activities are grouped into a pack row,
 one row per communication moment. A line `pack not grouped (…)` names a pack
 too large to draw as one row; a line `series, not grouped (pack runs N days)`
 names a pack running more than 8 weeks, whose activities stay single rows

@@ -160,7 +160,7 @@ def test_a_search_hit_in_a_supporting_activity_opens_its_event(page):
     # Supporting activities are never counted: nothing in the focus week matches.
     assert page.text_content('[data-tile="count"]') == "0"
     summary = page.text_content('.week[data-week="1"] .wk-sum')
-    assert "1 event" in summary and "No matching" not in summary
+    assert "1 pack" in summary and "No matching" not in summary
 
 
 def test_the_event_drawer_lists_and_opens_its_activities(page):
@@ -356,7 +356,7 @@ def test_the_notes_on_the_data_open_in_the_panel_not_on_the_page(page):
     assert "Sprinklr" not in body and "Communication planning system" in body
     # The terms are a list to look up, not a paragraph to read.
     terms = page.eval_on_selector_all("#dr-body .terms dt", "els => els.map(e => e.textContent)")
-    assert terms[:3] == ["Non-public", "Incomplete", "Event"]
+    assert terms[:3] == ["Non-public", "Incomplete", "Pack"]
     assert terms[3:6] == ["Series", "Supporting", "Short notice"]
     assert "Every entry is a plan" not in body
     assert page.is_hidden("#dr-prev") and page.is_hidden("#dr-next")
@@ -462,7 +462,7 @@ def test_the_excel_export_of_next_week(page, tmp_path):
     assert ws.title == "Coming up"
     header = [c.value for c in ws[HEAD]]
     assert header[:6] == ["Date", "Day", "Week", "Executives", "Level", "Activity"]
-    assert "Event / series" in header and "Tracking ID" in header
+    assert "Pack / series" in header and "Tracking ID" in header
     assert ws.max_row - HEAD == _expected_rows(page, '.week[data-week="0"]')
     assert isinstance(ws.cell(FIRST, 1).value, dt.datetime) and ws.cell(FIRST, 1).value.hour == 0
     forum = next(r for r in range(FIRST, ws.max_row + 1) if ws.cell(r, 6).value == "Asia client forum 2026")
@@ -922,7 +922,7 @@ def test_the_excel_export_says_what_it_holds(page, tmp_path):
     assert ws["A2"].value == "Unfiltered: every GEB/GEB-1 activity in the horizon."
     # The page's own tile: 14 activities next week, supporting ones not counted.
     assert ws["A3"].value == ("Data as of Fri 27 Nov 2026 · generated Fri 27 Nov 2026, 07:00"
-                              " · 14 activities, 1 event")
+                              " · 14 activities, 1 pack")
     assert ws.freeze_panes == f"B{FIRST}"
     assert ws.auto_filter.ref.startswith(f"A{HEAD}:")
 
@@ -945,7 +945,7 @@ def test_long_text_wraps_instead_of_being_cut_off(page, tmp_path):
     _, wb = _download(page, tmp_path, "focus")
     ws = wb.active
     header = [c.value for c in ws[HEAD]]
-    for name in ("Executives", "Activity", "Lead team", "Event / series"):
+    for name in ("Executives", "Activity", "Lead team", "Pack / series"):
         assert ws.cell(FIRST, header.index(name) + 1).alignment.wrap_text, name
     assert not ws.cell(FIRST, header.index("Tracking ID") + 1).alignment.wrap_text
 

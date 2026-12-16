@@ -241,7 +241,7 @@ def _event_view(key, event, items, week, weeks, shown_before, levels_available):
     first, last = _d(days[0]), _d(days[-1])
     span = (weekday_day_month(first) if first == last
             else f"{weekday_day_month(first)} – {weekday_day_month(last)}")
-    sub = [f"Event · {span}",
+    sub = [f"Pack · {span}",
            _plural(len(leaders), "GEB activity", "GEB activities")
            + (f" + {supporting} supporting" if supporting else "")]
     if event["lead_team"]:
@@ -314,7 +314,7 @@ def _calendar_view(data, leaders, weeks, phrase):
         if others:
             sub.append("with " + ", ".join(others))
         if a.get("event"):
-            sub.append("part of event")
+            sub.append("part of a pack")
         return {**attrs(a),
                 "kind": "int" if a["type"] == "Internal" else "ext",
                 "p1": " p1" if a["priority"] == 1 else "",
@@ -482,7 +482,7 @@ def build_view(data):
                             else ("event", e["view"]) for e in day_entries] + notes,
             })
         dates = f"{weekday_day_month(first)} – {weekday_day_month(last)}"
-        event_text = f" · {_plural(len(week_events), 'event', 'events')}" if week_events else ""
+        event_text = f" · {_plural(len(week_events), 'pack', 'packs')}" if week_events else ""
         # Every row shown is a leadership row or sits in an event that has one
         # this week, so a week with items always has leadership activities.
         summary = (f"{_plural(len(mine), 'activity', 'activities')} · "
@@ -519,7 +519,10 @@ def build_view(data):
                        "marked “Data %”."))
     if not levels_available:
         footer.append(("Levels", "GEB and GEB-1 cannot be told apart without the member list."))
-    # How far grouping reaches belongs to the definition of an event, not to
+    # The page calls a grouped pack "Pack"; the data calls it `event`. An
+    # activity with its own row can belong to a pack too (a series, or the only
+    # one in these weeks), so the sentence counts rows, not membership.
+    # How far grouping reaches belongs to the definition of the term, not to
     # what is missing: every one of these activities is on the page. Series and
     # oversized packs are named in the refresh log, not here.
     in_events = sum(1 for a in leaders if a.get("event"))
@@ -527,7 +530,7 @@ def build_view(data):
     event_coverage = ""
     if in_events:
         event_coverage = (f" {in_events} of the {len(leaders)} GEB/GEB-1 activities on this page "
-                          f"{'belongs' if in_events == 1 else 'belong'} to an event"
+                          f"{'is' if in_events == 1 else 'are'} in such a row"
                           + (f"; the other {single} {'has its' if single == 1 else 'have their'} "
                              f"own {'row' if single == 1 else 'rows'}." if single else "."))
     age = int(data.get("export_age_days") or 0)
@@ -586,7 +589,7 @@ def _top_label_row(activity):
 def _top_label_event(first_day, title, best):
     day = _d(first_day)
     suffix = ", P1" if best["priority"] == 1 else ""
-    return f"{WEEKDAYS[day.weekday()]} {day.day} · {title} (event{suffix})"
+    return f"{WEEKDAYS[day.weekday()]} {day.day} · {title} (pack{suffix})"
 
 
 # ---------------------------------------------------------------------------

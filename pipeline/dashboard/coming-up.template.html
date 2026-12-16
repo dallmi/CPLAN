@@ -440,7 +440,7 @@
   <header class="head">
     <div class="head-left">
       <h1><b>Week Ahead</b></h1>
-      <div class="subtitle">GEB and GEB-1 · plans, not confirmations · Sprinklr social posts not included</div>
+      <div class="subtitle">GEB and GEB-1 · plans, not confirmations</div>
     </div>
     <div class="head-right">
       <div class="meta">
@@ -541,9 +541,9 @@
       <h3>Terms</h3>
       <!-- One term a line, so a reader finds the one they need. -->
       <dl class="terms">
-        <dt>Event</dt><dd>Several activities of one communication pack, at least one of them with GEB/GEB-1, shown together as one row.{{ event_coverage }}</dd>
-        <dt>Series</dt><dd>A pack running more than {{ series_weeks }} weeks. Only its GEB/GEB-1 activities are listed, each tagged with the series.</dd>
-        <dt>Supporting</dt><dd>Part of an event without a GEB/GEB-1 member. Shown inside the event, not counted.</dd>
+        <dt>Pack</dt><dd>Several activities of one communication pack, at least one of them with GEB/GEB-1, shown together as one row.{{ event_coverage }}</dd>
+        <dt>Series</dt><dd>A pack running more than {{ series_weeks }} weeks. Not shown as one row: its GEB/GEB-1 activities have their own rows, each tagged with the series.</dd>
+        <dt>Supporting</dt><dd>An activity without a GEB/GEB-1 member that belongs to a pack. Shown inside the pack, not counted.</dd>
         <dt>Short notice</dt><dd>Entered less than {{ short_notice_days }} days before its date.</dd>
         <dt>Time</dt><dd>The start time as entered, with the time zone chosen for it. The place names the time zone, not where the activity is held.</dd>
         <dt>Reach</dt><dd>The planned audience band, not measured reach.</dd>
@@ -691,7 +691,7 @@
       var p1 = keys.filter(function (k) { return DETAIL[k].priority === 1; }).length;
       var total = all(".row", w).length;
       var shownEvents = all(".event", w).filter(function (e) { return !e.hidden; }).length;
-      var evText = shownEvents ? " · " + plural(shownEvents, "event", "events") : "";
+      var evText = shownEvents ? " · " + plural(shownEvents, "pack", "packs") : "";
       w.querySelector(".wk-sum-text").textContent = n
         ? plural(n, "activity", "activities") + " · " + (n - ext) + " internal · " + ext + " external" + evText
         : shownEvents ? (active ? "No GEB/GEB-1 activity matches" : "No GEB/GEB-1 activity") + evText
@@ -719,7 +719,7 @@
       entries.forEach(function (e) {
         if (!e.event) return;
         var key = e.event;
-        e.label = shortDay(e.day) + " · " + EVENTS[key].title + " (event" + (e.a.priority === 1 ? ", P1" : "") + ")";
+        e.label = shortDay(e.day) + " · " + EVENTS[key].title + " (pack" + (e.a.priority === 1 ? ", P1" : "") + ")";
         e.open = function () { openEvent(key); };
       });
       var top = w.querySelector(".wk-top-items");
@@ -1009,7 +1009,7 @@
     $("dr-flags").innerHTML = f;
     var muted = function (s) { return '<span class="muted">' + esc(s) + "</span>"; };
     var kv = [
-      ["Executives", a.support ? muted("None recorded. Shown because it belongs to an event with GEB/GEB-1 involvement.")
+      ["Executives", a.support ? muted("None recorded. Shown because it belongs to a pack with GEB/GEB-1 involvement.")
         : a.people.map(function (p) { return esc(p.name) + (p.level ? " " + muted(p.level) : ""); }).join("<br>") || muted("None recorded")],
       ["Part of", a.event ? '<button class="dr-link" id="dr-event">' + esc(EVENTS[a.event].title) + " &#8250;</button>"
         : a.series ? esc(a.series) + " " + muted("(series; its other activities are not shown)")
@@ -1061,7 +1061,7 @@
     var biggest = acts.slice().sort(function (x, y) { return (BAND_RANK[y.band] || 0) - (BAND_RANK[x.band] || 0); })[0];
     var kv = [
       ["Executives", people.join("<br>") || muted("None recorded")],
-      ["Event lead", (ev.lead ? esc(ev.lead) : muted("Not known")) + "<br>" + (ev.lead_team ? esc(ev.lead_team) : muted("Lead team not known"))],
+      ["Pack lead", (ev.lead ? esc(ev.lead) : muted("Not known")) + "<br>" + (ev.lead_team ? esc(ev.lead_team) : muted("Lead team not known"))],
       ["Types", esc(Object.keys(types).sort().join(" + "))],
       ["Highest priority", top.priority ? "P" + top.priority + " · " + esc(top.priority_label) : esc(top.priority_label) || muted("Not set")],
       ["Largest reach", biggest && biggest.band ? esc(biggest.band) + " " + muted("planned audience band") : muted("Not known")]
@@ -1073,7 +1073,7 @@
     }).join("") + "</ul>";
     $("dr-body").innerHTML = '<p class="dr-desc' + (ev.description ? "" : " none") + '">' + (ev.description ? esc(ev.description) : "No description entered.") + "</p>" +
       '<dl class="kv">' + kv.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("") + "</dl>" +
-      '<div class="dr-list-title">Activities in this event</div>' + list;
+      '<div class="dr-list-title">Activities in this pack</div>' + list;
     all("#dr-body .dr-list .dr-link").forEach(function (b) { b.onclick = function () { openDrawer(b.dataset.key); }; });
     $("dr-prev").disabled = true; $("dr-next").disabled = true;
     $("drawer").classList.add("on"); $("drawer").setAttribute("aria-hidden", "false");
@@ -1147,7 +1147,7 @@
     {header: "Activity", width: 32, wrap: true}, {header: "Type", width: 9},
     {header: "Channel", width: 16, wrap: true}, {header: "Priority", width: 15, wrap: true},
     {header: "Reach", width: 9}, {header: "Lead team", width: 20, wrap: true},
-    {header: "Lead", width: 15, wrap: true}, {header: "Event / series", width: 22, wrap: true},
+    {header: "Lead", width: 15, wrap: true}, {header: "Pack / series", width: 22, wrap: true},
     {header: "Short notice", width: 8}, {header: "Data %", width: 7}, {header: "Tracking ID", width: 20}];
   function priorityText(a) { return a.priority ? "P" + a.priority + " " + a.priority_label : a.priority_label || ""; }
   function levelText(list) {
@@ -1176,7 +1176,7 @@
     return [{date: days[0], dateOnly: true}, shortDay(days[0]).split(" ")[0], iso, people.join(", "),
       levelText(leaders), EVENTS[key].title, Object.keys(types).sort().join(" + "), "",
       priorityText(top), biggest.band, EVENTS[key].lead_team, EVENTS[key].lead,
-      "Event · " + span + " · " + plural(leaders.length, "GEB activity", "GEB activities") +
+      "Pack · " + span + " · " + plural(leaders.length, "GEB activity", "GEB activities") +
         (everyone.length > leaders.length ? " + " + (everyone.length - leaders.length) + " supporting" : "") +
         (shown.length < everyone.length ? " · filtered: " + shown.length + " of " + everyone.length + " shown" : ""),
       "", "", ""];
@@ -1200,7 +1200,7 @@
     return ["Week Ahead · " + weekSpan(chosen) + " · " + dates(chosen[0])[0] + " – " + dates(chosen[chosen.length - 1])[1],
       $("print-filters").textContent,
       "Data as of " + metaValue("Data as of") + " · generated " + metaValue("Generated") + " · " +
-        plural(activities, "activity", "activities") + (events ? ", " + plural(events, "event", "events") : "")];
+        plural(activities, "activity", "activities") + (events ? ", " + plural(events, "pack", "packs") : "")];
   }
   function exportXlsx(period) {
     var focusOnly = period === "focus";
@@ -1557,7 +1557,7 @@
           <button class="row{{ support_class }}" data-key="{{ key }}" data-type="{{ type_attr }}" data-pri="{{ pri }}" data-levels="{{ levels }}" data-week="{{ week }}" data-day="{{ day }}" data-support="{{ support }}" data-event="{{ event }}" data-people="{{ people }}"><span class="who"><span class="when">{{ when }}</span>{{ who }}</span><span class="what"><span class="what-title">{{ title }}{{ flags }}</span><br><span class="what-sub">{{ sub }}</span></span><span class="col-type">{{ type }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span class="arrow"></span></button>
 
 [event]
-          <div class="event open" data-event="{{ key }}" data-week="{{ week }}"><button class="event-head" aria-expanded="true"><span class="ev-who">{{ who }}</span><span class="what"><span class="ev-title"><span class="ev-caret"></span>{{ title }}</span><br><span class="ev-sub">{{ sub }}</span></span><span class="col-type">{{ mix }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span></span></button><button class="ev-open" aria-label="Event details" title="Event details"><span class="arrow"></span></button><div class="ev-children">
+          <div class="event open" data-event="{{ key }}" data-week="{{ week }}"><button class="event-head" aria-expanded="true"><span class="ev-who">{{ who }}</span><span class="what"><span class="ev-title"><span class="ev-caret"></span>{{ title }}</span><br><span class="ev-sub">{{ sub }}</span></span><span class="col-type">{{ mix }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span></span></button><button class="ev-open" aria-label="Pack details" title="Pack details"><span class="arrow"></span></button><div class="ev-children">
 {{ rows }}
           </div></div>
 

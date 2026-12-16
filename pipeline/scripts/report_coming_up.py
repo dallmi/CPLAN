@@ -166,16 +166,16 @@ def build(today=None, input_dir=None, geb_members=None, out=None, out_dir=None,
     split = "" if data["levels_available"] else ", without the GEB/GEB-1 split (no member list)"
     # Coverage is the figure the event design waits for: how much of the
     # leadership plan a pack reaches at all. It is printed every morning.
-    events = f"{result.geb_in_events} in {result.events} event{'' if result.events == 1 else 's'}"
+    events = f"{result.geb_in_events} in {result.events} pack{'' if result.events == 1 else 's'}"
     log(f"Wrote {path} (week {result.iso_week}, "
         f"{result.focus_count} + {result.later_count} activities, {events}{split})")
     # The leadership cut happens in build_data now, after resolve_scope has
     # logged its own count, so the rows it drops are named here.
     left = coverage.get("left_out", 0)
     log(f"  {left} {'activity' if left == 1 else 'activities'} without GEB/GEB-1 "
-        "outside any event left out")
+        "outside any pack shown left out")
     for title in coverage.get("undated_events", []):
-        log(f"  event without a known pack span: {title}")
+        log(f"  pack without a known span: {title}")
     for title, days in coverage.get("series", []):
         span = "pack has no end date" if days is None else f"pack runs {days} days"
         log(f"  series, not grouped ({span}): {title}")

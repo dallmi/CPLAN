@@ -274,7 +274,7 @@ def test_figures_exclude_supporting_activities(data):
     assert f'<span data-tile="internal">{internal}</span>' in page
     week50 = [a for a in leaders if a["week"] == 1]
     assert f"{len(week50)} activities · " in page
-    assert "· 1 event" in page
+    assert "· 1 pack" in page
 
 
 def test_the_event_drawer_data_is_in_board_data(data):
@@ -292,10 +292,27 @@ def test_an_event_title_with_markup_stays_text(data):
     assert "Day &lt;b&gt;&amp;&lt;/b&gt;" in page and "Day <b>&</b>" not in page
 
 
+def test_the_page_says_pack_and_never_event(data):
+    """`event` is the data's word; a reader meets one word, the source's own."""
+    page = re.sub(r"<!--.*?-->|<style>.*?</style>", "", SCRIPT.sub("", BOARD_DATA.sub("", _render(data))),
+                  flags=re.DOTALL)
+    shown = re.sub(r"<[^>]+>", " ", page) + " ".join(
+        re.findall(r'(?:title|aria-label)="([^"]*)"', page))
+    titles = [a["title"] for a in data["activities"]] + [e["title"] for e in data["events"].values()]
+    # "Event" is also a channel in the source, which is why the group is not
+    # called that: a channel name is content and stays.
+    channels = {a["channel"] for a in data["activities"] if a["channel"]}
+    for text in sorted(titles, key=len, reverse=True) + [f"{c} ·" for c in channels]:
+        shown = shown.replace(text, "")
+    assert "Pack ·" in shown and "Pack details" in shown
+    assert not re.search(r"\bevents?\b", shown, re.IGNORECASE)
+    assert "Sprinklr" not in page
+
+
 def test_the_event_term_says_how_many_activities_belong_to_one(data):
     page = _render(data)
-    assert ("shown together as one row. 9 of the 31 GEB/GEB-1 activities on this page belong "
-            "to an event; the other 22 have their own rows.</dd>") in page
+    assert ("shown together as one row. 9 of the 31 GEB/GEB-1 activities on this page are "
+            "in such a row; the other 22 have their own rows.</dd>") in page
     assert "<dt>In events</dt>" not in page
 
 
@@ -360,7 +377,7 @@ def test_a_week_with_only_supporting_activities_shows_no_event(data):
 
 def test_the_terms_describe_supporting_activities(data):
     page = _render(data)
-    assert "<dt>Supporting</dt><dd>Part of an event without a GEB/GEB-1 member. Shown inside the event, not counted.</dd>" in page
+    assert "<dt>Supporting</dt><dd>An activity without a GEB/GEB-1 member that belongs to a pack. Shown inside the pack, not counted.</dd>" in page
     assert "Filter: an executive of GEB or GEB-1 level is recorded on the activity;" not in page
 
 
