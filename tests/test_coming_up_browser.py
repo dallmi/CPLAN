@@ -744,6 +744,53 @@ def test_a_name_wrapped_at_its_hyphen_is_drawn_line_by_line(page):
     assert float(drawn[3][2]) < float(drawn[2][2]), "the second half sits on the next line"
 
 
+def _double_names(times):
+    def change(data):
+        for a in data["activities"]:
+            for p in a["people"]:
+                p["name"] = "Sabrina Muster-Beispiel"
+            a["people"] = a["people"] + [{"name": "Jean-Pierre Example", "level": "GEB-1"}]
+            a["time"] = "09:00 Zurich time"
+        _fuller(times)(data)
+    return change
+
+
+@pytest.mark.parametrize("times", [1, 3, 6, 12])
+def test_a_double_barrelled_name_stays_on_one_line(page, tmp_path, times):
+    """At every density: "Muster-Beispiel" moves to the next line whole."""
+    _variant(page, tmp_path, _double_names(times))
+    _, data = _save_pdf(page)
+    words = _pdf_words(data)
+    assert any(w.startswith("Muster-Beispiel") for w in words)
+    assert not any(w in ("Muster-", "Jean-") for w in words)
+    _onepager(page, opened=False)
+    try:
+        # Lines, not boxes: a name cut by an ellipsis has two boxes on one line.
+        broken = page.evaluate("""() => [...document.querySelectorAll('#op-sheet .op-keep')]
+            .filter(e => new Set([...e.getClientRects()].map(r => Math.round(r.top))).size > 1)
+            .map(e => e.textContent)""")
+        assert page.locator("#op-sheet .op-keep").count() > 0 and broken == []
+    finally:
+        _screen(page)
+
+
+def test_a_cut_line_of_several_pieces_ends_in_one_ellipsis(page):
+    _open(page)
+    text = page.evaluate("""async () => {
+        const box = document.createElement("div");
+        box.style.cssText = "position: absolute; left: 0; top: 0; width: 120px; font: 600 14px/18px Arial, Helvetica, sans-serif;" +
+          " white-space: nowrap; overflow: hidden; text-overflow: ellipsis";
+        box.innerHTML = "Anna <span>Muster-Beispiel</span>, Example, <span>Jean-Pierre</span> Example";
+        document.body.append(box);
+        const blob = window.CplanPdf.fromElements([box], {width: 297, height: 210, left: 12, top: 10});
+        box.remove();
+        return blob.text();
+    }""")
+    words = _pdf_words(text.encode("latin-1"))
+    assert words[0] == "Anna" and words[-1] == "\u2026"
+    assert len([w for w in words if w == "\u2026"]) == 1, words
+
+
 def test_a_filtered_pdf_is_the_filtered_sheet(page):
     _open(page)
     _pick(page, "person", "Group CFO")

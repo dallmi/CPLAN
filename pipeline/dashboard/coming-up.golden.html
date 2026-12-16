@@ -399,6 +399,7 @@
   .op-card.p1 { border-left-color: var(--primary); }
   .op-card.p1 .op-what { color: var(--primary); }
   .op-who { font-size: 7.5pt; font-weight: 600; color: var(--grey-6); }
+  .op-keep { white-space: nowrap; }
   .op-time { font-weight: 400; color: var(--grey-5); }
   .op-what { font-size: 8.5pt; line-height: 1.25; margin-top: 1pt; }
   .op-sub { font-size: 7pt; color: var(--grey-5); margin-top: 1pt; }
@@ -1228,6 +1229,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
       });
     });
 
+    var cutLines = [];                  // clipping elements whose ellipsis is drawn
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), node, range = document.createRange();
     while ((node = walker.nextNode())) {
       var host = node.parentElement;
@@ -1238,21 +1240,26 @@ ${print ? pageXml(print) : ''}</worksheet>`;
       var ink = rgb(cs.color) || [0, 0, 0], upper = cs.textTransform === "uppercase";
       var spacing = cs.letterSpacing === "normal" ? 0 : (parseFloat(cs.letterSpacing) || 0) * PX;
       // Where the text is cut off, and whether the cut shows an ellipsis.
-      var clip = null, ellipsis = false;
+      var clip = null, ellipsis = false, clipper = null;
       for (var a = host; a && a !== root.parentElement; a = a.parentElement) {
         var acs = getComputedStyle(a);
         if (acs.overflowX !== "visible") {
           var ar = a.getBoundingClientRect();
           clip = ar.right - (parseFloat(acs.borderRightWidth) || 0) - (parseFloat(acs.paddingRight) || 0);
           ellipsis = acs.textOverflow === "ellipsis";
+          clipper = a;
           break;
         }
       }
+      // One ellipsis per cut line, however many pieces of text the line holds:
+      // what follows the cut is not shown.
+      if (ellipsis && cutLines.indexOf(clipper) >= 0) continue;
       var words = [], m, re = /\S+/g;
       while ((m = re.exec(node.data))) {
         lines(m.index, m[0]).forEach(function (w) { if (w.box.width) words.push(w); });
       }
-      var over = clip !== null && words.some(function (w) { return w.box.right > clip + 0.5; });
+      var over = clip !== null && (words.some(function (w) { return w.box.right > clip + 0.5; }) ||
+        (ellipsis && clipper.scrollWidth > clipper.clientWidth));
       // Cut text shows the characters that fit before the ellipsis, then the
       // ellipsis right after the last of them -- as the browser draws it.
       var dots = textWidth([133], bold, size) / PX, limit = over ? clip - (ellipsis ? dots : 0) : Infinity;
@@ -1268,6 +1275,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
         }
         if (k) put(w.box.left, base, end - w.box.left, w.text.slice(0, k));
         put(Math.min(end, limit), base, dots, "…");
+        cutLines.push(clipper);
         break;
       }
     }
@@ -2044,10 +2052,15 @@ ${print ? pageXml(print) : ''}</worksheet>`;
       .map(function (k) { return DETAIL[k]; });
   }
   var fullDays = [];
-  function names(a) { return a.people.map(function (p) { return p.name; }).join(", "); }
+  // The names as markup. A double-barrelled name never breaks at its hyphen:
+  // it moves to the next line whole.
+  function names(a) {
+    return esc(a.people.map(function (p) { return p.name; }).join(", "))
+      .replace(/[^\s,]+-[^\s,]+/g, '<span class="op-keep">$&</span>');
+  }
   // The start time leads the names, quieter than they are: it stays visible in
   // the densest layouts, which cut the grey line and end long names early.
-  function who(a) { return (a.time ? '<span class="op-time">' + esc(a.time) + " · </span>" : "") + esc(names(a)); }
+  function who(a) { return (a.time ? '<span class="op-time">' + esc(a.time) + " · </span>" : "") + names(a); }
   function standsOut(a) { return a.priority === 1 || (a.type === "External" && BAND_RANK[a.band] === TOP_BAND); }
   function card(a) {
     var sub = [a.channel, a.type, a.type === "External" ? a.band : ""].filter(Boolean).join(" · ");
@@ -2074,7 +2087,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
     // What stands out, in the order of the week.
     var hl = acts.filter(standsOut).sort(function (x, y) { return x.day < y.day ? -1 : x.day > y.day ? 1 : byRank(x, y); });
     var hlHtml = hl.length ? '<ul class="op-list">' + hl.slice(0, 5).map(function (a) {
-      return '<li><span class="d">' + esc(shortDay(a.day)) + '</span><span class="w">' + esc(names(a)) + "</span><span>" + esc(a.title) +
+      return '<li><span class="d">' + esc(shortDay(a.day)) + '</span><span class="w">' + names(a) + "</span><span>" + esc(a.title) +
         "</span>" + (a.priority === 1 ? '<span class="why p1">Share price sensitive</span>' : '<span class="why">External · reach ' + esc(a.band) + "</span>") + "</li>";
     }).join("") + "</ul>" + (hl.length > 5 ? '<div class="more">+ ' + (hl.length - 5) + " more in the week below</div>" : "")
       : '<div class="op-empty">No share-price-sensitive or high-reach external activity planned.</div>';

@@ -399,6 +399,7 @@
   .op-card.p1 { border-left-color: var(--primary); }
   .op-card.p1 .op-what { color: var(--primary); }
   .op-who { font-size: 7.5pt; font-weight: 600; color: var(--grey-6); }
+  .op-keep { white-space: nowrap; }
   .op-time { font-weight: 400; color: var(--grey-5); }
   .op-what { font-size: 8.5pt; line-height: 1.25; margin-top: 1pt; }
   .op-sub { font-size: 7pt; color: var(--grey-5); margin-top: 1pt; }
@@ -1295,10 +1296,15 @@
       .map(function (k) { return DETAIL[k]; });
   }
   var fullDays = [];
-  function names(a) { return a.people.map(function (p) { return p.name; }).join(", "); }
+  // The names as markup. A double-barrelled name never breaks at its hyphen:
+  // it moves to the next line whole.
+  function names(a) {
+    return esc(a.people.map(function (p) { return p.name; }).join(", "))
+      .replace(/[^\s,]+-[^\s,]+/g, '<span class="op-keep">$&</span>');
+  }
   // The start time leads the names, quieter than they are: it stays visible in
   // the densest layouts, which cut the grey line and end long names early.
-  function who(a) { return (a.time ? '<span class="op-time">' + esc(a.time) + " · </span>" : "") + esc(names(a)); }
+  function who(a) { return (a.time ? '<span class="op-time">' + esc(a.time) + " · </span>" : "") + names(a); }
   function standsOut(a) { return a.priority === 1 || (a.type === "External" && BAND_RANK[a.band] === TOP_BAND); }
   function card(a) {
     var sub = [a.channel, a.type, a.type === "External" ? a.band : ""].filter(Boolean).join(" · ");
@@ -1325,7 +1331,7 @@
     // What stands out, in the order of the week.
     var hl = acts.filter(standsOut).sort(function (x, y) { return x.day < y.day ? -1 : x.day > y.day ? 1 : byRank(x, y); });
     var hlHtml = hl.length ? '<ul class="op-list">' + hl.slice(0, 5).map(function (a) {
-      return '<li><span class="d">' + esc(shortDay(a.day)) + '</span><span class="w">' + esc(names(a)) + "</span><span>" + esc(a.title) +
+      return '<li><span class="d">' + esc(shortDay(a.day)) + '</span><span class="w">' + names(a) + "</span><span>" + esc(a.title) +
         "</span>" + (a.priority === 1 ? '<span class="why p1">Share price sensitive</span>' : '<span class="why">External · reach ' + esc(a.band) + "</span>") + "</li>";
     }).join("") + "</ul>" + (hl.length > 5 ? '<div class="more">+ ' + (hl.length - 5) + " more in the week below</div>" : "")
       : '<div class="op-empty">No share-price-sensitive or high-reach external activity planned.</div>';

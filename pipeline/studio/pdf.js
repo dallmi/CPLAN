@@ -107,6 +107,7 @@
       });
     });
 
+    var cutLines = [];                  // clipping elements whose ellipsis is drawn
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), node, range = document.createRange();
     while ((node = walker.nextNode())) {
       var host = node.parentElement;
@@ -117,21 +118,26 @@
       var ink = rgb(cs.color) || [0, 0, 0], upper = cs.textTransform === "uppercase";
       var spacing = cs.letterSpacing === "normal" ? 0 : (parseFloat(cs.letterSpacing) || 0) * PX;
       // Where the text is cut off, and whether the cut shows an ellipsis.
-      var clip = null, ellipsis = false;
+      var clip = null, ellipsis = false, clipper = null;
       for (var a = host; a && a !== root.parentElement; a = a.parentElement) {
         var acs = getComputedStyle(a);
         if (acs.overflowX !== "visible") {
           var ar = a.getBoundingClientRect();
           clip = ar.right - (parseFloat(acs.borderRightWidth) || 0) - (parseFloat(acs.paddingRight) || 0);
           ellipsis = acs.textOverflow === "ellipsis";
+          clipper = a;
           break;
         }
       }
+      // One ellipsis per cut line, however many pieces of text the line holds:
+      // what follows the cut is not shown.
+      if (ellipsis && cutLines.indexOf(clipper) >= 0) continue;
       var words = [], m, re = /\S+/g;
       while ((m = re.exec(node.data))) {
         lines(m.index, m[0]).forEach(function (w) { if (w.box.width) words.push(w); });
       }
-      var over = clip !== null && words.some(function (w) { return w.box.right > clip + 0.5; });
+      var over = clip !== null && (words.some(function (w) { return w.box.right > clip + 0.5; }) ||
+        (ellipsis && clipper.scrollWidth > clipper.clientWidth));
       // Cut text shows the characters that fit before the ellipsis, then the
       // ellipsis right after the last of them -- as the browser draws it.
       var dots = textWidth([133], bold, size) / PX, limit = over ? clip - (ellipsis ? dots : 0) : Infinity;
@@ -147,6 +153,7 @@
         }
         if (k) put(w.box.left, base, end - w.box.left, w.text.slice(0, k));
         put(Math.min(end, limit), base, dots, "…");
+        cutLines.push(clipper);
         break;
       }
     }
