@@ -1,6 +1,6 @@
 # Week Ahead aus der Cloud
 
-Stand: 16.12.2026. **Lokal getestet, in der echten Umgebung noch nicht gelaufen.**
+Stand: 16.12.2026. **Lokal getestet. In der echten Umgebung laufen Probe, Fabrik und das Lesen der Exporte; *Render* ist dort noch nicht gelaufen.**
 
 Ein Power-Automate-Flow baut jeden Morgen um 7:30 Uhr die Week-Ahead-Seite aus den CSV-Exporten. Dafür muss kein Rechner laufen und niemand angemeldet sein.
 
@@ -25,10 +25,10 @@ In den CPLAN-Ordner auf der Arbeitsmaschine, jeweils an denselben Platz wie im R
 |---|---|
 | [cloudflow.cmd](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/cloudflow.cmd) | `cloudflow.ps1` |
 | [cloudflow.ps1](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/cloudflow.ps1) | `prepare_cloud_flow.py` |
-| [pipeline/scripts/prepare_cloud_flow.py](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/scripts/prepare_cloud_flow.py) | `def parse_run_script` |
-| [pipeline/cloud/week-ahead.flow.json](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.flow.json) | `"ScriptParameters/exportedAt": "-"` |
+| [pipeline/scripts/prepare_cloud_flow.py](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/scripts/prepare_cloud_flow.py) | `SLICE = 2_000_000` |
+| [pipeline/cloud/week-ahead.flow.json](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.flow.json) | `Read_packs` |
 | [pipeline/cloud/week-ahead.page.html](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.page.html) | `Shown there, but not counted` |
-| [pipeline/cloud/week-ahead.office-script.ts](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.office-script.ts) | `each shown as one row` |
+| [pipeline/cloud/week-ahead.office-script.ts](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.office-script.ts) | `packs read` |
 
 ### 2. Ordner `cloud` anlegen
 
@@ -62,7 +62,7 @@ Er zeigt, ob der Connector erlaubt ist, und liefert die IDs für den echten Flow
    - **Codeansicht** der Aktion *Dateien im Ordner auflisten*
    - **Codeansicht** der Aktion *Skript ausführen*
 2. **ZZ Flow factory** → **Ausführen** → Feld **definitionJson** → **Strg+V** → **Flow ausführen**.
-3. **Meine Flows** → `CPLAN - Week Ahead page (test)` → **Einschalten** → **Ausführen**. Der Lauf dauert einige Minuten.
+3. **Meine Flows** → `CPLAN - Week Ahead page (test)` → **Einschalten** → **Ausführen**. Der Lauf dauert bei rund 95 MB Exporten etwa 10 Minuten oder länger (geschätzt: 50 Aufrufe zu je 12 Sekunden). Was in der Schleife passiert, zeigt Power Automate erst, wenn sie fertig ist.
 4. `comingup.cmd` am selben Tag ausführen und warten, bis OneDrive synchronisiert hat. Dann in einer Eingabeaufforderung im CPLAN-Ordner: `cloudflow.cmd -Compare`. Erwartet: *Beide Seiten sind gleich*.
 
 ### 6. Umstellen
@@ -80,10 +80,8 @@ Lokal geprüft ist die Logik, nicht das Verhalten von Microsofts Diensten. Offen
 
 | Punkt | Woran man es sieht | Abhilfe |
 |---|---|---|
-| Office Scripts und Excel-Connector sind erlaubt | Schritt 3 und 4 | Freigabe durch die IT |
-| Die Fabrik nimmt Schleifen und Variablen an (bisher nicht verwendet) | Schritt 5.2 | Meldung schicken; der Generator wird korrigiert, nicht der Flow |
-| Der Connector nimmt beim ersten Aufruf ein leeres `state` an | Aktion *Reduce* | Meldung schicken |
-| Der Ausdruck `substring` verarbeitet Dateien von mehreren MB | Aktion *Reduce* | `python pipeline\scripts\prepare_cloud_flow.py --slice 100000` und neu erzeugen; hilft das nicht, Meldung schicken |
+| Stücke von 2 Mio. Zeichen gehen durch (1 Mio. ist erprobt) | Aktion *Reduce* | `python pipeline\scripts\prepare_cloud_flow.py --slice 1000000` und neu erzeugen |
+| Der letzte Aufruf bleibt unter 5 MB | Aktion *Render* | Meldung schicken |
 | 7:30 Uhr liegt nach dem Ende des Exports | „Data as of“ auf der Seite | Uhrzeit im Trigger ändern |
 
 ## Wann der Flow abbricht
