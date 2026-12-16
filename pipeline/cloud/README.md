@@ -1,6 +1,6 @@
 # Week Ahead aus der Cloud
 
-Stand: 16.12.2026. **Lokal getestet. In der echten Umgebung laufen Probe, Fabrik und das Lesen aller Exporte. *Render* brach im ersten vollen Lauf ab (`value.replace is not a function`); die Ursache ist behoben, der neue Lauf steht aus.**
+Stand: 16.12.2026. **Lokal getestet. In der echten Umgebung laufen Probe, Fabrik und das Lesen aller Exporte. *Render* brach im ersten vollen Lauf ab (`value.replace is not a function`); die vermutete Ursache (`try…catch`) ist entfernt, Probe und neuer Lauf stehen aus.**
 
 Ein Power-Automate-Flow baut jeden Morgen um 7:30 Uhr die Week-Ahead-Seite aus den CSV-Exporten. Dafür muss kein Rechner laufen und niemand angemeldet sein.
 
@@ -28,7 +28,7 @@ In den CPLAN-Ordner auf der Arbeitsmaschine, jeweils an denselben Platz wie im R
 | [pipeline/scripts/prepare_cloud_flow.py](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/scripts/prepare_cloud_flow.py) | `SLICE = 2_000_000` |
 | [pipeline/cloud/week-ahead.flow.json](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.flow.json) | `join(variables('Parts')` |
 | [pipeline/cloud/week-ahead.page.html](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.page.html) | `Shown there, but not counted` |
-| [pipeline/cloud/week-ahead.office-script.ts](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.office-script.ts) | `Self-check passed (2)` |
+| [pipeline/cloud/week-ahead.office-script.ts](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.office-script.ts) | erste Zeile `// VERSION 3` |
 
 ### 2. Ordner `cloud` anlegen
 
@@ -53,7 +53,7 @@ Er zeigt, ob der Connector erlaubt ist, und liefert die IDs für den echten Flow
 1. Power Automate → **Erstellen** → **Direkter Cloud-Flow**, Name `ZZ CPLAN Probe`, Trigger **Flow manuell auslösen**.
 2. Aktion **OneDrive for Business → Dateien im Ordner auflisten**: den Ordner `Projekte/CPLAN/Input` auswählen.
 3. Aktion **Excel Online (Business) → Skript ausführen** (*Run script*): Speicherort und Bibliothek von `CPLAN/cloud`, Datei `geb-members.xlsx`, Skript `CPLAN Week Ahead`. Danach erscheinen die Felder des Skripts: `mode` bleibt auf `probe`; in `now`, `source`, `text`, `state`, `exportedAt`, `packs` und `template` je ein `x` eintragen (Power Automate verlangt einen Wert, die Probe liest ihn nicht); `last` und `parts` unverändert lassen.
-4. **Speichern** → **Testen**. Beide Aktionen müssen grün sein. In der Ausgabe der zweiten steht `Office Scripts run here`, die Zahl der Einträge in der Mitgliederliste und `Self-check passed (2)`: Das Skript hat aus erfundenen Zeilen eine kleine Seite gebaut. Nach jeder Änderung am Skript zuerst diese Probe laufen lassen, sie dauert Sekunden statt Minuten.
+4. **Speichern** → **Testen**. Beide Aktionen müssen grün sein. In der Ausgabe der zweiten steht `Office Scripts run here`, die Zahl der Einträge in der Mitgliederliste und `Self-check passed (3)`: Das Skript hat aus erfundenen Zeilen eine kleine Seite gebaut. Nach jeder Änderung am Skript zuerst diese Probe laufen lassen, sie dauert Sekunden statt Minuten.
 
 ### 5. Flow erzeugen und testen
 
@@ -98,7 +98,7 @@ Der Laufverlauf des Flows enthält die gelesenen Exporte, auch vertrauliche Zeil
 
 ## Ändern
 
-Im Office Script darf keine Funktion eine andere Funktion als Parameter bekommen. Excel wandelt das Skript vor dem Lauf um, und dabei gehen dort Werte verloren, ohne dass es lokal auffällt. Ein Test prüft das; sicher zeigt es nur die Probe (Schritt 4).
+Im Office Script darf `try…catch` nur in `main` stehen, und keine Funktion darf eine andere Funktion als Parameter bekommen. Excel wandelt solche Stellen vor dem Lauf um; dabei können Werte verloren gehen, ohne dass es lokal auffällt. Ein Test prüft beides; sicher zeigt es nur die Probe (Schritt 4). Sie nennt hinter `Converted:` die umgewandelten Funktionen, erwartet ist `none`.
 
 Python bleibt die Vorlage, das Office Script ist die zweite Fassung derselben Regeln.
 

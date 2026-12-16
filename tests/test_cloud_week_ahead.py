@@ -2,6 +2,7 @@
 
 import html
 import json
+import random
 import re
 from datetime import datetime, timedelta
 
@@ -126,7 +127,7 @@ def test_member_list_mistakes_stop_the_run():
 
 def test_the_probe_builds_a_small_page(tmp_path):
     for members in (None, MEMBERS):
-        assert "Self-check passed (2)." in run_calls([{"workbook": members, "args": ["probe"]}])[0]["result"]["message"]
+        assert "Self-check passed (3). Converted: none." in run_calls([{"workbook": members, "args": ["probe"]}])[0]["result"]["message"]
     broken = tmp_path / "broken.ts"
     text = SCRIPT.read_text(encoding="utf-8")
     broken.write_text(text.replace("channel: strip(row.channel)", "channel: strip(row.start as unknown as string)"),
@@ -153,6 +154,36 @@ def test_empty_cells_mean_what_pandas_says():
     assert set(generator.NA_VALUES) == set(STR_NA_VALUES)
 
 
+def test_broken_json_is_told_from_whole_json_without_catching(tmp_path):
+    """jsonEnd accepts exactly what JSON.parse accepts."""
+    rng = random.Random(5)
+    whole = ['[]', '{}', ' [ ] ', '[1,-0.5e+3,true,null]', '{"a":[{"b":"\\u00e4\\"x"}],"c":{}}',
+             '[{"Claims":"i:0#.f|membership|a@x","DisplayName":"B, C"}]', '"x"', '[0]', '{"a" : 1 , "b":false}']
+    texts = whole + ['[01]', '[1.]', '[,]', '[1,]', '{"a"}', '{a:1}', "['a']", '[NaN]', '["\\x"]', '["a\nb"]',
+                     '', '[[', '[]]', '{"a":1,}', '[+1]', '[tru]', '\ufeff[]', '[1\u00a0]']
+    for _ in range(6000):
+        text = list(rng.choice(whole))
+        for _ in range(rng.randint(1, 2)):
+            at = rng.randrange(len(text) + 1)
+            text[at:at + rng.randint(0, 1)] = rng.choice(['', *'[]{}",:\\ 01-.eunt'])
+        texts.append("".join(text))
+    script = tmp_path / "json.ts"
+    script.write_text(SCRIPT.read_text(encoding="utf-8").replace(
+        'if (mode === "probe") {', """if (mode === "json") {
+    const all: string[] = JSON.parse(now);
+    const wrong = all.filter((one) => {
+      let good = true;
+      try { JSON.parse(one); } catch (error) { good = false; }
+      return (jsonEnd(one, 0) === one.length && one !== "") !== good;
+    });
+    return result(JSON.stringify([wrong, all.filter((one) => jsonEnd(one, 0) === one.length).length]));
+  }
+  if (mode === "probe") {""", 1), encoding="utf-8")
+    wrong, accepted = json.loads(run_calls([{"workbook": None, "args": ["json", json.dumps(texts)]}],
+                                           script=script)[0]["result"]["message"])
+    assert wrong == [] and 500 < accepted < len(texts) - 500
+
+
 def test_character_references_are_python_s():
     names = ["&amp;", "&nbsp;x", "&ampx", "&notit;", "&hellip;", "&#8364;", "&#x80;", "&#150;", "&#1;", "&zzz;",
              "&copy2", "&apos;", "&Auml", "&#55296;", "&#x1F680;"]
@@ -164,12 +195,15 @@ def test_character_references_are_python_s():
 def test_the_script_keeps_the_office_scripts_rules():
     text = SCRIPT.read_text(encoding="utf-8")
     assert text.isascii()
+    version = re.match(r"// VERSION (\d+)\n", text).group(1)
+    assert f"Self-check passed ({version})." in text  # the probe says which version ran
     code = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
     code = re.sub(r"const TABLES: Tables = \{.*?\n\};", "", code, flags=re.S)
     for forbidden in (r":\s*any\b", r"\bas any\b", r"<any>", r"\beval\(", r"\bfetch\(", r"\bIntl\b", r"\bconsole\b",
                       r"TextEncoder", r"\bfunction\*", r"toLocale", r"\?\?=", r"^import\b", r"^export\b"):
         assert not re.search(forbidden, code, flags=re.M), forbidden
-    # Excel's conversion to asynchronous code loses values around a function taken as a parameter.
+    # What makes Excel convert a function to asynchronous code, which can lose its value.
+    assert "catch" not in re.sub(r"^function main\(.*?^\}", "", code, flags=re.S | re.M)
     assert not re.findall(r"\w+\??: \([^)]*\) =>", code)
     callbacks = re.findall(r"\.(?:map|filter|some|every|forEach|reduce|sort|find)\(([^)=]{0,40})", code)
     assert callbacks and not [c for c in callbacks if re.match(r"\s*(?:function|[A-Za-z_.]+\s*$)", c)]

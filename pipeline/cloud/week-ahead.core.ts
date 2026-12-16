@@ -1,3 +1,4 @@
+// VERSION 3
 /**
  * The Week Ahead page, built in the cloud (Office Script, run by Power Automate).
  *
@@ -25,10 +26,11 @@
  * Rows marked "hide from public" are dropped in `reduce` and only counted. Messages
  * carry counts, never names or titles: they stay in the flow's run history.
  *
- * Excel converts a script to asynchronous code before it runs. A function that calls a
- * function it was GIVEN becomes asynchronous, and its callers can be handed a promise
- * instead of the value (2026-12-16: "value.replace is not a function"). So no function
- * here takes a function as a parameter.
+ * Excel converts parts of a script to asynchronous code before it runs, and a caller can
+ * then be handed a promise instead of the value (2026-12-16: "value.replace is not a
+ * function", for text that went through a try...catch). A try...catch also makes the script
+ * wait for the workbook each time. So only `main` uses one, and no function takes a function
+ * as a parameter. The probe names every function that was converted all the same.
  *
  * Office Scripts rules this file keeps: no `any`, arrow functions in array callbacks,
  * no Intl, no TextEncoder, no network. ASCII only, so it survives copy and paste.
@@ -242,11 +244,12 @@ function main(
     try {
       selfCheck(members);
     } catch (error) {
-      throw explained("Self-check", error as Error);
+      const raised = explained("Self-check", error as Error);
+      throw new Error(raised.message + " " + converted());
     }
     return result("Office Scripts run here. " +
       (members ? members.length + " entries in the member list." : "The workbook holds no member list.") +
-      " Self-check passed (2).");
+      " Self-check passed (3). " + converted());
   }
   if (mode === "reduce") return reduceSlice(now, source, text, last, state, exportedAt);
   if (mode === "packs") {
@@ -280,6 +283,14 @@ function explained(step: string, raised: Error): Error {
   if (raised.name === "Error") return raised;
   const places = String(raised.stack || "").split("\n").slice(1, 9).map((line) => line.trim()).join(" < ");
   return new Error(step + ": " + raised.name + ": " + raised.message + " [" + places + "]");
+}
+
+//@@FUNCTIONS@@
+
+/** Which functions Excel turned into asynchronous ones, apart from the two that read the workbook. Expected: none. */
+function converted(): string {
+  const found = functionSources().filter((entry) => /awaiter|\basync\b|\bawait\b|\byield\b/.test(entry[1]));
+  return "Converted: " + (found.map((entry) => entry[0]).join(", ") || "none") + ".";
 }
 
 // ------------------------------------------------------------------ text, as Python reads it
@@ -665,16 +676,59 @@ function lookupName(item: Json): string {
   return raw === "" ? "" : stripGuid(raw);
 }
 
-/** The parsed JSON of a lookup cell; undefined when the cell is plain text or broken JSON. */
+const JSON_STRING = /"[^"\\\x00-\x1f]*(?:\\(?:["\\\/bfnrt]|u[0-9a-fA-F]{4})[^"\\\x00-\x1f]*)*"/y;
+const JSON_PLAIN = /(?:true|false|null|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/y;
+
+function matchEnd(pattern: RegExp, text: string, at: number): number {
+  pattern.lastIndex = at;
+  return pattern.test(text) ? pattern.lastIndex : -1;
+}
+
+function skipBlanks(text: string, at: number): number {
+  let i = at;
+  while (i < text.length && " \t\n\r".indexOf(text.charAt(i)) >= 0) i++;
+  return i;
+}
+
+/** Where the JSON value that starts at `at` ends, blanks included; -1 when it is broken. */
+function jsonEnd(text: string, at: number): number {
+  let i = skipBlanks(text, at);
+  const open = text.charAt(i);
+  if (open !== "{" && open !== "[") {
+    const end = matchEnd(open === '"' ? JSON_STRING : JSON_PLAIN, text, i);
+    return end < 0 ? -1 : skipBlanks(text, end);
+  }
+  const close = open === "{" ? "}" : "]";
+  i = skipBlanks(text, i + 1);
+  if (text.charAt(i) === close) return skipBlanks(text, i + 1);
+  while (i < text.length) {
+    if (open === "{") {
+      const name = matchEnd(JSON_STRING, text, skipBlanks(text, i));
+      if (name < 0) return -1;
+      const colon = skipBlanks(text, name);
+      if (text.charAt(colon) !== ":") return -1;
+      i = colon + 1;
+    }
+    i = jsonEnd(text, i);
+    if (i < 0) return -1;
+    const next = text.charAt(i);
+    if (next === close) return skipBlanks(text, i + 1);
+    if (next !== ",") return -1;
+    i++;
+  }
+  return -1;
+}
+
+/**
+ * The parsed JSON of a lookup cell; undefined when the cell is plain text or broken JSON.
+ * Checked first instead of caught: see the note on try...catch at the top.
+ */
 function cellJson(value: Cell): Json | undefined {
   const text = trimmed(value);
   if (text.charAt(0) !== "{" && text.charAt(0) !== "[") return undefined;
-  try {
-    const parsed: Json = JSON.parse(text);
-    return parsed;
-  } catch (error) {
-    return undefined;
-  }
+  if (jsonEnd(text, 0) !== text.length) return undefined;
+  const parsed: Json = JSON.parse(text);
+  return parsed;
 }
 
 function parseLookup(value: Cell, separator: string): string {
