@@ -521,18 +521,13 @@ def build_view(data):
         footer.append(("Levels", "GEB and GEB-1 cannot be told apart without the member list."))
     # The page calls a grouped pack "Pack"; the data calls it `event`. An
     # activity with its own row can belong to a pack too (a series, or the only
-    # one in these weeks), so the sentence counts rows, not membership.
-    # How far grouping reaches belongs to the definition of the term, not to
-    # what is missing: every one of these activities is on the page. Series and
-    # oversized packs are named in the refresh log, not here.
+    # one in these weeks), so the sentence says "grouped", not "belongs to".
     in_events = sum(1 for a in leaders if a.get("event"))
-    single = len(leaders) - in_events
-    event_coverage = ""
+    event_coverage = "Activities that belong together, shown as one row."
     if in_events:
-        event_coverage = (f" {in_events} of the {len(leaders)} GEB/GEB-1 activities on this page "
-                          f"{'is' if in_events == 1 else 'are'} in such a row"
-                          + (f"; the other {single} {'has its' if single == 1 else 'have their'} "
-                             f"own {'row' if single == 1 else 'rows'}." if single else "."))
+        event_coverage = (f"{in_events} of the {len(leaders)} GEB/GEB-1 activities on this page "
+                          + ("is grouped into a pack, shown as one row." if in_events == 1
+                             else "are grouped into packs, each shown as one row."))
     age = int(data.get("export_age_days") or 0)
 
     calendar = _calendar_view(data, leaders, weeks, phrase)

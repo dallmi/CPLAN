@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-12-16.8"
+$manifestVersion = "2026-12-16.9"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-12-16.8"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-16.8"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-16.9"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -952,12 +952,13 @@ $manifest = @(
     @{ Path = "pipeline\scripts\process_cplan.py"; Marker = "def _hidden_rows"; Why = "keeps dates and executives of non-public activities just long enough to count them - with an old copy the new data.py fails and the Week Ahead page is not built" },
     @{ Path = "pipeline\report\data.py"; Marker = "def _hidden_executives"; Why = "counts the non-public GEB/GEB-1 activities of the period - an old copy has no count and the new coming_up.py fails" },
     @{ Path = "pipeline\report\coming_up.py"; Marker = "scope.hidden_executives"; Why = "passes that count to the Week Ahead page - an old copy leaves the About panel with the general remark" },
-    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "How far grouping reaches belongs"; Why = "the About panel without social posts, Series and Too large lines - an old copy still lists them and cannot fill the new template" },
-    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "{{ event_coverage }}"; Why = "the Event term says in words how many activities belong to one - an old copy has no place for it" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "{{ event_coverage }}"; Why = "the Pack term says in words how many activities belong to one - an old copy has no place for it" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "Activities in this pack"; Why = "the page says Pack where it said Event, and the social posts remark under the title is gone - an old copy still shows both" },
     @{ Path = "pipeline\report\coming_up_render.py"; Marker = "The page calls a grouped pack"; Why = "writes Pack in the rows, the week totals and the calendar - an old copy mixes Event and Pack on one page" },
     @{ Path = "pipeline\report\week_ahead_tool.py"; Marker = "Pack / series"; Why = "the agent's table and Excel use the page's word Pack - an old copy still says Event" },
     @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "pack without a known span"; Why = "the refresh log says pack like the page - an old copy says event" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "Shown there, but not counted"; Why = "Pack, Series and Supporting explained in one short sentence each - an old copy has the long explanations" },
+    @{ Path = "pipeline\report\coming_up_render.py"; Marker = "each shown as one row"; Why = "writes the short Pack sentence the new template expects - an old copy leaves half a sentence" },
     @{ Path = "pipeline\scripts\report_coming_up.py"; Marker = "pack has no end date";               Why = "exports in, WeekAhead.html out; the log names series packs, open-ended ones included" },
     @{ Path = "pipeline\scripts\report_dashboard.py"; Marker = '"coming-up"';               Why = "the coming-up board is registered, so --check covers it like every other board" },
     @{ Path = "pipeline\scripts\daily_refresh.py"; Marker = "could not be built";           Why = "the refresh writes the coming-up page as its fourth, never-fatal step and names comingup.cmd when it cannot - an old copy stops after the standalone export" },

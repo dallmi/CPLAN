@@ -321,11 +321,14 @@ def test_the_page_says_pack_and_never_event(data):
     assert "Sprinklr" not in page
 
 
-def test_the_event_term_says_how_many_activities_belong_to_one(data):
-    page = _render(data)
-    assert ("shown together as one row. 9 of the 31 GEB/GEB-1 activities on this page are "
-            "in such a row; the other 22 have their own rows.</dd>") in page
-    assert "<dt>In events</dt>" not in page
+def test_the_pack_term_says_how_many_activities_are_grouped(data):
+    assert ("<dt>Pack</dt><dd>9 of the 31 GEB/GEB-1 activities on this page are grouped into packs, "
+            "each shown as one row.</dd>") in _render(data)
+    alone = copy.deepcopy(data)
+    for activity in alone["activities"]:
+        if not activity["support"]:
+            activity["event"] = ""
+    assert "<dt>Pack</dt><dd>Activities that belong together, shown as one row.</dd>" in _render(alone)
 
 
 def test_validate_catches_a_supporting_activity_without_an_event(data):
@@ -389,7 +392,7 @@ def test_a_week_with_only_supporting_activities_shows_no_event(data):
 
 def test_the_terms_describe_supporting_activities(data):
     page = _render(data)
-    assert "<dt>Supporting</dt><dd>An activity without a GEB/GEB-1 member that belongs to a pack. Shown inside the pack, not counted.</dd>" in page
+    assert "<dt>Supporting</dt><dd>An activity without GEB/GEB-1 that belongs to a pack. Shown there, but not counted.</dd>" in page
     assert "Filter: an executive of GEB or GEB-1 level is recorded on the activity;" not in page
 
 
@@ -489,7 +492,7 @@ def test_a_series_activity_carries_a_series_tag(data):
 
 def test_the_footer_defines_series_with_the_threshold(data):
     page = _render(data)
-    assert "<dt>Series</dt><dd>A pack running more than 8 weeks." in page
+    assert "<dt>Series</dt><dd>A pack running more than 8 weeks.</dd>" in page
 
 
 
