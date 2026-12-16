@@ -276,13 +276,16 @@
                         "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
                       },
                       "parameters": {
-                        "ScriptParameters/mode": "reduce",
-                        "ScriptParameters/now": "@outputs('Now')",
                         "ScriptParameters/source": "@items('Each_export')?['key']",
                         "ScriptParameters/text": "@substring(outputs('Text'), variables('Position'), min(__SLICE__, sub(length(outputs('Text')), variables('Position'))))",
                         "ScriptParameters/last": "@lessOrEquals(sub(length(outputs('Text')), variables('Position')), __SLICE__)",
                         "ScriptParameters/state": "@variables('State')",
-                        "ScriptParameters/exportedAt": "@string(outputs('File')?['LastModified'])"
+                        "ScriptParameters/parts": [],
+                        "ScriptParameters/exportedAt": "@string(outputs('File')?['LastModified'])",
+                        "ScriptParameters/packs": "-",
+                        "ScriptParameters/template": "-",
+                        "ScriptParameters/mode": "reduce",
+                        "ScriptParameters/now": "@outputs('Now')"
                       }
                     }
                   },
@@ -440,11 +443,16 @@
             "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
           },
           "parameters": {
-            "ScriptParameters/mode": "render",
-            "ScriptParameters/now": "@outputs('Now')",
+            "ScriptParameters/source": "-",
+            "ScriptParameters/text": "-",
+            "ScriptParameters/last": true,
+            "ScriptParameters/state": "-",
             "ScriptParameters/parts": "@variables('Parts')",
+            "ScriptParameters/exportedAt": "-",
             "ScriptParameters/packs": "@variables('Packs')",
-            "ScriptParameters/template": "@base64ToString(body('Get_template')?['$content'])"
+            "ScriptParameters/template": "@base64ToString(body('Get_template')?['$content'])",
+            "ScriptParameters/mode": "render",
+            "ScriptParameters/now": "@outputs('Now')"
           }
         }
       },

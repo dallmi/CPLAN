@@ -147,10 +147,17 @@ def conn(api, operation, parameters, run_after=None):
                        "parameters": parameters}}
 
 
+# The Excel connector requires every parameter of the script that shows no default, and
+# an empty text counts as none. A mode never reads the parameters it is not given here.
+UNUSED = {"source": "-", "text": "-", "last": True, "state": "-", "parts": [],
+          "exportedAt": "-", "packs": "-", "template": "-"}
+
+
 def run_script(parameters, run_after):
     """prepare_cloud_flow.py adds where the workbook and the script are."""
     return conn(EXCEL, "__RUN_SCRIPT__",
-                {f"ScriptParameters/{name}": value for name, value in parameters.items()}, run_after)
+                {f"ScriptParameters/{name}": value for name, value in {**UNUSED, **parameters}.items()},
+                run_after)
 
 
 def after(name, *states):

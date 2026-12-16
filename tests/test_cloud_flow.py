@@ -171,6 +171,21 @@ def test_the_definition_has_the_shape_the_factory_accepts():
     assert text.isascii()
 
 
+def test_every_script_call_names_every_parameter():
+    """Excel's connector calls a parameter without a visible default required."""
+    script = generator.SCRIPT.read_text(encoding="utf-8")
+    signature = re.search(r"^function main\((.*?)^\)", script, re.S | re.M).group(1)
+    declared = set(re.findall(r"^\s*(\w+):", signature, re.M)) - {"workbook"}
+    assert "template" in declared
+    calls = [a["inputs"]["parameters"] for _, a, _ in walk(definition()["definition"]["actions"])
+             if a["type"] == "OpenApiConnection" and a["inputs"]["host"]["operationId"] == "RunScriptProd"]
+    assert len(calls) == 2
+    for parameters in calls:
+        given = {k.split("/")[1]: v for k, v in parameters.items() if k.startswith("ScriptParameters/")}
+        assert set(given) == declared
+        assert "" not in given.values()
+
+
 def test_only_the_live_flow_touches_the_live_page():
     test, live = definition(), definition(prepare.LIVE_PAGE)
     assert test["displayName"].endswith("(test)") and not live["displayName"].endswith("(test)")

@@ -26,7 +26,7 @@ In den CPLAN-Ordner auf der Arbeitsmaschine, jeweils an denselben Platz wie im R
 | [cloudflow.cmd](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/cloudflow.cmd) | `cloudflow.ps1` |
 | [cloudflow.ps1](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/cloudflow.ps1) | `prepare_cloud_flow.py` |
 | [pipeline/scripts/prepare_cloud_flow.py](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/scripts/prepare_cloud_flow.py) | `def parse_run_script` |
-| [pipeline/cloud/week-ahead.flow.json](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.flow.json) | `CPLAN - Week Ahead page` |
+| [pipeline/cloud/week-ahead.flow.json](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.flow.json) | `"ScriptParameters/exportedAt": "-"` |
 | [pipeline/cloud/week-ahead.page.html](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.page.html) | `Shown there, but not counted` |
 | [pipeline/cloud/week-ahead.office-script.ts](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.office-script.ts) | `each shown as one row` |
 
@@ -52,7 +52,7 @@ Er zeigt, ob der Connector erlaubt ist, und liefert die IDs für den echten Flow
 
 1. Power Automate → **Erstellen** → **Direkter Cloud-Flow**, Name `ZZ CPLAN Probe`, Trigger **Flow manuell auslösen**.
 2. Aktion **OneDrive for Business → Dateien im Ordner auflisten**: den Ordner `Projekte/CPLAN/Input` auswählen.
-3. Aktion **Excel Online (Business) → Skript ausführen** (*Run script*): Speicherort und Bibliothek von `CPLAN/cloud`, Datei `geb-members.xlsx`, Skript `CPLAN Week Ahead`. Alle weiteren Felder unverändert lassen.
+3. Aktion **Excel Online (Business) → Skript ausführen** (*Run script*): Speicherort und Bibliothek von `CPLAN/cloud`, Datei `geb-members.xlsx`, Skript `CPLAN Week Ahead`. Danach erscheinen die Felder des Skripts: `mode` bleibt auf `probe`; in `now`, `source`, `text`, `state`, `exportedAt`, `packs` und `template` je ein `x` eintragen (Power Automate verlangt einen Wert, die Probe liest ihn nicht); `last` und `parts` unverändert lassen.
 4. **Speichern** → **Testen**. Beide Aktionen müssen grün sein. In der Ausgabe der zweiten steht `Office Scripts run here` und die Zahl der Einträge in der Mitgliederliste.
 
 ### 5. Flow erzeugen und testen
@@ -82,6 +82,7 @@ Lokal geprüft ist die Logik, nicht das Verhalten von Microsofts Diensten. Offen
 |---|---|---|
 | Office Scripts und Excel-Connector sind erlaubt | Schritt 3 und 4 | Freigabe durch die IT |
 | Die Fabrik nimmt Schleifen und Variablen an (bisher nicht verwendet) | Schritt 5.2 | Meldung schicken; der Generator wird korrigiert, nicht der Flow |
+| Der Connector nimmt beim ersten Aufruf ein leeres `state` an | Aktion *Reduce* | Meldung schicken |
 | Der Ausdruck `substring` verarbeitet Dateien von mehreren MB | Aktion *Reduce* | `python pipeline\scripts\prepare_cloud_flow.py --slice 100000` und neu erzeugen; hilft das nicht, Meldung schicken |
 | 7:30 Uhr liegt nach dem Ende des Exports | „Data as of“ auf der Seite | Uhrzeit im Trigger ändern |
 
