@@ -72,6 +72,8 @@ interface Tables {
   stripMaxPx: number;
   stripMinPx: number;
   topItems: number;
+  timeZones: Values;
+  zonePlaces: Values;
   entities: Values;
   invalidCharrefs: Values;
 }
@@ -112,6 +114,8 @@ const TABLES: Tables = {
   "stripMaxPx": 58,
   "stripMinPx": 6,
   "topItems": 3,
+  "timeZones": {"european central time - gmt+1:00": "Europe/Zurich", "greenwich mean time - gmt": "Europe/London", "eastern european time - gmt+2:00": "Europe/Athens", "eastern standard time (america) - gmt-5:00": "America/New_York", "indiana eastern standard time - gmt-5:00": "America/Indiana/Indianapolis", "central standard time (america) - gmt-6:00": "America/Chicago", "pacific standard time - gmt-8:00": "America/Los_Angeles", "puerto rico and us virgin islands time - gmt-4:00": "America/New_York", "brazil eastern time - gmt-3:00": "America/Sao_Paulo", "(arabic) egypt standard time - gmt+2:00": "Africa/Cairo", "eastern african time - gmt+3:00": "Africa/Nairobi", "middle east time - gmt+3:30": "Asia/Dubai", "near east time - gmt+4:00": "Asia/Dubai", "pakistan lahore time - gmt+5:00": "Asia/Karachi", "india standard time - gmt+5:30": "Asia/Kolkata", "bangladesh standard time - gmt+6:00": "Asia/Dhaka", "vietnam standard time - gmt+7:00": "Asia/Ho_Chi_Minh", "hong kong, china, taiwan time - gmt+8:00": "Asia/Shanghai", "japan standard time - gmt+9:00": "Asia/Tokyo", "australia central time - gmt+9:30": "Australia/Darwin", "australia eastern time - gmt+10:00": "Australia/Sydney", "solomon standard time - gmt+11:00": "Pacific/Guadalcanal", "new zealand standard time - gmt+12:00": "Pacific/Auckland"},
+  "zonePlaces": {"Asia/Dubai": "Abu Dhabi", "Asia/Kolkata": "India", "Asia/Ho_Chi_Minh": "Vietnam", "Pacific/Guadalcanal": "Solomon Islands"},
   "entities": {"AElig": "\u00c6", "AElig;": "\u00c6", "AMP": "&", "Aacute": "\u00c1", "Aacute;": "\u00c1", "Acirc": "\u00c2", "Acirc;": "\u00c2", "Agrave": "\u00c0", "Agrave;": "\u00c0", "Alpha;": "\u0391", "Aring": "\u00c5", "Aring;": "\u00c5", "Atilde": "\u00c3", "Atilde;": "\u00c3", "Auml": "\u00c4", "Auml;": "\u00c4", "Beta;": "\u0392", "COPY": "\u00a9", "Ccedil": "\u00c7", "Ccedil;": "\u00c7", "Chi;": "\u03a7", "Dagger;": "\u2021", "Delta;": "\u0394", "ETH": "\u00d0", "ETH;": "\u00d0", "Eacute": "\u00c9", "Eacute;": "\u00c9", "Ecirc": "\u00ca", "Ecirc;": "\u00ca", "Egrave": "\u00c8", "Egrave;": "\u00c8", "Epsilon;": "\u0395", "Eta;": "\u0397", "Euml": "\u00cb", "Euml;": "\u00cb", "GT": ">", "Gamma;": "\u0393", "Iacute": "\u00cd", "Iacute;": "\u00cd", "Icirc": "\u00ce", "Icirc;": "\u00ce", "Igrave": "\u00cc", "Igrave;": "\u00cc", "Iota;": "\u0399", "Iuml": "\u00cf", "Iuml;": "\u00cf", "Kappa;": "\u039a", "LT": "<", "Lambda;": "\u039b", "Mu;": "\u039c", "Ntilde": "\u00d1", "Ntilde;": "\u00d1", "Nu;": "\u039d", "OElig;": "\u0152", "Oacute": "\u00d3", "Oacute;": "\u00d3", "Ocirc": "\u00d4", "Ocirc;": "\u00d4", "Ograve": "\u00d2", "Ograve;": "\u00d2", "Omega;": "\u03a9", "Omicron;": "\u039f", "Oslash": "\u00d8", "Oslash;": "\u00d8", "Otilde": "\u00d5", "Otilde;": "\u00d5", "Ouml": "\u00d6", "Ouml;": "\u00d6", "Phi;": "\u03a6", "Pi;": "\u03a0", "Prime;": "\u2033", "Psi;": "\u03a8", "QUOT": "\"", "REG": "\u00ae", "Rho;": "\u03a1", "Scaron;": "\u0160", "Sigma;": "\u03a3", "THORN": "\u00de", "THORN;": "\u00de", "Tau;": "\u03a4", "Theta;": "\u0398", "Uacute": "\u00da", "Uacute;": "\u00da", "Ucirc": "\u00db", "Ucirc;": "\u00db", "Ugrave": "\u00d9", "Ugrave;": "\u00d9", "Upsilon;": "\u03a5", "Uuml": "\u00dc", "Uuml;": "\u00dc", "Xi;": "\u039e", "Yacute": "\u00dd", "Yacute;": "\u00dd", "Yuml;": "\u0178", "Zeta;": "\u0396", "aacute": "\u00e1", "aacute;": "\u00e1", "acirc": "\u00e2", "acirc;": "\u00e2", "acute": "\u00b4", "acute;": "\u00b4", "aelig": "\u00e6", "aelig;": "\u00e6", "agrave": "\u00e0", "agrave;": "\u00e0", "alefsym;": "\u2135", "alpha;": "\u03b1", "amp": "&", "amp;": "&", "and;": "\u2227", "ang;": "\u2220", "apos;": "'", "aring": "\u00e5", "aring;": "\u00e5", "asymp;": "\u2248", "atilde": "\u00e3", "atilde;": "\u00e3", "auml": "\u00e4", "auml;": "\u00e4", "bdquo;": "\u201e", "beta;": "\u03b2", "brvbar": "\u00a6", "brvbar;": "\u00a6", "bull;": "\u2022", "cap;": "\u2229", "ccedil": "\u00e7", "ccedil;": "\u00e7", "cedil": "\u00b8", "cedil;": "\u00b8", "cent": "\u00a2", "cent;": "\u00a2", "chi;": "\u03c7", "circ;": "\u02c6", "clubs;": "\u2663", "cong;": "\u2245", "copy": "\u00a9", "copy;": "\u00a9", "crarr;": "\u21b5", "cup;": "\u222a", "curren": "\u00a4", "curren;": "\u00a4", "dArr;": "\u21d3", "dagger;": "\u2020", "darr;": "\u2193", "deg": "\u00b0", "deg;": "\u00b0", "delta;": "\u03b4", "diams;": "\u2666", "divide": "\u00f7", "divide;": "\u00f7", "eacute": "\u00e9", "eacute;": "\u00e9", "ecirc": "\u00ea", "ecirc;": "\u00ea", "egrave": "\u00e8", "egrave;": "\u00e8", "empty;": "\u2205", "emsp;": "\u2003", "ensp;": "\u2002", "epsilon;": "\u03b5", "equiv;": "\u2261", "eta;": "\u03b7", "eth": "\u00f0", "eth;": "\u00f0", "euml": "\u00eb", "euml;": "\u00eb", "euro;": "\u20ac", "exist;": "\u2203", "fnof;": "\u0192", "forall;": "\u2200", "frac12": "\u00bd", "frac12;": "\u00bd", "frac14": "\u00bc", "frac14;": "\u00bc", "frac34": "\u00be", "frac34;": "\u00be", "frasl;": "\u2044", "gamma;": "\u03b3", "ge;": "\u2265", "gt": ">", "gt;": ">", "hArr;": "\u21d4", "harr;": "\u2194", "hearts;": "\u2665", "hellip;": "\u2026", "iacute": "\u00ed", "iacute;": "\u00ed", "icirc": "\u00ee", "icirc;": "\u00ee", "iexcl": "\u00a1", "iexcl;": "\u00a1", "igrave": "\u00ec", "igrave;": "\u00ec", "image;": "\u2111", "infin;": "\u221e", "int;": "\u222b", "iota;": "\u03b9", "iquest": "\u00bf", "iquest;": "\u00bf", "isin;": "\u2208", "iuml": "\u00ef", "iuml;": "\u00ef", "kappa;": "\u03ba", "lArr;": "\u21d0", "lambda;": "\u03bb", "lang;": "\u27e8", "laquo": "\u00ab", "laquo;": "\u00ab", "larr;": "\u2190", "lceil;": "\u2308", "ldquo;": "\u201c", "le;": "\u2264", "lfloor;": "\u230a", "lowast;": "\u2217", "loz;": "\u25ca", "lrm;": "\u200e", "lsaquo;": "\u2039", "lsquo;": "\u2018", "lt": "<", "lt;": "<", "macr": "\u00af", "macr;": "\u00af", "mdash;": "\u2014", "micro": "\u00b5", "micro;": "\u00b5", "middot": "\u00b7", "middot;": "\u00b7", "minus;": "\u2212", "mu;": "\u03bc", "nabla;": "\u2207", "nbsp": "\u00a0", "nbsp;": "\u00a0", "ndash;": "\u2013", "ne;": "\u2260", "ni;": "\u220b", "not": "\u00ac", "not;": "\u00ac", "notin;": "\u2209", "nsub;": "\u2284", "ntilde": "\u00f1", "ntilde;": "\u00f1", "nu;": "\u03bd", "oacute": "\u00f3", "oacute;": "\u00f3", "ocirc": "\u00f4", "ocirc;": "\u00f4", "oelig;": "\u0153", "ograve": "\u00f2", "ograve;": "\u00f2", "oline;": "\u203e", "omega;": "\u03c9", "omicron;": "\u03bf", "oplus;": "\u2295", "or;": "\u2228", "ordf": "\u00aa", "ordf;": "\u00aa", "ordm": "\u00ba", "ordm;": "\u00ba", "oslash": "\u00f8", "oslash;": "\u00f8", "otilde": "\u00f5", "otilde;": "\u00f5", "otimes;": "\u2297", "ouml": "\u00f6", "ouml;": "\u00f6", "para": "\u00b6", "para;": "\u00b6", "part;": "\u2202", "permil;": "\u2030", "perp;": "\u22a5", "phi;": "\u03c6", "pi;": "\u03c0", "piv;": "\u03d6", "plusmn": "\u00b1", "plusmn;": "\u00b1", "pound": "\u00a3", "pound;": "\u00a3", "prime;": "\u2032", "prod;": "\u220f", "prop;": "\u221d", "psi;": "\u03c8", "quot": "\"", "quot;": "\"", "rArr;": "\u21d2", "radic;": "\u221a", "rang;": "\u27e9", "raquo": "\u00bb", "raquo;": "\u00bb", "rarr;": "\u2192", "rceil;": "\u2309", "rdquo;": "\u201d", "real;": "\u211c", "reg": "\u00ae", "reg;": "\u00ae", "rfloor;": "\u230b", "rho;": "\u03c1", "rlm;": "\u200f", "rsaquo;": "\u203a", "rsquo;": "\u2019", "sbquo;": "\u201a", "scaron;": "\u0161", "sdot;": "\u22c5", "sect": "\u00a7", "sect;": "\u00a7", "shy": "\u00ad", "shy;": "\u00ad", "sigma;": "\u03c3", "sigmaf;": "\u03c2", "sim;": "\u223c", "spades;": "\u2660", "sub;": "\u2282", "sube;": "\u2286", "sum;": "\u2211", "sup1": "\u00b9", "sup1;": "\u00b9", "sup2": "\u00b2", "sup2;": "\u00b2", "sup3": "\u00b3", "sup3;": "\u00b3", "sup;": "\u2283", "supe;": "\u2287", "szlig": "\u00df", "szlig;": "\u00df", "tau;": "\u03c4", "there4;": "\u2234", "theta;": "\u03b8", "thetasym;": "\u03d1", "thinsp;": "\u2009", "thorn": "\u00fe", "thorn;": "\u00fe", "tilde;": "\u02dc", "times": "\u00d7", "times;": "\u00d7", "trade;": "\u2122", "uArr;": "\u21d1", "uacute": "\u00fa", "uacute;": "\u00fa", "uarr;": "\u2191", "ucirc": "\u00fb", "ucirc;": "\u00fb", "ugrave": "\u00f9", "ugrave;": "\u00f9", "uml": "\u00a8", "uml;": "\u00a8", "upsih;": "\u03d2", "upsilon;": "\u03c5", "uuml": "\u00fc", "uuml;": "\u00fc", "weierp;": "\u2118", "xi;": "\u03be", "yacute": "\u00fd", "yacute;": "\u00fd", "yen": "\u00a5", "yen;": "\u00a5", "yuml": "\u00ff", "yuml;": "\u00ff", "zeta;": "\u03b6", "zwj;": "\u200d", "zwnj;": "\u200c"},
   "invalidCharrefs": {"0": "\ufffd", "13": "\r", "128": "\u20ac", "129": "\u0081", "130": "\u201a", "131": "\u0192", "132": "\u201e", "133": "\u2026", "134": "\u2020", "135": "\u2021", "136": "\u02c6", "137": "\u2030", "138": "\u0160", "139": "\u2039", "140": "\u0152", "141": "\u008d", "142": "\u017d", "143": "\u008f", "144": "\u0090", "145": "\u2018", "146": "\u2019", "147": "\u201c", "148": "\u201d", "149": "\u2022", "150": "\u2013", "151": "\u2014", "152": "\u02dc", "153": "\u2122", "154": "\u0161", "155": "\u203a", "156": "\u0153", "157": "\u009d", "158": "\u017e", "159": "\u0178"}
 };
@@ -128,6 +132,7 @@ interface Row {
   bodGebEmail: string;
   source: string;
   channel: string;
+  timeZone: string;
   priority: string;
   audience: string;
   targetAudience: string;
@@ -148,6 +153,9 @@ interface Part {
   exportedAt: number;
   columns: string[];
   hidden: number;
+  // Per hidden row: a fingerprint of its tracking ID (never the ID, this text is
+  // in the flow's run history) and whether it is a GEB/GEB-1 activity of these weeks.
+  hiddenRows: { mark: string; led: boolean }[];
   read: number;
   unreadable: number;
   entries: { id: Cell; modified: number | null; row: Row | null }[];
@@ -210,7 +218,6 @@ interface Week {
   isoWeek: number;
   isoYear: number;
   focus: boolean;
-  partial: boolean;
 }
 
 interface Horizon { start: number; end: number; weeks: Week[]; }
@@ -236,12 +243,11 @@ interface PageData {
   levels: string[];
   executives: { name: string; level: string; count: number }[];
   hidden: number;
+  hiddenLed: number;
   activities: Activity[];
   events: EventInfo[];
   leaders: number;
   inEvents: number;
-  overCap: { title: string; count: number }[];
-  series: { title: string; days: number | null }[];
 }
 
 function main(
@@ -443,20 +449,18 @@ function requireTime(value: string, what: string): number {
   return time;
 }
 
-/** The working week ahead and the three calendar weeks after it (week_frame.py). */
+/** The focus week, whole from its Monday, and the three weeks after it (week_frame.py). */
 function focusWindow(today: number): Horizon {
   const wd = weekday(today);
-  const start = wd >= TABLES.firstNextWeekWeekday ? today + 7 - wd : today;
-  const firstMonday = start - weekday(start);
+  const start = today - wd + (wd >= TABLES.firstNextWeekWeekday ? 7 : 0);
   const weeks: Week[] = [];
   for (let index = 0; index < TABLES.weeks; index++) {
-    const monday = firstMonday + 7 * index;
-    const first = index === 0 ? start : monday;
+    const monday = start + 7 * index;
     const isoYear = yearOf(monday + 3);
     weeks.push({
-      index: index, first: first, last: monday + 6, isoYear: isoYear,
+      index: index, first: monday, last: monday + 6, isoYear: isoYear,
       isoWeek: Math.floor((monday + 3 - dayOf(isoYear, 1, 1)) / 7) + 1,
-      focus: index === 0, partial: first !== monday
+      focus: index === 0
     });
   }
   return { start: start, end: weeks[weeks.length - 1].last, weeks: weeks };
@@ -713,6 +717,20 @@ function isHidden(value: Cell): boolean {
   return value !== null && TABLES.notHidden.indexOf(strip(value).toLowerCase()) < 0;
 }
 
+/** Tells two tracking IDs apart without naming them; "" for a row without one. */
+function fingerprint(value: Cell): string {
+  if (value === null || trimmed(value) === "") return "";
+  const text = value;
+  let a = 0x811c9dc5;
+  let b = 0x1b873593;
+  for (let i = 0; i < text.length; i++) {
+    const unit = text.charCodeAt(i);
+    a = Math.imul(a ^ unit, 0x01000193);
+    b = Math.imul(b ^ unit, 0x85ebca6b) ^ (b >>> 13);
+  }
+  return (a >>> 0).toString(16) + "-" + (b >>> 0).toString(16);
+}
+
 function isBlank(value: Cell): boolean {
   return value === null || ["", "nan", "NaT"].indexOf(strip(value)) >= 0;
 }
@@ -760,7 +778,7 @@ function reduceSlice(now: string, source: string, text: string, last: boolean, s
   const part: Part = {
     source: source, last: last, exportedAt: requireTime(exportedAt, "exportedAt"),
     columns: names.filter((name, i) => names.indexOf(name) === i && columns.has(name)),
-    hidden: 0, read: 0, unreadable: 0, entries: []
+    hidden: 0, hiddenRows: [], read: 0, unreadable: 0, entries: []
   };
   for (const record of slice.records) {
     if (record.length > headers.length) {
@@ -768,22 +786,25 @@ function reduceSlice(now: string, source: string, text: string, last: boolean, s
     }
     part.read++;
     const cell = (name: string): Cell => stripControl(cellOf(record, columns, name));
-    if (isHidden(cell("hide_from_public"))) {
-      part.hidden++;
-      continue;
-    }
     const start = parseDate(cell("start_date"));
     const end = parseDate(cell("end_date"));
+    const inWeeks = start !== null && zurichDay(start) <= horizon.end &&
+      Math.max(zurichDay(start), end === null ? 0 : zurichDay(end)) >= horizon.start;
+    if (isHidden(cell("hide_from_public"))) {
+      part.hidden++;
+      const people = parseLookup(stripHtml(cell("bod_geb")), "; ");
+      part.hiddenRows.push({
+        mark: fingerprint(cell("tracking_id")),
+        led: inWeeks && splitPeople(people === null ? "" : people).length > 0
+      });
+      continue;
+    }
     if ((start === null && trimmed(cell("start_date")) !== "") ||
         (end === null && trimmed(cell("end_date")) !== "")) part.unreadable++;
     const entry: { id: Cell; modified: number | null; row: Row | null } = {
       id: cell("tracking_id"), modified: parseDate(cell("modified")), row: null
     };
-    if (start !== null) {
-      const first = zurichDay(start);
-      const until = end === null ? first : Math.max(first, zurichDay(end));
-      if (until >= horizon.start && first <= horizon.end) entry.row = readRow(cell, start, end, SOURCES[source]);
-    }
+    if (start !== null && inWeeks) entry.row = readRow(cell, start, end, SOURCES[source]);
     part.entries.push(entry);
   }
   const out = result(source + ": " + part.read + " rows read");
@@ -812,6 +833,7 @@ function readRow(cell: (name: string) => Cell, start: number, end: number | null
     bodGeb: text("bod_geb"),
     bodGebEmail: parseEmails(stripHtml(cell("bod_geb"))),
     source: source,
+    timeZone: text("time_zone"),
     channel: text("channel"), priority: text("priority"), audience: text("audience"),
     targetAudience: text("target_audience"), lead: text("lead"), leadTeam: text("lead_team"),
     divisions: text("business_division"), region: text("region"), campaign: text("campaign"),
@@ -890,6 +912,19 @@ function resolveRegion(value: string): string[] {
   if (has(TABLES.regionPrefixes, key)) return [TABLES.regionPrefixes[key], ""];
   const country = countryOf(value);
   return country ? [TABLES.countryGroup[country], country] : [TABLES.groupUnmapped, ""];
+}
+
+/** The start as entered with the zone chosen beside it; 00:00 is a date without a time. */
+function startTime(start: number, label: string): string {
+  const time = zurichTime(start);
+  if (time === "00:00") return "";
+  const written = strip(label);
+  const key = casefold(squeeze(written));
+  const zone = has(TABLES.timeZones, key) ? TABLES.timeZones[key] : written;
+  if (zone.indexOf("/") < 0) return time;
+  const place = has(TABLES.zonePlaces, zone) ? TABLES.zonePlaces[zone]
+    : zone.substring(zone.lastIndexOf("/") + 1).replace(/_/g, " ");
+  return time + " " + place + " time";
 }
 
 function joinedRegion(value: string, position: number): string {
@@ -1031,6 +1066,21 @@ function survivingRows(parts: Part[]): Row[] {
   return rows;
 }
 
+/** Hidden leadership activities of these weeks: each once, and not if another copy is visible. */
+function countHiddenLed(parts: Part[]): number {
+  const seen = new Set<string>();
+  for (const part of parts) for (const entry of part.entries) seen.add(fingerprint(entry.id));
+  let count = 0;
+  for (const part of parts) {
+    for (const row of part.hiddenRows) {
+      if (row.mark !== "" && seen.has(row.mark)) continue;
+      seen.add(row.mark);
+      if (row.led) count++;
+    }
+  }
+  return count;
+}
+
 function bandRank(band: string): number {
   return TABLES.bands.indexOf(band) + 1;
 }
@@ -1103,14 +1153,13 @@ function buildData(parts: Part[], packs: PackInfo[], members: Member[] | null,
     const fields = row.source === "internal" ? required.internal : required.external;
     const missing = fields.filter((name) => row.blank.indexOf(name) >= 0);
     const leadTime = row.created === null ? null : Math.floor((row.start - row.created) / DAY_MS);
-    const time = zurichTime(row.start);
     drafts.push({
       key: "",
       tracking_id: trimmed(row.trackingId), title: trimmed(row.title), description: trimmed(row.description),
       day: iso(item.day), start: iso(item.start), end: iso(item.end),
       since: item.start < horizon.start ? iso(item.start) : "",
       until: item.end > item.day ? iso(item.end) : "",
-      time: item.day !== item.start || time === "00:00" ? "" : time + " Zurich",
+      time: item.day !== item.start ? "" : startTime(row.start, row.timeZone),
       week: week.index, people: item.people,
       type: row.source.charAt(0).toUpperCase() + row.source.substring(1),
       channel: strip(row.channel), priority: priorityNumber(row.priority),
@@ -1142,23 +1191,15 @@ function buildData(parts: Part[], packs: PackInfo[], members: Member[] | null,
     };
   });
   const leaders = activities.filter((a) => !a.support);
-  const overCap = packKeys.filter((pack) => led.has(pack) && !isSeries(pack) && size(pack) > TABLES.maxEventActivities)
-    .map((pack) => ({ title: titleOf(pack), count: size(pack) }));
-  const series = packKeys.filter((pack) => led.has(pack) && isSeries(pack)).map((pack) => {
-    const info = details.get(pack);
-    return { title: titleOf(pack), days: info ? info.spanDays : null };
-  });
   const board = members !== null && members.some((member) => member.level === "BoD");
   return {
     generatedDay: today, generatedTime: zurichTime(now), exportDay: zurichDay(exportedAt), horizon: horizon,
     levelsAvailable: members !== null,
     levels: members === null ? [] : (board ? ["BoD"] : []).concat(["GEB", "GEB-1"]),
     executives: executiveIndex(leaders),
-    hidden: parts.reduce((sum, part) => sum + part.hidden, 0),
+    hidden: parts.reduce((sum, part) => sum + part.hidden, 0), hiddenLed: countHiddenLed(parts),
     activities: activities, events: events, leaders: leaders.length,
-    inEvents: leaders.filter((a) => a.event !== "").length,
-    overCap: sortedOrder(overCap.map((o) => [o.title, o.count])).map((i) => overCap[i]),
-    series: sortedOrder(series.map((s) => [s.title, s.days !== null, s.days || 0])).map((i) => series[i])
+    inEvents: leaders.filter((a) => a.event !== "").length
   };
 }
 
@@ -1319,7 +1360,7 @@ function eventHtml(rows: Rows, event: EventInfo, items: Activity[], week: Week, 
   const days = items.map((a) => a.day).sort((a, b) => compareText(a, b));
   const first = weekdayDayMonth(dayFromIso(days[0]));
   const last = weekdayDayMonth(dayFromIso(days[days.length - 1]));
-  const sub = ["Event \u00b7 " + (first === last ? first : first + " \u2013 " + last),
+  const sub = ["Pack \u00b7 " + (first === last ? first : first + " \u2013 " + last),
     plural(leaders.length, "GEB activity", "GEB activities") +
       (supporting ? " + " + supporting + " supporting" : "")];
   if (event.lead_team) sub.push(event.lead_team);
@@ -1357,7 +1398,7 @@ function calendarHtml(rows: Rows, data: PageData, leaders: Activity[], phrase: s
     const others = a.people.filter((p) => p.name !== name).map((p) => p.name);
     const sub = [a.channel];
     if (others.length) sub.push("with " + others.join(", "));
-    if (a.event) sub.push("part of event");
+    if (a.event) sub.push("part of a pack");
     const values = attributes(a);
     values.kind = a.type === "Internal" ? "int" : "ext";
     values.p1 = a.priority === 1 ? " p1" : "";
@@ -1483,7 +1524,7 @@ function weekHtml(rows: Rows, data: PageData, week: Week, phrase: string): strin
       html: eventHtml(rows, event, members, week, earlier.length ? earlier[earlier.length - 1] : null,
         data.levelsAvailable),
       label: WEEKDAYS[weekday(day)] + " " + dateNumber(day) + " \u00b7 " + event.title +
-        " (event" + (best.priority === 1 ? ", P1" : "") + ")"
+        " (pack" + (best.priority === 1 ? ", P1" : "") + ")"
     });
   }
   const days: string[] = [];
@@ -1515,37 +1556,41 @@ function weekHtml(rows: Rows, data: PageData, week: Week, phrase: string): strin
     dates: esc(weekdayDayMonth(week.first) + " \u2013 " + weekdayDayMonth(week.last)),
     summary: items.length === 0 ? "Nothing entered yet" : esc(
       plural(mine.length, "activity", "activities") + " \u00b7 " + (mine.length - external) + " internal \u00b7 " +
-      external + " external" + (eventKeys.length ? " \u00b7 " + plural(eventKeys.length, "event", "events") : "")),
+      external + " external" + (eventKeys.length ? " \u00b7 " + plural(eventKeys.length, "pack", "packs") : "")),
     p1_text: sensitive ? esc(" \u00b7 " + sensitive + " share price sensitive") : "",
     top: top.length ? one(rows, "week_top", { items: top.join(" \u00b7 ") }) : "",
     days: items.length === 0 ? one(rows, "week_empty", {}) : days.join("\n")
   });
 }
 
-function footerHtml(rows: Rows, data: PageData, leaders: Activity[]): string {
-  const lines: string[][] = [["Social posts", "Planned in Sprinklr, not part of this source."]];
-  const n = data.hidden;
+function footerLines(data: PageData, leaders: Activity[]): string[][] {
+  const lines: string[][] = [];
+  const n = data.hiddenLed;
   if (n) {
-    lines.push(["Restricted", plural(n, "row", "rows") + " marked not for general circulation " +
-      (n === 1 ? "was" : "were") + " removed from the whole export. How many involve GEB/GEB-1 is unknown."]);
+    lines.push(["Non-public", plural(n, "GEB/GEB-1 activity", "GEB/GEB-1 activities") + " in these weeks " +
+      (n === 1 ? "is" : "are") + " excluded due to confidentiality."]);
+  } else if (data.hidden) {
+    lines.push(["Non-public", "Non-public activities are excluded due to confidentiality."]);
   }
   const gaps = leaders.filter((a) => a.completeness < 100).length;
   if (gaps) {
     lines.push(["Incomplete", plural(gaps, "activity", "activities") + " " + (gaps === 1 ? "has" : "have") +
       " incomplete planning data, marked \u201cData %\u201d."]);
   }
-  lines.push(["In events", data.inEvents + " of " + data.leaders + " GEB/GEB-1 activities; the rest stand alone."]);
-  for (const s of data.series) {
-    lines.push(["Series", "Not grouped: " + s.title + ", " +
-      (s.days === null ? "no end date" : "running " + s.days + " days") + "."]);
-  }
-  for (const o of data.overCap) {
-    lines.push(["Too large", "Not grouped: " + o.title + ", " + o.count + " activities."]);
-  }
   if (!data.levelsAvailable) {
     lines.push(["Levels", "GEB and GEB-1 cannot be told apart without the member list."]);
   }
-  return lines.map((line) => one(rows, "footer_line", { term: esc(line[0]), text: esc(line[1]) })).join("\n");
+  return lines;
+}
+
+/** How many activities sit in a pack row, for the term's definition. */
+function packCoverage(data: PageData): string {
+  const n = data.inEvents;
+  const single = data.leaders - n;
+  if (!n) return "";
+  return " " + n + " of the " + data.leaders + " GEB/GEB-1 activities on this page " + (n === 1 ? "is" : "are") +
+    " in such a row" + (single ? "; the other " + single + " " + (single === 1 ? "has its" : "have their") +
+    " own " + (single === 1 ? "row" : "rows") + "." : ".");
 }
 
 function detailJson(data: PageData): string {
@@ -1577,14 +1622,14 @@ function pageHtml(data: PageData, template: string): string {
   const rows = split.rows;
   const weeks = data.horizon.weeks;
   const focus = weeks[0];
-  const phrase = focus.partial ? "rest of this week" : focus.first > data.generatedDay ? "next week" : "this week";
+  const phrase = focus.first > data.generatedDay ? "next week" : "this week";
   const leaders = data.activities.filter((a) => !a.support);
   const current = leaders.filter((a) => a.week === focus.index);
   const internal = current.filter((a) => a.type === "Internal").length;
   const sensitive = current.filter((a) => a.priority === 1).length;
   const tiles = [
     one(rows, "tile_count", {
-      label: esc(focus.partial ? "Activities in the rest of this week" : "Activities " + phrase),
+      label: esc("Activities " + phrase),
       value: String(current.length),
       sub: esc(plural(leaders.length, "activity", "activities") + " across all four weeks")
     }),
@@ -1612,6 +1657,7 @@ function pageHtml(data: PageData, template: string): string {
   values.meta_json = esc(dump({ band_rank: ranks, field_labels: TABLES.fieldLabels }));
   values.short_notice_days = String(TABLES.shortNoticeDays);
   values.series_weeks = String(Math.floor(TABLES.seriesAfterDays / 7));
+  values.focus_phrase = esc(phrase);
   values.focus_option = esc(capital(phrase));
   values.tiles = tiles.join("\n");
   values.strip = stripHtmlWeeks(rows, data, leaders, phrase);
@@ -1625,7 +1671,11 @@ function pageHtml(data: PageData, template: string): string {
     })).join("")
   }) : "";
   values.weeks = weeks.map((week) => weekHtml(rows, data, week, phrase)).join("\n");
-  values.footer_lines = footerHtml(rows, data, leaders);
+  const footer = footerLines(data, leaders);
+  values.footer_lines = footer.map((line) =>
+    one(rows, "footer_line", { term: esc(line[0]), text: esc(line[1]) })).join("\n");
+  values.left_out_hidden = footer.length ? "" : " hidden";
+  values.event_coverage = esc(packCoverage(data));
   return fill(split.page, values, "page");
 }
 
@@ -1653,7 +1703,7 @@ function renderPage(members: Member[] | null, now: string, parts: string[], pack
     read.reduce((newest, part) => Math.max(newest, part.exportedAt), 0));
   const unreadable = read.reduce((sum, part) => sum + part.unreadable, 0);
   const out = result("Week " + data.horizon.weeks[0].isoWeek + ": " + data.leaders + " GEB/GEB-1 activities, " +
-    data.inEvents + " in " + plural(data.events.length, "event", "events") + ". " + rowsRead + " rows read, " +
+    data.inEvents + " in " + plural(data.events.length, "pack row", "pack rows") + ". " + rowsRead + " rows read, " +
     data.hidden + " hidden, " + packList.length + " packs." +
     (missing.length ? " WARNING: no export for " + missing.join(", ") + "." : "") +
     (members ? "" : " WARNING: no member list, GEB and GEB-1 are not split.") +

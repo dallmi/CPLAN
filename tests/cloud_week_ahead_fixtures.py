@@ -82,6 +82,9 @@ REGIONS = ["", lookup("All"), lookup("APAC:Japan", "Zurich"), lookup("EMEA:Londo
            lookup("Switzerland:Basel"), "Americas", lookup("EMEA:Nowhere"), "japan; US"]
 SIZES = ["", "999", "1000", "49,999", "100000", "100001", "10–50k", "< 1'000", "> 100K", "4200.75", "many"]
 PRIORITIES = ["1 - Share price sensitive", "2 - Strategic", "3", "Medium", "", "0 - odd", "1 -  ", lookup("4 - Other")]
+ZONES = ["", lookup("European Central Time - GMT+1:00"), lookup("Middle East Time - GMT+3:30"),
+         lookup("India Standard Time - GMT+5:30"), lookup("Eastern Standard Time"), "Nowhere Time",
+         "America/New_York", lookup("Near East Time", "European Central Time")]
 PACK_IDS = ["CP-1", "cp-2 ", "CP-3", "CP-4", "CP/5", "CP 5", "CP-6", "CP-404", ""]
 
 
@@ -128,7 +131,7 @@ def exports(seed, today, rows=240, spread=(-40, 60)):
                 "Communication pack": rng.choice(["", "Pack as the activity names it"]),
                 "Campaign": rng.choice(["", "Campaign one"]),
                 "BOD*GEB": persons(rng, rng.choice([1, 1, 2, 3])) if rng.random() < .45 else "",
-                "Audience": "external", "Time zone": rng.choice(["", lookup("European Central Time - GMT+1:00")]),
+                "Audience": "external", "Time zone": rng.choice(ZONES),
                 "Other seinor executives": "",
                 HIDE_HEADER: rng.choice(["FALSE", "FALSE", "", "False", "FALSE", "FALSE", "TRUE", "Ja"]),
                 "Estimated audience size": rng.choice(SIZES), "Region#Id": "7", "Channel@odata.type": "#x",

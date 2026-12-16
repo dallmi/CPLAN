@@ -27,8 +27,8 @@ In den CPLAN-Ordner auf der Arbeitsmaschine, jeweils an denselben Platz wie im R
 | [cloudflow.ps1](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/cloudflow.ps1) | `prepare_cloud_flow.py` |
 | [pipeline/scripts/prepare_cloud_flow.py](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/scripts/prepare_cloud_flow.py) | `def parse_run_script` |
 | [pipeline/cloud/week-ahead.flow.json](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.flow.json) | `CPLAN - Week Ahead page` |
-| [pipeline/cloud/week-ahead.page.html](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.page.html) | `<!--ROWS` |
-| [pipeline/cloud/week-ahead.office-script.ts](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.office-script.ts) | `function renderPage` |
+| [pipeline/cloud/week-ahead.page.html](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.page.html) | `{{ event_coverage }}` |
+| [pipeline/cloud/week-ahead.office-script.ts](https://raw.githubusercontent.com/dallmi/CPLAN/week-ahead-cloud/pipeline/cloud/week-ahead.office-script.ts) | `function packCoverage` |
 
 ### 2. Ordner `cloud` anlegen
 

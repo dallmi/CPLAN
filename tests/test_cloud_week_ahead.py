@@ -9,7 +9,7 @@ import pytest
 
 from pipeline.scripts import build_cloud_week_ahead as generator
 from tests.cloud_week_ahead_fixtures import (
-    MEMBERS, NAMES, NODE, PACKS, SCRIPT, ZURICH, call, cloud_page, exports, python_page, run_calls)
+    MEMBERS, NAMES, NODE, PACKS, PAGE, SCRIPT, ZURICH, call, cloud_page, exports, python_page, run_calls)
 
 pytestmark = pytest.mark.skipif(NODE is None, reason="node runs the Office Script")
 
@@ -68,6 +68,23 @@ def test_hidden_rows_leave_nothing_behind():
         state="", exportedAt="2026-12-16T06:00:00Z")}])[0]
     assert "Secret" not in json.dumps(answer) and "ZZ-9" not in json.dumps(answer)
     assert json.loads(answer["result"]["rows"])["hidden"] >= 1
+
+
+def test_hidden_leadership_activities_are_counted_once():
+    """Same rule as the pipeline: in these weeks, with an executive, and not visible elsewhere."""
+    head = "Tracking ID,Title,Start date,BOD GEB,Hide from public\n"
+    row = '{},x,{},"Placeholder, Anna",{}\n'.format
+    internal = (row("A-1", "2026-12-17", "TRUE") + row("A-2", "2026-12-17", "TRUE") + row("A-3", "2025-01-01", "TRUE")
+                + "A-4,x,2026-12-17,,TRUE\n" + row("A-5", "2026-12-17", "FALSE"))
+    archive = row("A-1", "2026-12-17", "TRUE") + row("A-2", "2026-12-17", "FALSE")
+    parts = [_reduce(head + text, source=source)["result"]["rows"] for source, text in
+             (("internal", internal), ("external", row("B-1", "2026-12-17", "FALSE")), ("internal_archive", archive))]
+    assert sum(len(json.loads(part)["hiddenRows"]) for part in parts) == 5
+    assert "A-1" not in "".join(parts)
+    page = run_calls([{"workbook": None, "args": call(
+        "render", now="2026-12-16T06:31:00Z", parts=parts, packs="",
+        template=PAGE.read_text(encoding="utf-8"))}])[0]["result"]["html"]
+    assert "1 GEB/GEB-1 activity in these weeks is excluded due to confidentiality." in page
 
 
 def _reduce(text, **values):

@@ -275,7 +275,7 @@
   .about-link:hover { text-decoration: underline; }
   .about h3 { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
   .about h3 + p { margin-top: 0; }
-  .about section + section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--surface); }
+  .about section:not([hidden]) + section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--surface); }
   .about p { font-size: 13px; color: var(--grey-6); margin: 0 0 8px; }
   .about .terms { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 13px; }
   .about .terms dt { font-weight: 600; color: var(--black); }
@@ -399,6 +399,7 @@
   .op-card.p1 { border-left-color: var(--primary); }
   .op-card.p1 .op-what { color: var(--primary); }
   .op-who { font-size: 7.5pt; font-weight: 600; color: var(--grey-6); }
+  .op-keep { white-space: nowrap; }
   .op-time { font-weight: 400; color: var(--grey-5); }
   .op-what { font-size: 8.5pt; line-height: 1.25; margin-top: 1pt; }
   .op-sub { font-size: 7pt; color: var(--grey-5); margin-top: 1pt; }
@@ -439,7 +440,7 @@
   <header class="head">
     <div class="head-left">
       <h1><b>Week Ahead</b></h1>
-      <div class="subtitle">GEB and GEB-1 · plans, not confirmations · Sprinklr social posts not included</div>
+      <div class="subtitle">GEB and GEB-1 · plans, not confirmations</div>
     </div>
     <div class="head-right">
       <div class="meta">
@@ -451,7 +452,7 @@
       <button type="button" class="about-link" id="about">About this data</button>
       <div class="actions">
         <div class="cp" id="xlsx-menu"><button type="button" class="cp-trigger" id="xlsx" aria-haspopup="true" aria-expanded="false">Export to Excel <span class="cp-caret"></span></button><div class="cp-pop menu" id="xlsx-pop" role="menu" hidden><button type="button" class="menu-item" role="menuitem" data-period="focus">{{ focus_option }}</button><button type="button" class="menu-item" role="menuitem" data-period="all">All four weeks</button></div></div>
-        <button class="btn" id="onepager" title="Next week on one A4 landscape page, saved as a PDF to your downloads (Alt-click: print dialog)">One-pager PDF</button>
+        <button class="btn" id="onepager" title="{{ focus_option }} on one A4 landscape page, saved as a PDF to your downloads (Alt-click: print dialog)">One-pager PDF</button>
       </div>
     </div>
   </header>
@@ -500,7 +501,7 @@
 
   <div class="tabs" role="tablist" id="tabs">
     <button class="tab" role="tab" id="tab-list" data-view="list" aria-selected="true" aria-controls="v-list">List<span>All four weeks, day by day</span></button>
-    <button class="tab" role="tab" id="tab-cal" data-view="cal" aria-selected="false" aria-controls="v-cal">Calendar<span>Who is on when, next week</span></button>
+    <button class="tab" role="tab" id="tab-cal" data-view="cal" aria-selected="false" aria-controls="v-cal">Calendar<span>Who is on when, {{ focus_phrase }}</span></button>
     <button class="btn" id="expand">Expand all weeks</button>
   </div>
 
@@ -518,7 +519,7 @@
     <div class="cal-scroll">
       <table class="cal" id="cal">
         <colgroup><col class="c-ex">{{ cal_cols }}<col class="c-then"></colgroup>
-        <thead><tr><th scope="col">Executive</th>{{ cal_heads }}<th scope="col">After next week<small>to {{ cal_until }}</small></th></tr></thead>
+        <thead><tr><th scope="col">Executive</th>{{ cal_heads }}<th scope="col">After {{ focus_phrase }}<small>to {{ cal_until }}</small></th></tr></thead>
         <tbody>
 {{ cal_rows }}
         </tbody>
@@ -529,7 +530,7 @@
   </div>
 
   <div class="about" id="about-content" hidden>
-    <section>
+    <section{{ left_out_hidden }}>
       <h3>Not visible here</h3>
       <!-- What the page leaves out, a term and one short line each. -->
       <dl class="terms">
@@ -540,10 +541,11 @@
       <h3>Terms</h3>
       <!-- One term a line, so a reader finds the one they need. -->
       <dl class="terms">
-        <dt>Event</dt><dd>A communication pack with a GEB/GEB-1 activity and at least one more activity in these weeks.</dd>
-        <dt>Series</dt><dd>A pack running more than {{ series_weeks }} weeks. Only its GEB/GEB-1 activities are listed, each tagged with the series.</dd>
-        <dt>Supporting</dt><dd>Part of an event without a GEB/GEB-1 member. Shown inside the event, not counted.</dd>
+        <dt>Pack</dt><dd>Several activities of one communication pack, at least one of them with GEB/GEB-1, shown together as one row.{{ event_coverage }}</dd>
+        <dt>Series</dt><dd>A pack running more than {{ series_weeks }} weeks. Not shown as one row: its GEB/GEB-1 activities have their own rows, each tagged with the series.</dd>
+        <dt>Supporting</dt><dd>An activity without a GEB/GEB-1 member that belongs to a pack. Shown inside the pack, not counted.</dd>
         <dt>Short notice</dt><dd>Entered less than {{ short_notice_days }} days before its date.</dd>
+        <dt>Time</dt><dd>The start time as entered, with the time zone chosen for it. The place names the time zone, not where the activity is held.</dd>
         <dt>Reach</dt><dd>The planned audience band, not measured reach.</dd>
       </dl>
     </section>
@@ -1039,6 +1041,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
       });
     });
 
+    var cutLines = [];                  // clipping elements whose ellipsis is drawn
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), node, range = document.createRange();
     while ((node = walker.nextNode())) {
       var host = node.parentElement;
@@ -1049,23 +1052,26 @@ ${print ? pageXml(print) : ''}</worksheet>`;
       var ink = rgb(cs.color) || [0, 0, 0], upper = cs.textTransform === "uppercase";
       var spacing = cs.letterSpacing === "normal" ? 0 : (parseFloat(cs.letterSpacing) || 0) * PX;
       // Where the text is cut off, and whether the cut shows an ellipsis.
-      var clip = null, ellipsis = false;
+      var clip = null, ellipsis = false, clipper = null;
       for (var a = host; a && a !== root.parentElement; a = a.parentElement) {
         var acs = getComputedStyle(a);
         if (acs.overflowX !== "visible") {
           var ar = a.getBoundingClientRect();
           clip = ar.right - (parseFloat(acs.borderRightWidth) || 0) - (parseFloat(acs.paddingRight) || 0);
           ellipsis = acs.textOverflow === "ellipsis";
+          clipper = a;
           break;
         }
       }
+      // One ellipsis per cut line, however many pieces of text the line holds:
+      // what follows the cut is not shown.
+      if (ellipsis && cutLines.indexOf(clipper) >= 0) continue;
       var words = [], m, re = /\S+/g;
       while ((m = re.exec(node.data))) {
-        range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
-        var box = range.getBoundingClientRect();
-        if (box.width) words.push({at: m.index, text: m[0], box: box});
+        lines(m.index, m[0]).forEach(function (w) { if (w.box.width) words.push(w); });
       }
-      var over = clip !== null && words.some(function (w) { return w.box.right > clip + 0.5; });
+      var over = clip !== null && (words.some(function (w) { return w.box.right > clip + 0.5; }) ||
+        (ellipsis && clipper.scrollWidth > clipper.clientWidth));
       // Cut text shows the characters that fit before the ellipsis, then the
       // ellipsis right after the last of them -- as the browser draws it.
       var dots = textWidth([133], bold, size) / PX, limit = over ? clip - (ellipsis ? dots : 0) : Infinity;
@@ -1081,8 +1087,28 @@ ${print ? pageXml(print) : ''}</worksheet>`;
         }
         if (k) put(w.box.left, base, end - w.box.left, w.text.slice(0, k));
         put(Math.min(end, limit), base, dots, "…");
+        cutLines.push(clipper);
         break;
       }
+    }
+    // A word the browser broke over two lines -- "Keller-" and "Meier" after
+    // the hyphen -- as one piece per line. Measured whole, its box spans both
+    // lines, and the word would be drawn once, stretched across the column.
+    function lines(at, text) {
+      var rect = function (from, to) {
+        range.setStart(node, from); range.setEnd(node, to);
+        return range.getBoundingClientRect();
+      };
+      var whole = rect(at, at + text.length), first = rect(at, at + 1);
+      if (whole.height < first.height * 1.5) return [{at: at, text: text, box: whole}];
+      var out = [], from = 0, top = first.top;
+      for (var i = 1; i <= text.length; i++) {
+        var next = i < text.length ? rect(at + i, at + i + 1) : null;
+        if (next && next.top < top + first.height / 2) continue;
+        out.push({at: at + from, text: text.slice(from, i), box: rect(at + from, at + i)});
+        if (next) { from = i; top = next.top; }
+      }
+      return out;
     }
     // One word where the browser put it, stretched to the width it was given.
     function put(x, base, width, text) {
@@ -1233,7 +1259,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
       var p1 = keys.filter(function (k) { return DETAIL[k].priority === 1; }).length;
       var total = all(".row", w).length;
       var shownEvents = all(".event", w).filter(function (e) { return !e.hidden; }).length;
-      var evText = shownEvents ? " · " + plural(shownEvents, "event", "events") : "";
+      var evText = shownEvents ? " · " + plural(shownEvents, "pack", "packs") : "";
       w.querySelector(".wk-sum-text").textContent = n
         ? plural(n, "activity", "activities") + " · " + (n - ext) + " internal · " + ext + " external" + evText
         : shownEvents ? (active ? "No GEB/GEB-1 activity matches" : "No GEB/GEB-1 activity") + evText
@@ -1261,7 +1287,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
       entries.forEach(function (e) {
         if (!e.event) return;
         var key = e.event;
-        e.label = shortDay(e.day) + " · " + EVENTS[key].title + " (event" + (e.a.priority === 1 ? ", P1" : "") + ")";
+        e.label = shortDay(e.day) + " · " + EVENTS[key].title + " (pack" + (e.a.priority === 1 ? ", P1" : "") + ")";
         e.open = function () { openEvent(key); };
       });
       var top = w.querySelector(".wk-top-items");
@@ -1457,7 +1483,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
 
   // The calendar follows the same filters as the list: a cell is hidden when
   // its activity is, an executive row when nothing of theirs is left, and the
-  // day counts and the "after next week" column are recomputed from what shows.
+  // day counts and the "after this/next week" column are recomputed from what shows.
   var laterOpen = {};
   function updateCalendar(active) {
     var perDay = {};
@@ -1551,7 +1577,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
     $("dr-flags").innerHTML = f;
     var muted = function (s) { return '<span class="muted">' + esc(s) + "</span>"; };
     var kv = [
-      ["Executives", a.support ? muted("None recorded. Shown because it belongs to an event with GEB/GEB-1 involvement.")
+      ["Executives", a.support ? muted("None recorded. Shown because it belongs to a pack with GEB/GEB-1 involvement.")
         : a.people.map(function (p) { return esc(p.name) + (p.level ? " " + muted(p.level) : ""); }).join("<br>") || muted("None recorded")],
       ["Part of", a.event ? '<button class="dr-link" id="dr-event">' + esc(EVENTS[a.event].title) + " &#8250;</button>"
         : a.series ? esc(a.series) + " " + muted("(series; its other activities are not shown)")
@@ -1603,7 +1629,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
     var biggest = acts.slice().sort(function (x, y) { return (BAND_RANK[y.band] || 0) - (BAND_RANK[x.band] || 0); })[0];
     var kv = [
       ["Executives", people.join("<br>") || muted("None recorded")],
-      ["Event lead", (ev.lead ? esc(ev.lead) : muted("Not known")) + "<br>" + (ev.lead_team ? esc(ev.lead_team) : muted("Lead team not known"))],
+      ["Pack lead", (ev.lead ? esc(ev.lead) : muted("Not known")) + "<br>" + (ev.lead_team ? esc(ev.lead_team) : muted("Lead team not known"))],
       ["Types", esc(Object.keys(types).sort().join(" + "))],
       ["Highest priority", top.priority ? "P" + top.priority + " · " + esc(top.priority_label) : esc(top.priority_label) || muted("Not set")],
       ["Largest reach", biggest && biggest.band ? esc(biggest.band) + " " + muted("planned audience band") : muted("Not known")]
@@ -1615,7 +1641,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
     }).join("") + "</ul>";
     $("dr-body").innerHTML = '<p class="dr-desc' + (ev.description ? "" : " none") + '">' + (ev.description ? esc(ev.description) : "No description entered.") + "</p>" +
       '<dl class="kv">' + kv.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("") + "</dl>" +
-      '<div class="dr-list-title">Activities in this event</div>' + list;
+      '<div class="dr-list-title">Activities in this pack</div>' + list;
     all("#dr-body .dr-list .dr-link").forEach(function (b) { b.onclick = function () { openDrawer(b.dataset.key); }; });
     $("dr-prev").disabled = true; $("dr-next").disabled = true;
     $("drawer").classList.add("on"); $("drawer").setAttribute("aria-hidden", "false");
@@ -1689,7 +1715,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
     {header: "Activity", width: 32, wrap: true}, {header: "Type", width: 9},
     {header: "Channel", width: 16, wrap: true}, {header: "Priority", width: 15, wrap: true},
     {header: "Reach", width: 9}, {header: "Lead team", width: 20, wrap: true},
-    {header: "Lead", width: 15, wrap: true}, {header: "Event / series", width: 22, wrap: true},
+    {header: "Lead", width: 15, wrap: true}, {header: "Pack / series", width: 22, wrap: true},
     {header: "Short notice", width: 8}, {header: "Data %", width: 7}, {header: "Tracking ID", width: 20}];
   function priorityText(a) { return a.priority ? "P" + a.priority + " " + a.priority_label : a.priority_label || ""; }
   function levelText(list) {
@@ -1718,7 +1744,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
     return [{date: days[0], dateOnly: true}, shortDay(days[0]).split(" ")[0], iso, people.join(", "),
       levelText(leaders), EVENTS[key].title, Object.keys(types).sort().join(" + "), "",
       priorityText(top), biggest.band, EVENTS[key].lead_team, EVENTS[key].lead,
-      "Event · " + span + " · " + plural(leaders.length, "GEB activity", "GEB activities") +
+      "Pack · " + span + " · " + plural(leaders.length, "GEB activity", "GEB activities") +
         (everyone.length > leaders.length ? " + " + (everyone.length - leaders.length) + " supporting" : "") +
         (shown.length < everyone.length ? " · filtered: " + shown.length + " of " + everyone.length + " shown" : ""),
       "", "", ""];
@@ -1742,7 +1768,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
     return ["Week Ahead · " + weekSpan(chosen) + " · " + dates(chosen[0])[0] + " – " + dates(chosen[chosen.length - 1])[1],
       $("print-filters").textContent,
       "Data as of " + metaValue("Data as of") + " · generated " + metaValue("Generated") + " · " +
-        plural(activities, "activity", "activities") + (events ? ", " + plural(events, "event", "events") : "")];
+        plural(activities, "activity", "activities") + (events ? ", " + plural(events, "pack", "packs") : "")];
   }
   function exportXlsx(period) {
     var focusOnly = period === "focus";
@@ -1838,10 +1864,15 @@ ${print ? pageXml(print) : ''}</worksheet>`;
       .map(function (k) { return DETAIL[k]; });
   }
   var fullDays = [];
-  function names(a) { return a.people.map(function (p) { return p.name; }).join(", "); }
+  // The names as markup. A double-barrelled name never breaks at its hyphen:
+  // it moves to the next line whole.
+  function names(a) {
+    return esc(a.people.map(function (p) { return p.name; }).join(", "))
+      .replace(/[^\s,]+-[^\s,]+/g, '<span class="op-keep">$&</span>');
+  }
   // The start time leads the names, quieter than they are: it stays visible in
   // the densest layouts, which cut the grey line and end long names early.
-  function who(a) { return (a.time ? '<span class="op-time">' + esc(a.time) + " · </span>" : "") + esc(names(a)); }
+  function who(a) { return (a.time ? '<span class="op-time">' + esc(a.time) + " · </span>" : "") + names(a); }
   function standsOut(a) { return a.priority === 1 || (a.type === "External" && BAND_RANK[a.band] === TOP_BAND); }
   function card(a) {
     var sub = [a.channel, a.type, a.type === "External" ? a.band : ""].filter(Boolean).join(" · ");
@@ -1853,7 +1884,9 @@ ${print ? pageXml(print) : ''}</worksheet>`;
   function buildOnePager() {
     var focus = document.querySelector(".week.focus");
     var acts = leadersIn(focus).sort(byRank);
-    var first = focus.querySelector(".day").id.slice(4), monday = parse(first);
+    // The Monday comes from the strip, which draws every day: the list has no
+    // days for a week with nothing entered.
+    var monday = parse(document.querySelector(".sw.focus .sd").dataset.day);
     var days = [];
     for (var i = 0; i < 7; i++) {
       var d = new Date(monday.getTime() + i * 864e5).toISOString().slice(0, 10);
@@ -1868,7 +1901,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
     // What stands out, in the order of the week.
     var hl = acts.filter(standsOut).sort(function (x, y) { return x.day < y.day ? -1 : x.day > y.day ? 1 : byRank(x, y); });
     var hlHtml = hl.length ? '<ul class="op-list">' + hl.slice(0, 5).map(function (a) {
-      return '<li><span class="d">' + esc(shortDay(a.day)) + '</span><span class="w">' + esc(names(a)) + "</span><span>" + esc(a.title) +
+      return '<li><span class="d">' + esc(shortDay(a.day)) + '</span><span class="w">' + names(a) + "</span><span>" + esc(a.title) +
         "</span>" + (a.priority === 1 ? '<span class="why p1">Share price sensitive</span>' : '<span class="why">External · reach ' + esc(a.band) + "</span>") + "</li>";
     }).join("") + "</ul>" + (hl.length > 5 ? '<div class="more">+ ' + (hl.length - 5) + " more in the week below</div>" : "")
       : '<div class="op-empty">No share-price-sensitive or high-reach external activity planned.</div>';
@@ -2092,7 +2125,7 @@ ${print ? pageXml(print) : ''}</worksheet>`;
           <button class="row{{ support_class }}" data-key="{{ key }}" data-type="{{ type_attr }}" data-pri="{{ pri }}" data-levels="{{ levels }}" data-week="{{ week }}" data-day="{{ day }}" data-support="{{ support }}" data-event="{{ event }}" data-people="{{ people }}"><span class="who"><span class="when">{{ when }}</span>{{ who }}</span><span class="what"><span class="what-title">{{ title }}{{ flags }}</span><br><span class="what-sub">{{ sub }}</span></span><span class="col-type">{{ type }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span class="arrow"></span></button>
 
 [event]
-          <div class="event open" data-event="{{ key }}" data-week="{{ week }}"><button class="event-head" aria-expanded="true"><span class="ev-who">{{ who }}</span><span class="what"><span class="ev-title"><span class="ev-caret"></span>{{ title }}</span><br><span class="ev-sub">{{ sub }}</span></span><span class="col-type">{{ mix }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span></span></button><button class="ev-open" aria-label="Event details" title="Event details"><span class="arrow"></span></button><div class="ev-children">
+          <div class="event open" data-event="{{ key }}" data-week="{{ week }}"><button class="event-head" aria-expanded="true"><span class="ev-who">{{ who }}</span><span class="what"><span class="ev-title"><span class="ev-caret"></span>{{ title }}</span><br><span class="ev-sub">{{ sub }}</span></span><span class="col-type">{{ mix }}</span><span class="col-band">{{ band }}</span><span class="col-pri p{{ pri_class }}"><span class="sq"></span>{{ pri_text }}</span><span></span></button><button class="ev-open" aria-label="Pack details" title="Pack details"><span class="arrow"></span></button><div class="ev-children">
 {{ rows }}
           </div></div>
 

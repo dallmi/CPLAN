@@ -93,6 +93,8 @@ def tables():
         "stripMaxPx": coming_up_render.STRIP_MAX_PX,
         "stripMinPx": coming_up_render.STRIP_MIN_PX,
         "topItems": coming_up_render.TOP_ITEMS,
+        "timeZones": process_cplan._TIME_ZONE_BY_KEY,
+        "zonePlaces": coming_up.ZONE_PLACES,
         "entities": _entities(),
         "invalidCharrefs": {str(code): text for code, text in html._invalid_charrefs.items()},
     }
