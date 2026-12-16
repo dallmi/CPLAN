@@ -11,8 +11,9 @@ it. This script reads the values raw, before any parsing, and reports:
   - values the pipeline cannot read -- those rows drop out of every report;
   - end dates before their start;
   - which clock the start times are on. The Week Ahead page shows each start
-    time in the activity's own time zone, converted from Zurich. If the export
-    instead holds the time as it was typed in that zone, the page shifts it.
+    time as entered, with the chosen time zone beside it ("08:00 Abu Dhabi
+    time"). That is right where planners type local time; where they enter
+    the Zurich hour instead, the page names the wrong zone for it.
     The test: activities in far-away zones happen in their working day. Under
     the right reading most of them fall between 07:00 and 20:00 local time;
   - the same question by quarter of entry (Created), with the share of
@@ -265,7 +266,7 @@ class Result:
                 sum(z.as_typed for z in self.zones.values()))
 
     def verdict(self) -> str:
-        """"zurich" (the page reads them right), "typed" (it shifts them), or "unclear"."""
+        """"zurich" (the page names the wrong zone), "typed" (it reads right), or "unclear"."""
         return _lean(*self.far_totals())
 
 
@@ -441,11 +442,11 @@ def report_clock(result: Result) -> None:
     if verdict == "zurich":
         log(f"Verdict: the times are on the Zurich clock ({_pct(as_zurich, far)} fall in the local "
             f"working day, against {_pct(as_typed, far)} read as typed). "
-            "The Week Ahead local times are right.")
+            "The Week Ahead page shows that hour under the chosen zone, which is wrong for these.")
     elif verdict == "typed":
         log(f"Verdict: the times look as typed in each activity's own zone ({_pct(as_typed, far)} "
             f"fall in the local working day that way, {_pct(as_zurich, far)} on the Zurich clock). "
-            "The Week Ahead page shifts them -- the pipeline's reading has to change.")
+            "The Week Ahead page shows them that way: the hour as entered, with the zone.")
     else:
         log(f"Verdict: unclear -- {far} timed start(s) in far-away zones"
             + (f", fewer than {MIN_FAR_ROWS} needed." if far < MIN_FAR_ROWS

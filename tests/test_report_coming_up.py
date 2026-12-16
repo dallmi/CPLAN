@@ -576,18 +576,18 @@ def test_markup_in_an_executive_name_stays_text_in_the_calendar(data):
 def test_a_row_leads_its_grey_line_with_the_start_time(data):
     data = copy.deepcopy(data)
     timed = data["activities"][0]
-    timed["time"] = "09:00 Zurich"
+    timed["time"] = "09:00 New York time"
     data["activities"][1]["time"] = ""
     rows = _rows(_render(data))
     sub = re.search(r'<span class="what-sub">(.*?)</span>', rows[0]).group(1)
-    assert sub.startswith("09:00 Zurich · ")
+    assert sub.startswith("09:00 New York time · ")
     untimed = re.search(r'<span class="what-sub">(.*?)</span>', rows[1]).group(1)
     assert not re.match(r"\d\d:\d\d", untimed)
 
 
 def test_the_drawer_data_carries_the_start_time(data):
     data = copy.deepcopy(data)
-    data["activities"][0]["time"] = "09:00 Zurich"
+    data["activities"][0]["time"] = "09:00 New York time"
     import html
     payload = json.loads(html.unescape(BOARD_DATA.search(_render(data)).group(1)))
-    assert payload["activities"]["a0"]["time"] == "09:00 Zurich"
+    assert payload["activities"]["a0"]["time"] == "09:00 New York time"

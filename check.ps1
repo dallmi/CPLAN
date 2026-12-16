@@ -32,7 +32,7 @@ $rawBase = "https://raw.githubusercontent.com/dallmi/CPLAN/main"
 # Bump it in the same commit as ANY change to this file: the date, or the
 # suffix when the date is already today's. `tests/test_check_manifest.py` fails
 # until it is bumped, and says so.
-$manifestVersion = "2026-12-07.1"
+$manifestVersion = "2026-12-16.1"
 
 # file (repo-relative) = marker string that only the CURRENT version contains.
 # Maintained together with the code: when a listed file changes upstream, its
@@ -40,7 +40,7 @@ $manifestVersion = "2026-12-07.1"
 $manifest = @(
     # First, because an outdated copy of this script answers every question
     # below with an outdated list, and does it in green.
-    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-07.1"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
+    @{ Path = "check.ps1";                     Marker = '$manifestVersion = "2026-12-16.1"'; Why = "this script itself - an old copy checks a new repository against an old manifest and reports it fine" },
     @{ Path = "pipeline\api\database.py";      Marker = "_CREATE_NO_WINDOW";                 Why = "detached DB start, cache eviction, readiness probe" },
     @{ Path = "pipeline\api\database.py";      Marker = "_evict_cached_server_instance";     Why = "retry-poisoning fix" },
     @{ Path = "fix-db.ps1";                    Marker = "Win32_Process";                     Why = "orphaned postgres.exe killer" },
@@ -154,6 +154,8 @@ $manifest = @(
     @{ Path = "pipeline\scripts\check_dates.py"; Marker = "def report_clock";           Why = "the date check: formats, times, unreadable values, and which clock the start times are on - a NEW file; without it dates.cmd fails" },
     @{ Path = "pipeline\scripts\check_dates.py"; Marker = "off_hours_channels";         Why = "reads 'typed locally' on the Zurich clock, not the UTC digits, gives each zone its own verdict and lists off-hours starts by channel - an old copy misreads the export's UTC values" },
     @{ Path = "pipeline\scripts\check_dates.py"; Marker = "def report_periods";          Why = "breaks the clock question down by quarter of entry and takes --since - an old copy measures all years at once" },
+    @{ Path = "pipeline\scripts\check_dates.py"; Marker = "which is wrong for these";     Why = "the verdict matches the page, which shows the hour as entered with its zone - an old copy says the page converts" },
+    @{ Path = "dates.ps1";                     Marker = "planners type local time; the verdict says where they do not"; Why = "the help text matches the page, which no longer converts times" },
     @{ Path = "dates.ps1";                     Marker = '[string]$Since';                    Why = "-Since reaches the date check; without it the switch is silently ignored" },
     @{ Path = "dates.ps1";                     Marker = "check_dates";                       Why = "the launcher for the date check - double-clickable via dates.cmd" },
     @{ Path = "pipeline\scripts\process_cplan.py"; Marker = "def match_columns";           Why = "column matching and date parsing are their own functions, shared with the date check - an older copy keeps them inside transform() and check_dates.py fails to import" },
@@ -933,9 +935,10 @@ $manifest = @(
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "What the page leaves out, a term and one short line each"; Why = "the About panel lists what is not visible as short term lines - an old copy has four long sentences" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "function savePdf"; Why = "One-pager PDF saves the PDF straight to the downloads, no print dialog; Alt-click opens the dialog - an old copy always opens the print dialog" },
     @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "No Print button: the One-pager PDF and the Excel export"; Why = "the header keeps two exports, One-pager PDF and Excel - an old copy still shows a Print button" },
-    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "The start time leads the names, quieter than they are"; Why = "the one-pager and the detail panel show each activity's start time in its own time zone - an old copy shows the date only" },
-    @{ Path = "pipeline\report\coming_up.py"; Marker = "def _start_time"; Why = "each activity carries its start time on the clock of its own time zone - an old copy has none and the new page shows no times" },
-    @{ Path = "pipeline\report\coming_up.py"; Marker = "The start time as SharePoint shows it"; Why = "the start time is shown on the Zurich clock, as SharePoint shows it - an old copy converts it to the activity's zone and puts the Americas' entries at night" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "The start time leads the names, quieter than they are"; Why = "the one-pager and the detail panel show each activity's start time - an old copy shows the date only" },
+    @{ Path = "pipeline\report\coming_up.py"; Marker = "def _start_time"; Why = "each activity carries its start time - an old copy has none and the new page shows no times" },
+    @{ Path = "pipeline\report\coming_up.py"; Marker = "def _zone_label"; Why = "the start time is shown as entered, with the time zone chosen for it (08:00 Abu Dhabi time) - an old copy writes Zurich behind every time" },
+    @{ Path = "pipeline\dashboard\coming-up.template.html"; Marker = "The place names the time zone, not where the activity is held"; Why = "the About panel says the place beside a time is its time zone - an old copy does not explain it" },
     @{ Path = "pipeline\report\coming_up_render.py"; Marker = "The start time first: of everything on the grey line"; Why = "the start time leads each row's grey line - an old copy writes channel and team only" },
     @{ Path = "pipeline\studio\pdf.js";         Marker = "draws laid-out HTML as a vector PDF"; Why = "the PDF writer behind One-pager PDF - without it the button falls back to the print dialog" },
     @{ Path = "pipeline\report\coming_up_render.py"; Marker = "PDF_WRITER_PATH"; Why = "inlines pdf.js into the Week Ahead page - an old copy leaves a placeholder the new template needs" },

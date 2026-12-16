@@ -105,17 +105,17 @@ def _new_york_at(written_hours):
     return [(f"20.03.2025 {h:02d}:00", "", NEW_YORK) for h in written_hours]
 
 
-def test_zurich_clock_times_read_as_the_page_reads_them(tmp_path, capsys):
+def test_zurich_clock_times_are_flagged(tmp_path, capsys):
     # Written 20:00-23:00: on a Zurich clock that is 15:00-18:00 in New York,
     # a working day there. Read as typed in New York, it would be the night.
     _export(tmp_path, _new_york_at([20, 21, 22, 23, 20, 21]))
     result = _collect(tmp_path)
     assert result.verdict() == "zurich"
     check_dates.report(result)
-    assert "local times are right" in capsys.readouterr().out
+    assert "wrong for these" in capsys.readouterr().out
 
 
-def test_times_typed_in_local_time_are_flagged(tmp_path, capsys):
+def test_times_typed_in_local_time_read_as_the_page_reads_them(tmp_path, capsys):
     # Written 09:00-14:00: a New York working day as typed; read on a Zurich
     # clock it would be 04:00-09:00 there.
     _export(tmp_path, _new_york_at([9, 10, 11, 12, 13, 14]))

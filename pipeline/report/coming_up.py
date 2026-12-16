@@ -89,15 +89,39 @@ def _text(value):
 STORED_ZONE = "Europe/Zurich"
 
 
-def _start_time(value, start, day):
-    """The start time as SharePoint shows it: on the Zurich clock, "09:00 Zurich".
+# The place a time zone is told by, where the zone's own name would puzzle a
+# reader: planners choose Abu Dhabi's or India's time, not Dubai's or Kolkata's.
+ZONE_PLACES = {
+    "Asia/Dubai": "Abu Dhabi",
+    "Asia/Kolkata": "India",
+    "Asia/Ho_Chi_Minh": "Vietnam",
+    "Pacific/Guadalcanal": "Solomon Islands",
+}
 
-    Not converted to the activity's own time zone, on purpose. Asia enters
-    the real moment, but the Americas mostly type their local time into a
-    form that reads it as Zurich time (`dates.cmd` measured it: New York fits
-    "typed locally" 84% to 51%). A conversion would move those to the night
-    and contradict the source; shown as SharePoint shows them, a wrong entry
-    looks the same here as there and is fixed there.
+
+def _zone_label(name):
+    """"New York time" for a mapped time zone, "" where none was chosen.
+
+    The word "time" is the point: a bare "New York" beside an activity reads
+    as the place it is held. A source label the ETL could not map names no
+    place, so it shows none.
+    """
+    name = _text(name)
+    if "/" not in name:
+        return ""
+    place = ZONE_PLACES.get(name) or name.rsplit("/", 1)[-1].replace("_", " ")
+    return f"{place} time"
+
+
+def _start_time(value, zone_name, start, day):
+    """The start time as entered, with the time zone chosen beside it:
+    08:00 entered with Abu Dhabi's zone is "08:00 Abu Dhabi time".
+
+    The hour is the one the planning form shows (the form is on the Zurich
+    clock) and is never converted to the chosen zone. This takes the two
+    fields at their word, as a planner filling them in reads them. A planner
+    who converted to Zurich time first is therefore shown with the Zurich hour
+    under their own zone; `dates.cmd` measures how often that happens.
 
     Empty where the row has no time to show. A stored 00:00 is a date entered
     without a time, not an activity at midnight. A row placed on a later day
@@ -110,7 +134,7 @@ def _start_time(value, start, day):
     stored = value.replace(tzinfo=zone) if value.tzinfo is None else value.astimezone(zone)
     if (stored.hour, stored.minute) == (0, 0):
         return ""
-    return f"{stored:%H:%M} Zurich"
+    return f"{stored:%H:%M} {_zone_label(zone_name)}".rstrip()
 
 
 # Board first wherever levels are listed; "" (no list) last.
@@ -267,7 +291,8 @@ def build_data(scope, horizon, generated, export_date):
             "end": end.isoformat(),
             "since": start.isoformat() if start < horizon.start else "",
             "until": end.isoformat() if end > day else "",
-            "time": _start_time(activity.get("start_date"), start, day),
+            "time": _start_time(activity.get("start_date"), activity.get("time_zone"),
+                                start, day),
             "week": _week_of(day, horizon),
             "people": _people(activity, levels_available),
             "type": _text(activity.get("source_type")).capitalize(),

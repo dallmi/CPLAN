@@ -507,19 +507,27 @@ def _start_of(tmp_path, monkeypatch, start, zone="Europe/Zurich", **overrides):
 
 
 def test_an_activity_carries_its_start_time_as_sharepoint_shows_it(tmp_path, monkeypatch):
-    # On the Zurich clock, whatever the activity's own zone: the Americas
-    # often type their local time into a form on the Zurich clock, so a
-    # conversion would move a correct-looking entry to the night. The page
-    # shows what the source shows, and a wrong entry is fixed there.
-    activity = _start_of(tmp_path, monkeypatch, "20.03.2025 15:00",
+    # The hour as entered, never converted, beside the zone chosen for it.
+    activity = _start_of(tmp_path, monkeypatch, "20.03.2025 10:00",
                          zone="Eastern Standard Time (America) - GMT-5:00")
-    assert activity["time"] == "15:00 Zurich"
+    assert activity["time"] == "10:00 New York time"
 
 
-def test_a_utc_value_is_shown_on_the_zurich_clock(tmp_path, monkeypatch):
+@pytest.mark.parametrize("zone, shown", [
+    ("Near East Time - GMT+4:00", "08:00 Abu Dhabi time"),
+    ("European Central Time - GMT+1:00", "08:00 Zurich time"),
+    ("India Standard Time - GMT+5:30", "08:00 India time"),
+    ("", "08:00"),                       # no zone chosen: none is claimed
+    ("Some new zone - GMT+4:00", "08:00"),   # unmapped: no place to name
+])
+def test_the_chosen_zone_is_named_as_a_time(tmp_path, monkeypatch, zone, shown):
+    assert _start_of(tmp_path, monkeypatch, "20.03.2025 08:00", zone=zone)["time"] == shown
+
+
+def test_a_utc_value_is_shown_at_the_hour_the_form_shows(tmp_path, monkeypatch):
     # The export writes UTC; 14:45Z on 20 March is 15:45 in Zurich (CET).
     assert _start_of(tmp_path, monkeypatch, "2025-03-20T14:45:00Z",
-                     **{"End date": "2025-03-20T15:45:00Z"})["time"] == "15:45 Zurich"
+                     **{"End date": "2025-03-20T15:45:00Z"})["time"] == "15:45 Zurich time"
 
 
 def test_midnight_is_no_time_entered(tmp_path, monkeypatch):
