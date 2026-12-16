@@ -82,7 +82,7 @@ def test_hidden_leadership_activities_are_counted_once():
     assert sum(len(json.loads(part)["hiddenRows"]) for part in parts) == 5
     assert "A-1" not in "".join(parts)
     page = run_calls([{"workbook": None, "args": call(
-        "render", now="2026-12-16T06:31:00Z", parts=parts, packs="",
+        "render", now="2026-12-16T06:31:00Z", text="[" + ",".join(parts) + "]", packs="",
         template=PAGE.read_text(encoding="utf-8"))}])[0]["result"]["html"]
     assert "1 GEB/GEB-1 activity in these weeks is excluded due to confidentiality." in page
 
@@ -108,7 +108,7 @@ def test_a_page_is_never_built_from_half_an_export():
 
     def render(*parts):
         return run_calls([{"workbook": None, "args": call(
-            "render", now="2026-12-16T06:31:00Z", parts=list(parts), packs="", template="x")}])[0]["error"]
+            "render", now="2026-12-16T06:31:00Z", text="[" + ",".join(parts) + "]", packs="", template="x")}])[0]["error"]
     assert "external: no export found" in render(good)
     assert "external: the export was not read to its end" in render(good, half)
     assert "template" in render(good, external)  # both complete: it gets as far as the template
@@ -122,6 +122,17 @@ def test_member_list_mistakes_stop_the_run():
     assert "another level" in probe(["email", "name", "level"], ["a@x", "B", "BoD"], ["a@x", "C", ""])["error"]
     assert "neither" in probe(["email", "name", "note"], ["", "", "who?"])["error"]
     assert "2 entries" in probe(["email", "name"], ["a@x", "B, C"], ["", ""], ["", "D"])["result"]["message"]
+
+
+def test_the_probe_builds_a_small_page(tmp_path):
+    for members in (None, MEMBERS):
+        assert "Self-check passed." in run_calls([{"workbook": members, "args": ["probe"]}])[0]["result"]["message"]
+    broken = tmp_path / "broken.ts"
+    text = SCRIPT.read_text(encoding="utf-8")
+    broken.write_text(text.replace("channel: strip(row.channel)", "channel: strip(row.start as unknown as string)"),
+                      encoding="utf-8")
+    error = run_calls([{"workbook": None, "args": ["probe"]}], script=broken)[0]["error"]
+    assert "value.replace is not a function" in error and "buildData" in error
 
 
 def test_messages_name_nobody():

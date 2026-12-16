@@ -101,6 +101,7 @@ class Simulator:
             "length": lambda: _length(a[0]), "and": lambda: all(a), "or": lambda: any(a), "not": lambda: not a[0],
             "equals": lambda: a[0] == a[1], "greater": lambda: a[0] > a[1],
             "greaterOrEquals": lambda: a[0] >= a[1], "lessOrEquals": lambda: a[0] <= a[1],
+            "concat": lambda: "".join(a), "join": lambda: a[1].join(a[0]),
             "toLower": lambda: a[0].lower(), "startsWith": lambda: a[0].lower().startswith(a[1].lower()),
             "endsWith": lambda: a[0].lower().endswith(a[1].lower()), "contains": lambda: a[1] in a[0],
             "substring": lambda: _substring(*a), "int": lambda: int(a[0]), "string": lambda: str(a[0]),

@@ -7,10 +7,14 @@
  * requires the same page, byte for byte -- change the rule there first, then here.
  *
  * Modes (the flow calls them in this order):
- *   probe    says that scripts may run here, and how many members the workbook lists
+ *   probe    says that scripts may run here, how many members the workbook lists, and
+ *            builds a small page from made-up rows, through all the steps below
  *   reduce   one slice of one activity export -> the rows the page can need
  *   packs    the pack export -> what the page needs of each pack
- *   render   all reduced rows + packs + page template -> the finished page
+ *   render   all reduced rows (in `text`, one JSON list) + packs + page template -> the
+ *            finished page. `parts` is not read: the first run that filled this list
+ *            failed on 2026-12-16; whether the list was the cause is unproven. It stays in the
+ *            signature because the flow's saved settings name it.
  *
  * The exports are sliced because the Excel connector takes 5 MB per request. A slice
  * may end anywhere: the script reads whole records only and returns `consumed`, the
@@ -73,6 +77,7 @@ interface Tables {
   stripMaxPx: number;
   stripMinPx: number;
   topItems: number;
+  rowNames: string[];
   timeZones: Values;
   zonePlaces: Values;
   entities: Values;
@@ -115,6 +120,7 @@ const TABLES: Tables = {
   "stripMaxPx": 58,
   "stripMinPx": 6,
   "topItems": 3,
+  "rowNames": ["tile_count", "tile_split", "tile_p1", "tile_short", "strip_week", "strip_day", "strip_date", "level_group", "level_chip", "exec_group", "exec_option", "week", "week_tag", "week_top", "week_empty", "day", "day_none", "row", "event", "day_note", "flag_series", "person", "person_none", "flag_support", "flag_short", "flag_gap", "cal_col", "cal_head", "cal_group", "cal_exec", "cal_cell", "cal_item", "cal_later", "footer_line"],
   "timeZones": {"european central time - gmt+1:00": "Europe/Zurich", "greenwich mean time - gmt": "Europe/London", "eastern european time - gmt+2:00": "Europe/Athens", "eastern standard time (america) - gmt-5:00": "America/New_York", "indiana eastern standard time - gmt-5:00": "America/Indiana/Indianapolis", "central standard time (america) - gmt-6:00": "America/Chicago", "pacific standard time - gmt-8:00": "America/Los_Angeles", "puerto rico and us virgin islands time - gmt-4:00": "America/New_York", "brazil eastern time - gmt-3:00": "America/Sao_Paulo", "(arabic) egypt standard time - gmt+2:00": "Africa/Cairo", "eastern african time - gmt+3:00": "Africa/Nairobi", "middle east time - gmt+3:30": "Asia/Dubai", "near east time - gmt+4:00": "Asia/Dubai", "pakistan lahore time - gmt+5:00": "Asia/Karachi", "india standard time - gmt+5:30": "Asia/Kolkata", "bangladesh standard time - gmt+6:00": "Asia/Dhaka", "vietnam standard time - gmt+7:00": "Asia/Ho_Chi_Minh", "hong kong, china, taiwan time - gmt+8:00": "Asia/Shanghai", "japan standard time - gmt+9:00": "Asia/Tokyo", "australia central time - gmt+9:30": "Australia/Darwin", "australia eastern time - gmt+10:00": "Australia/Sydney", "solomon standard time - gmt+11:00": "Pacific/Guadalcanal", "new zealand standard time - gmt+12:00": "Pacific/Auckland"},
   "zonePlaces": {"Asia/Dubai": "Abu Dhabi", "Asia/Kolkata": "India", "Asia/Ho_Chi_Minh": "Vietnam", "Pacific/Guadalcanal": "Solomon Islands"},
   "entities": {"AElig": "\u00c6", "AElig;": "\u00c6", "AMP": "&", "Aacute": "\u00c1", "Aacute;": "\u00c1", "Acirc": "\u00c2", "Acirc;": "\u00c2", "Agrave": "\u00c0", "Agrave;": "\u00c0", "Alpha;": "\u0391", "Aring": "\u00c5", "Aring;": "\u00c5", "Atilde": "\u00c3", "Atilde;": "\u00c3", "Auml": "\u00c4", "Auml;": "\u00c4", "Beta;": "\u0392", "COPY": "\u00a9", "Ccedil": "\u00c7", "Ccedil;": "\u00c7", "Chi;": "\u03a7", "Dagger;": "\u2021", "Delta;": "\u0394", "ETH": "\u00d0", "ETH;": "\u00d0", "Eacute": "\u00c9", "Eacute;": "\u00c9", "Ecirc": "\u00ca", "Ecirc;": "\u00ca", "Egrave": "\u00c8", "Egrave;": "\u00c8", "Epsilon;": "\u0395", "Eta;": "\u0397", "Euml": "\u00cb", "Euml;": "\u00cb", "GT": ">", "Gamma;": "\u0393", "Iacute": "\u00cd", "Iacute;": "\u00cd", "Icirc": "\u00ce", "Icirc;": "\u00ce", "Igrave": "\u00cc", "Igrave;": "\u00cc", "Iota;": "\u0399", "Iuml": "\u00cf", "Iuml;": "\u00cf", "Kappa;": "\u039a", "LT": "<", "Lambda;": "\u039b", "Mu;": "\u039c", "Ntilde": "\u00d1", "Ntilde;": "\u00d1", "Nu;": "\u039d", "OElig;": "\u0152", "Oacute": "\u00d3", "Oacute;": "\u00d3", "Ocirc": "\u00d4", "Ocirc;": "\u00d4", "Ograve": "\u00d2", "Ograve;": "\u00d2", "Omega;": "\u03a9", "Omicron;": "\u039f", "Oslash": "\u00d8", "Oslash;": "\u00d8", "Otilde": "\u00d5", "Otilde;": "\u00d5", "Ouml": "\u00d6", "Ouml;": "\u00d6", "Phi;": "\u03a6", "Pi;": "\u03a0", "Prime;": "\u2033", "Psi;": "\u03a8", "QUOT": "\"", "REG": "\u00ae", "Rho;": "\u03a1", "Scaron;": "\u0160", "Sigma;": "\u03a3", "THORN": "\u00de", "THORN;": "\u00de", "Tau;": "\u03a4", "Theta;": "\u0398", "Uacute": "\u00da", "Uacute;": "\u00da", "Ucirc": "\u00db", "Ucirc;": "\u00db", "Ugrave": "\u00d9", "Ugrave;": "\u00d9", "Upsilon;": "\u03a5", "Uuml": "\u00dc", "Uuml;": "\u00dc", "Xi;": "\u039e", "Yacute": "\u00dd", "Yacute;": "\u00dd", "Yuml;": "\u0178", "Zeta;": "\u0396", "aacute": "\u00e1", "aacute;": "\u00e1", "acirc": "\u00e2", "acirc;": "\u00e2", "acute": "\u00b4", "acute;": "\u00b4", "aelig": "\u00e6", "aelig;": "\u00e6", "agrave": "\u00e0", "agrave;": "\u00e0", "alefsym;": "\u2135", "alpha;": "\u03b1", "amp": "&", "amp;": "&", "and;": "\u2227", "ang;": "\u2220", "apos;": "'", "aring": "\u00e5", "aring;": "\u00e5", "asymp;": "\u2248", "atilde": "\u00e3", "atilde;": "\u00e3", "auml": "\u00e4", "auml;": "\u00e4", "bdquo;": "\u201e", "beta;": "\u03b2", "brvbar": "\u00a6", "brvbar;": "\u00a6", "bull;": "\u2022", "cap;": "\u2229", "ccedil": "\u00e7", "ccedil;": "\u00e7", "cedil": "\u00b8", "cedil;": "\u00b8", "cent": "\u00a2", "cent;": "\u00a2", "chi;": "\u03c7", "circ;": "\u02c6", "clubs;": "\u2663", "cong;": "\u2245", "copy": "\u00a9", "copy;": "\u00a9", "crarr;": "\u21b5", "cup;": "\u222a", "curren": "\u00a4", "curren;": "\u00a4", "dArr;": "\u21d3", "dagger;": "\u2020", "darr;": "\u2193", "deg": "\u00b0", "deg;": "\u00b0", "delta;": "\u03b4", "diams;": "\u2666", "divide": "\u00f7", "divide;": "\u00f7", "eacute": "\u00e9", "eacute;": "\u00e9", "ecirc": "\u00ea", "ecirc;": "\u00ea", "egrave": "\u00e8", "egrave;": "\u00e8", "empty;": "\u2205", "emsp;": "\u2003", "ensp;": "\u2002", "epsilon;": "\u03b5", "equiv;": "\u2261", "eta;": "\u03b7", "eth": "\u00f0", "eth;": "\u00f0", "euml": "\u00eb", "euml;": "\u00eb", "euro;": "\u20ac", "exist;": "\u2203", "fnof;": "\u0192", "forall;": "\u2200", "frac12": "\u00bd", "frac12;": "\u00bd", "frac14": "\u00bc", "frac14;": "\u00bc", "frac34": "\u00be", "frac34;": "\u00be", "frasl;": "\u2044", "gamma;": "\u03b3", "ge;": "\u2265", "gt": ">", "gt;": ">", "hArr;": "\u21d4", "harr;": "\u2194", "hearts;": "\u2665", "hellip;": "\u2026", "iacute": "\u00ed", "iacute;": "\u00ed", "icirc": "\u00ee", "icirc;": "\u00ee", "iexcl": "\u00a1", "iexcl;": "\u00a1", "igrave": "\u00ec", "igrave;": "\u00ec", "image;": "\u2111", "infin;": "\u221e", "int;": "\u222b", "iota;": "\u03b9", "iquest": "\u00bf", "iquest;": "\u00bf", "isin;": "\u2208", "iuml": "\u00ef", "iuml;": "\u00ef", "kappa;": "\u03ba", "lArr;": "\u21d0", "lambda;": "\u03bb", "lang;": "\u27e8", "laquo": "\u00ab", "laquo;": "\u00ab", "larr;": "\u2190", "lceil;": "\u2308", "ldquo;": "\u201c", "le;": "\u2264", "lfloor;": "\u230a", "lowast;": "\u2217", "loz;": "\u25ca", "lrm;": "\u200e", "lsaquo;": "\u2039", "lsquo;": "\u2018", "lt": "<", "lt;": "<", "macr": "\u00af", "macr;": "\u00af", "mdash;": "\u2014", "micro": "\u00b5", "micro;": "\u00b5", "middot": "\u00b7", "middot;": "\u00b7", "minus;": "\u2212", "mu;": "\u03bc", "nabla;": "\u2207", "nbsp": "\u00a0", "nbsp;": "\u00a0", "ndash;": "\u2013", "ne;": "\u2260", "ni;": "\u220b", "not": "\u00ac", "not;": "\u00ac", "notin;": "\u2209", "nsub;": "\u2284", "ntilde": "\u00f1", "ntilde;": "\u00f1", "nu;": "\u03bd", "oacute": "\u00f3", "oacute;": "\u00f3", "ocirc": "\u00f4", "ocirc;": "\u00f4", "oelig;": "\u0153", "ograve": "\u00f2", "ograve;": "\u00f2", "oline;": "\u203e", "omega;": "\u03c9", "omicron;": "\u03bf", "oplus;": "\u2295", "or;": "\u2228", "ordf": "\u00aa", "ordf;": "\u00aa", "ordm": "\u00ba", "ordm;": "\u00ba", "oslash": "\u00f8", "oslash;": "\u00f8", "otilde": "\u00f5", "otilde;": "\u00f5", "otimes;": "\u2297", "ouml": "\u00f6", "ouml;": "\u00f6", "para": "\u00b6", "para;": "\u00b6", "part;": "\u2202", "permil;": "\u2030", "perp;": "\u22a5", "phi;": "\u03c6", "pi;": "\u03c0", "piv;": "\u03d6", "plusmn": "\u00b1", "plusmn;": "\u00b1", "pound": "\u00a3", "pound;": "\u00a3", "prime;": "\u2032", "prod;": "\u220f", "prop;": "\u221d", "psi;": "\u03c8", "quot": "\"", "quot;": "\"", "rArr;": "\u21d2", "radic;": "\u221a", "rang;": "\u27e9", "raquo": "\u00bb", "raquo;": "\u00bb", "rarr;": "\u2192", "rceil;": "\u2309", "rdquo;": "\u201d", "real;": "\u211c", "reg": "\u00ae", "reg;": "\u00ae", "rfloor;": "\u230b", "rho;": "\u03c1", "rlm;": "\u200f", "rsaquo;": "\u203a", "rsquo;": "\u2019", "sbquo;": "\u201a", "scaron;": "\u0161", "sdot;": "\u22c5", "sect": "\u00a7", "sect;": "\u00a7", "shy": "\u00ad", "shy;": "\u00ad", "sigma;": "\u03c3", "sigmaf;": "\u03c2", "sim;": "\u223c", "spades;": "\u2660", "sub;": "\u2282", "sube;": "\u2286", "sum;": "\u2211", "sup1": "\u00b9", "sup1;": "\u00b9", "sup2": "\u00b2", "sup2;": "\u00b2", "sup3": "\u00b3", "sup3;": "\u00b3", "sup;": "\u2283", "supe;": "\u2287", "szlig": "\u00df", "szlig;": "\u00df", "tau;": "\u03c4", "there4;": "\u2234", "theta;": "\u03b8", "thetasym;": "\u03d1", "thinsp;": "\u2009", "thorn": "\u00fe", "thorn;": "\u00fe", "tilde;": "\u02dc", "times": "\u00d7", "times;": "\u00d7", "trade;": "\u2122", "uArr;": "\u21d1", "uacute": "\u00fa", "uacute;": "\u00fa", "uarr;": "\u2191", "ucirc": "\u00fb", "ucirc;": "\u00fb", "ugrave": "\u00f9", "ugrave;": "\u00f9", "uml": "\u00a8", "uml;": "\u00a8", "upsih;": "\u03d2", "upsilon;": "\u03c5", "uuml": "\u00fc", "uuml;": "\u00fc", "weierp;": "\u2118", "xi;": "\u03be", "yacute": "\u00fd", "yacute;": "\u00fd", "yen": "\u00a5", "yen;": "\u00a5", "yuml": "\u00ff", "yuml;": "\u00ff", "zeta;": "\u03b6", "zwj;": "\u200d", "zwnj;": "\u200c"},
@@ -270,8 +276,9 @@ function main(
 ): RunResult {
   if (mode === "probe") {
     const members = readMembers(workbook);
+    const checked = explained("Self-check", () => selfCheck(members));
     return result("Office Scripts run here. " +
-      (members ? members.length + " entries in the member list." : "The workbook holds no member list."));
+      (members ? members.length + " entries in the member list. " : "The workbook holds no member list. ") + checked);
   }
   if (mode === "reduce") return reduceSlice(now, source, text, last, state, exportedAt);
   if (mode === "packs") {
@@ -281,13 +288,36 @@ function main(
     return out;
   }
   if (mode === "render") {
-    return renderPage(readMembers(workbook), now, parts, packs, template);
+    const members = readMembers(workbook);
+    let page = result("");
+    explained("Render", () => {
+      page = renderPage(members, now, text, packs, template);
+      return "";
+    });
+    return page;
   }
   throw new Error("Unknown mode: " + mode);
 }
 
 function result(message: string): RunResult {
   return { message: message, consumed: 0, state: "", rows: "", html: "" };
+}
+
+/**
+ * Runs one step. An error of the language itself ("x is not a function") names no place
+ * in a flow's run history, so the functions it passed through are added. Errors this
+ * script raises on purpose stay as they are.
+ */
+function explained(step: string, run: () => string): string {
+  try {
+    const done = run();
+    return done;
+  } catch (error) {
+    const raised = error as Error;
+    if (raised.name === "Error") throw raised;
+    const places = String(raised.stack || "").split("\n").slice(1, 9).map((line) => line.trim()).join(" < ");
+    throw new Error(step + ": " + raised.name + ": " + raised.message + " [" + places + "]");
+  }
 }
 
 // ------------------------------------------------------------------ text, as Python reads it
@@ -1693,12 +1723,9 @@ function pageHtml(data: PageData, template: string): string {
 }
 
 // ------------------------------------------------------------------ render
-function renderPage(members: Member[] | null, now: string, parts: string[], packs: string,
+function renderPage(members: Member[] | null, now: string, parts: string, packs: string,
                     template: string): RunResult {
-  const read: Part[] = parts.map((text) => {
-    const part: Part = JSON.parse(text);
-    return part;
-  });
+  const read: Part[] = JSON.parse(parts);
   const missing: string[] = [];
   for (const source of Object.keys(SOURCES)) {
     const mine = read.filter((part) => part.source === source);
@@ -1724,4 +1751,46 @@ function renderPage(members: Member[] | null, now: string, parts: string[], pack
     (unreadable ? " WARNING: " + unreadable + " rows with a date that cannot be read." : ""));
   out.html = pageHtml(data, template);
   return out;
+}
+
+// ------------------------------------------------------------------ self-check
+/** Reduce, packs and render over made-up rows: seconds instead of a whole run. */
+function selfCheck(members: Member[] | null): string {
+  const now = "2026-03-11T06:30:00.1234567Z";
+  const people = '"[{""Claims"":""i:0#.f|membership|a@example.invalid"",""DisplayName"":""Placeholder, Anna""}]"';
+  const head = "Tracking ID,Title,Activity,Start date,End date,Created,Modified,BOD GEB,Region,Channel,Priority," +
+    "Estimated audience size,Time zone,Communication pack:C,Hide from public\r\n";
+  const row = (id: string, day: string, who: string, hidden: string): string =>
+    "CP-1-" + id + ",Check " + id + ",<p>Text &amp; more</p>," + day + "T08:00:00Z," + day + "T09:00:00Z," +
+    "2026-03-01T08:00:00Z,2026-03-02T08:00:00Z," + who + ",Global,Intranet,1 - High,500,,CP-1," + hidden + "\r\n";
+  const exports: string[][] = [
+    ["internal", head + row("A", "2026-03-12", people, "FALSE") + row("B", "2026-03-13", "", "FALSE")],
+    ["external", head + row("C", "2026-03-19", people, "FALSE") + row("D", "2026-03-19", people, "TRUE")]
+  ];
+  const parts: string[] = [];
+  for (const entry of exports) {
+    let position = 0;
+    let state = "";
+    while (position < entry[1].length) {
+      const size = 450;
+      const slice = reduceSlice(now, entry[0], entry[1].substring(position, position + size),
+        position + size >= entry[1].length, state, now);
+      parts.push(slice.rows);
+      state = slice.state;
+      position += slice.consumed;
+    }
+  }
+  const packs = JSON.stringify(readPacks("LTID,Title,Start date,End date\r\nCP-1,Check pack,2026-03-12,2026-03-19\r\n"));
+  const template = "{{ weeks }}{{ cal_rows }}{{ detail_json }}\n<!--ROWS\n" +
+    TABLES.rowNames.map((name) => "[" + name + "]\n" + name).join("\n") + "\n-->\n";
+  const page = renderPage(members, now, "[" + parts.join(",") + "]", packs, template);
+  const expected = "Week 11: 2 GEB/GEB-1 activities, 2 in 1 pack row. 4 rows read, 1 hidden, 1 packs.";
+  if (page.message.indexOf(expected) !== 0) throw new Error("Self-check: unexpected result: " + page.message);
+  for (const text of ["Check A", "Check B", "Check C", "Check pack", "Anna Placeholder"]) {
+    if (page.html.indexOf(text) < 0) throw new Error("Self-check: the page lacks " + text);
+  }
+  if (page.html.indexOf("[object") >= 0 || page.html.indexOf("Check D") >= 0) {
+    throw new Error("Self-check: the page holds something it must not.");
+  }
+  return "Self-check passed.";
 }

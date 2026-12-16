@@ -7,10 +7,14 @@
  * requires the same page, byte for byte -- change the rule there first, then here.
  *
  * Modes (the flow calls them in this order):
- *   probe    says that scripts may run here, and how many members the workbook lists
+ *   probe    says that scripts may run here, how many members the workbook lists, and
+ *            builds a small page from made-up rows, through all the steps below
  *   reduce   one slice of one activity export -> the rows the page can need
  *   packs    the pack export -> what the page needs of each pack
- *   render   all reduced rows + packs + page template -> the finished page
+ *   render   all reduced rows (in `text`, one JSON list) + packs + page template -> the
+ *            finished page. `parts` is not read: the first run that filled this list
+ *            failed on 2026-12-16; whether the list was the cause is unproven. It stays in the
+ *            signature because the flow's saved settings name it.
  *
  * The exports are sliced because the Excel connector takes 5 MB per request. A slice
  * may end anywhere: the script reads whole records only and returns `consumed`, the
@@ -73,6 +77,7 @@ interface Tables {
   stripMaxPx: number;
   stripMinPx: number;
   topItems: number;
+  rowNames: string[];
   timeZones: Values;
   zonePlaces: Values;
   entities: Values;
@@ -230,8 +235,9 @@ function main(
 ): RunResult {
   if (mode === "probe") {
     const members = readMembers(workbook);
+    const checked = explained("Self-check", () => selfCheck(members));
     return result("Office Scripts run here. " +
-      (members ? members.length + " entries in the member list." : "The workbook holds no member list."));
+      (members ? members.length + " entries in the member list. " : "The workbook holds no member list. ") + checked);
   }
   if (mode === "reduce") return reduceSlice(now, source, text, last, state, exportedAt);
   if (mode === "packs") {
@@ -241,13 +247,36 @@ function main(
     return out;
   }
   if (mode === "render") {
-    return renderPage(readMembers(workbook), now, parts, packs, template);
+    const members = readMembers(workbook);
+    let page = result("");
+    explained("Render", () => {
+      page = renderPage(members, now, text, packs, template);
+      return "";
+    });
+    return page;
   }
   throw new Error("Unknown mode: " + mode);
 }
 
 function result(message: string): RunResult {
   return { message: message, consumed: 0, state: "", rows: "", html: "" };
+}
+
+/**
+ * Runs one step. An error of the language itself ("x is not a function") names no place
+ * in a flow's run history, so the functions it passed through are added. Errors this
+ * script raises on purpose stay as they are.
+ */
+function explained(step: string, run: () => string): string {
+  try {
+    const done = run();
+    return done;
+  } catch (error) {
+    const raised = error as Error;
+    if (raised.name === "Error") throw raised;
+    const places = String(raised.stack || "").split("\n").slice(1, 9).map((line) => line.trim()).join(" < ");
+    throw new Error(step + ": " + raised.name + ": " + raised.message + " [" + places + "]");
+  }
 }
 
 // ------------------------------------------------------------------ text, as Python reads it
@@ -1653,12 +1682,9 @@ function pageHtml(data: PageData, template: string): string {
 }
 
 // ------------------------------------------------------------------ render
-function renderPage(members: Member[] | null, now: string, parts: string[], packs: string,
+function renderPage(members: Member[] | null, now: string, parts: string, packs: string,
                     template: string): RunResult {
-  const read: Part[] = parts.map((text) => {
-    const part: Part = JSON.parse(text);
-    return part;
-  });
+  const read: Part[] = JSON.parse(parts);
   const missing: string[] = [];
   for (const source of Object.keys(SOURCES)) {
     const mine = read.filter((part) => part.source === source);
@@ -1684,4 +1710,46 @@ function renderPage(members: Member[] | null, now: string, parts: string[], pack
     (unreadable ? " WARNING: " + unreadable + " rows with a date that cannot be read." : ""));
   out.html = pageHtml(data, template);
   return out;
+}
+
+// ------------------------------------------------------------------ self-check
+/** Reduce, packs and render over made-up rows: seconds instead of a whole run. */
+function selfCheck(members: Member[] | null): string {
+  const now = "2026-03-11T06:30:00.1234567Z";
+  const people = '"[{""Claims"":""i:0#.f|membership|a@example.invalid"",""DisplayName"":""Placeholder, Anna""}]"';
+  const head = "Tracking ID,Title,Activity,Start date,End date,Created,Modified,BOD GEB,Region,Channel,Priority," +
+    "Estimated audience size,Time zone,Communication pack:C,Hide from public\r\n";
+  const row = (id: string, day: string, who: string, hidden: string): string =>
+    "CP-1-" + id + ",Check " + id + ",<p>Text &amp; more</p>," + day + "T08:00:00Z," + day + "T09:00:00Z," +
+    "2026-03-01T08:00:00Z,2026-03-02T08:00:00Z," + who + ",Global,Intranet,1 - High,500,,CP-1," + hidden + "\r\n";
+  const exports: string[][] = [
+    ["internal", head + row("A", "2026-03-12", people, "FALSE") + row("B", "2026-03-13", "", "FALSE")],
+    ["external", head + row("C", "2026-03-19", people, "FALSE") + row("D", "2026-03-19", people, "TRUE")]
+  ];
+  const parts: string[] = [];
+  for (const entry of exports) {
+    let position = 0;
+    let state = "";
+    while (position < entry[1].length) {
+      const size = 450;
+      const slice = reduceSlice(now, entry[0], entry[1].substring(position, position + size),
+        position + size >= entry[1].length, state, now);
+      parts.push(slice.rows);
+      state = slice.state;
+      position += slice.consumed;
+    }
+  }
+  const packs = JSON.stringify(readPacks("LTID,Title,Start date,End date\r\nCP-1,Check pack,2026-03-12,2026-03-19\r\n"));
+  const template = "{{ weeks }}{{ cal_rows }}{{ detail_json }}\n<!--ROWS\n" +
+    TABLES.rowNames.map((name) => "[" + name + "]\n" + name).join("\n") + "\n-->\n";
+  const page = renderPage(members, now, "[" + parts.join(",") + "]", packs, template);
+  const expected = "Week 11: 2 GEB/GEB-1 activities, 2 in 1 pack row. 4 rows read, 1 hidden, 1 packs.";
+  if (page.message.indexOf(expected) !== 0) throw new Error("Self-check: unexpected result: " + page.message);
+  for (const text of ["Check A", "Check B", "Check C", "Check pack", "Anna Placeholder"]) {
+    if (page.html.indexOf(text) < 0) throw new Error("Self-check: the page lacks " + text);
+  }
+  if (page.html.indexOf("[object") >= 0 || page.html.indexOf("Check D") >= 0) {
+    throw new Error("Self-check: the page holds something it must not.");
+  }
+  return "Self-check passed.";
 }

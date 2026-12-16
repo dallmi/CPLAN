@@ -93,6 +93,8 @@ def tables():
         "stripMaxPx": coming_up_render.STRIP_MAX_PX,
         "stripMinPx": coming_up_render.STRIP_MIN_PX,
         "topItems": coming_up_render.TOP_ITEMS,
+        "rowNames": re.findall(r"^\[(\w+)\]$", coming_up_render.TEMPLATE_PATH.read_text(
+            encoding="utf-8").split("<!--ROWS\n")[1], re.M),
         "timeZones": process_cplan._TIME_ZONE_BY_KEY,
         "zonePlaces": coming_up.ZONE_PLACES,
         "entities": _entities(),
@@ -263,7 +265,7 @@ def flow():
             "dataset": "__SITE_URL__", "path": "__CLOUD_FOLDER__/" + PAGE.name,
             "inferContentType": False}, after("Packs_found")),
         "Render": run_script({
-            "mode": "render", "now": "@outputs('Now')", "parts": "@variables('Parts')",
+            "mode": "render", "now": "@outputs('Now')", "text": "@concat('[', join(variables('Parts'), ','), ']')",
             "packs": "@variables('Packs')", "template": f"@{content('Get_template')}"},
             after("Get_template")),
         "Find_page": conn(SHAREPOINT, "GetFileMetadataByPath", {

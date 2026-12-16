@@ -473,10 +473,10 @@
           "parameters": {
             "ScriptParameters/now": "@outputs('Now')",
             "ScriptParameters/source": "-",
-            "ScriptParameters/text": "-",
+            "ScriptParameters/text": "@concat('[', join(variables('Parts'), ','), ']')",
             "ScriptParameters/last": true,
             "ScriptParameters/state": "-",
-            "ScriptParameters/parts": "@variables('Parts')",
+            "ScriptParameters/parts": [],
             "ScriptParameters/exportedAt": "-",
             "ScriptParameters/packs": "@variables('Packs')",
             "ScriptParameters/template": "@base64ToString(body('Get_template')?['$content'])",
