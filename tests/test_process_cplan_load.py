@@ -741,3 +741,18 @@ def test_parse_sp_person_email_ignores_an_array():
     raw = '[{"Claims": "i:0#.f|membership|a@example.invalid", "DisplayName": "A, One"}]'
 
     assert parse_sp_person_email(raw) == ""
+
+
+def test_rows_changed_at_the_same_moment_keep_the_order_of_the_export(tmp_path):
+    """A bulk edit gives hundreds of rows one time stamp. The order among them
+    decides how the Week Ahead lists activities that tie, so it may not depend
+    on the sort the machine happens to use."""
+    ids = [f"T-{number:04d}" for number in range(500)]
+    path = tmp_path / "InternalCommunicationActivities.csv"
+    pd.DataFrame({"ID": range(500), "Tracking ID": ids, "Title": "Mail",
+                  "Modified": ["2026-12-01T08:00:00Z", "2026-12-02T08:00:00Z"] * 250,
+                  HIDE_HEADER: "FALSE"}).to_csv(path, index=False)
+
+    frame = process_cplan.load_activities({"internal": path}).frame
+
+    assert frame["tracking_id"].tolist() == ids[1::2] + ids[0::2]

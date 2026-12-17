@@ -1545,7 +1545,10 @@ def load_activities(files):
         before = len(combined)
         sort_col = "modified" if "modified" in combined.columns else None
         if sort_col:
-            combined = combined.sort_values(sort_col, ascending=False, na_position="last")
+            # Stable: rows changed at the same moment keep the order of the export.
+            # The default leaves it to the machine, and the pages' order with it.
+            combined = combined.sort_values(sort_col, ascending=False, na_position="last",
+                                            kind="stable")
         combined = combined.drop_duplicates(subset=["tracking_id"], keep="first")
         combined = combined.reset_index(drop=True)
         dupes = before - len(combined)
@@ -1603,7 +1606,7 @@ def load_packs(files):
     if "cpid" in df.columns:
         before = len(df)
         if "modified" in df.columns:
-            df = df.sort_values("modified", ascending=False, na_position="last")
+            df = df.sort_values("modified", ascending=False, na_position="last", kind="stable")
         df = df.drop_duplicates(subset=["cpid"], keep="first").reset_index(drop=True)
         dupes = before - len(df)
         if dupes:
