@@ -269,7 +269,8 @@ def test_compare_says_which_activities_and_fields_differ(tmp_path):
     assert "Programmteil der Seite: gleich." in text
     assert "Reihenfolge" in said(_board(one, two), _board(two, one))
     text = said(_board(one), _board(one, script="walk()"))
-    assert "nur die Darstellung nicht" in text and "Programmteil der Seite: verschieden." in text
+    assert "nur die Darstellung nicht" in text and "Programmteil der Seite: verschieden.\nErste abweichende Stelle:" in text
+    assert text.count("walk()") == 2
 
 
 def test_compare_prints_when_pages_and_exports_were_written(tmp_path, monkeypatch, capsys):

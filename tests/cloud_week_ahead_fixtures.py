@@ -88,8 +88,8 @@ ZONES = ["", lookup("European Central Time - GMT+1:00"), lookup("Middle East Tim
 PACK_IDS = ["CP-1", "cp-2 ", "CP-3", "CP-4", "CP/5", "CP 5", "CP-6", "CP-404", ""]
 
 
-def exports(seed, today, rows=240, spread=(-40, 60)):
-    """{file name: csv text} for one seed, plus the moment they were written."""
+def exports(seed, today, rows=240, spread=(-40, 60), bulk_edit=False):
+    """{file name: csv text} for one seed. `bulk_edit`: every row was last changed at the same moment."""
     rng = random.Random(seed)
     files, used = {}, []
     modified = datetime(2026, 1, 1, 8, tzinfo=ZURICH)
@@ -112,7 +112,8 @@ def exports(seed, today, rows=240, spread=(-40, 60)):
             used.append(tracking)
             if rng.random() < .03:
                 tracking = ""
-            modified += timedelta(minutes=rng.randrange(1, 90))
+            step = timedelta(minutes=rng.randrange(1, 90))
+            modified += timedelta(0) if bulk_edit else step
             row = {
                 "ID": number, "Tracking ID": tracking, "Title": rng.choice(TITLES), "Activity": rng.choice(TEXTS),
                 "Target audience": rng.choice(["All staff", "N/A", lookup("Clients", "Media")]),
