@@ -243,3 +243,41 @@ def test_compare_ignores_only_the_minute(tmp_path):
     assert "1 Zeilen verschieden" in prepare.compare(live, cloud)[0]
     cloud.write_text("<b>Thu 17 Dec 2026, 07:31</b>\nrow 09:00", encoding="utf-8")
     assert "Nicht vergleichbar" in prepare.compare(live, cloud)[0]
+
+
+def _board(*activities, script="run()"):
+    data = json.dumps({"activities": {f"a{i}": a for i, a in enumerate(activities)}, "events": {}})
+    rows = "\n".join(f"<li>{a['title']} {a['time']}</li>" for a in activities)
+    return (f"<b>Thu 17 Dec 2026, 07:31</b>\n{rows}\n"
+            f'<div id="board-data" hidden>{data.replace("<", "&lt;")}</div>\n<script>{script}</script>')
+
+
+def test_compare_says_which_activities_and_fields_differ(tmp_path):
+    live, cloud = tmp_path / prepare.LIVE_PAGE, tmp_path / prepare.TEST_PAGE
+    one, two, three = ({"tracking_id": f"T{i}", "title": f"Title {i}", "time": "09:00"} for i in (1, 2, 3))
+
+    def said(a, b):
+        live.write_text(a, encoding="utf-8")
+        cloud.write_text(b, encoding="utf-8")
+        return "\n".join(prepare.compare(live, cloud))
+
+    assert said(_board(one, two), _board(one, two)) == ""
+    text = said(_board(one, two, three), _board(one, {**two, "time": "10:00"}))
+    assert "Aktivitaeten: 3 in WeekAhead.html, 2 in WeekAhead_cloud.html." in text
+    assert "Nur in WeekAhead.html: 1\n   T3: Title 3" in text
+    assert "Feld 'time' verschieden bei 1, zum Beispiel T2:" in text
+    assert "Programmteil der Seite: gleich." in text
+    assert "Reihenfolge" in said(_board(one, two), _board(two, one))
+    text = said(_board(one), _board(one, script="walk()"))
+    assert "nur die Darstellung nicht" in text and "Programmteil der Seite: verschieden." in text
+
+
+def test_compare_prints_when_pages_and_exports_were_written(tmp_path, monkeypatch, capsys):
+    (tmp_path / prepare.LIVE_PAGE).write_text(_board({"title": "A", "time": "09:00"}), encoding="utf-8")
+    (tmp_path / prepare.TEST_PAGE).write_text(_board({"title": "A", "time": "10:00"}), encoding="utf-8")
+    (tmp_path / "x.csv").write_text("a", encoding="utf-8")
+    monkeypatch.setattr("pipeline.scripts.synced_folders.resolve_dashboard_dir", lambda _: tmp_path)
+    monkeypatch.setattr("pipeline.scripts.process_cplan.find_input_dir", lambda: tmp_path)
+    assert prepare.run_compare() == 1
+    text = capsys.readouterr().out
+    assert "WeekAhead_cloud.html geschrieben:" in text and "Neuester Export:" in text

@@ -23,12 +23,15 @@ Usage:
 """
 
 import argparse
+import html
 import json
 import os
 import re
 import subprocess
 import sys
 import urllib.parse
+from collections import Counter, defaultdict
+from datetime import datetime
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parents[2]
@@ -205,7 +208,93 @@ def compare(live, cloud):
     differ = [i for i, (a, b) in enumerate(zip(pages[0][1], pages[1][1]), 1) if a != b]
     if len(pages[0][1]) != len(pages[1][1]):
         differ.append(min(len(pages[0][1]), len(pages[1][1])) + 1)
-    return [f"{len(differ)} Zeilen verschieden, die erste ist Zeile {differ[0]}."] if differ else []
+    if not differ:
+        return []
+    return [f"{len(differ)} Zeilen verschieden, die erste ist Zeile {differ[0]}.",
+            *explain("\n".join(pages[0][1]), "\n".join(pages[1][1]))]
+
+
+_BOARD = re.compile(r'<div id="board-data" hidden>(.*?)</div>', re.S)
+EXAMPLES = 3
+
+
+def _short(value, start=0, width=70):
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    part = text[start:start + width]
+    return ("..." if start else "") + part + ("..." if len(text) > start + width else "")
+
+
+def _activities(page):
+    """The activities a page carries in its data block, in their order on the page."""
+    block = _BOARD.search(page)
+    if not block:
+        return None
+    return list(json.loads(html.unescape(block.group(1)))["activities"].values())
+
+
+def _by_id(activities):
+    """Activities by tracking id; one that has none, or shares it, stays apart."""
+    found, seen = {}, Counter()
+    for activity in activities:
+        name = activity.get("tracking_id") or f"{activity.get('day')} {activity.get('title')}"
+        found[name, seen[name]] = activity
+        seen[name] += 1
+    return found
+
+
+def explain(live, cloud):
+    """In words: which activities and which of their fields differ."""
+    ours, theirs = _activities(live), _activities(cloud)
+    if ours is None or theirs is None:
+        return _first_difference(live, cloud)
+    a, b = _by_id(ours), _by_id(theirs)
+    lines = [f"Aktivitaeten: {len(a)} in {LIVE_PAGE}, {len(b)} in {TEST_PAGE}."]
+    for name, mine, other in ((LIVE_PAGE, a, b), (TEST_PAGE, b, a)):
+        only = [key for key in mine if key not in other]
+        if only:
+            lines.append(f"Nur in {name}: {len(only)}")
+            lines += [f"   {key[0]}: {_short(mine[key].get('title') or '')}" for key in only[:EXAMPLES]]
+    both = [key for key in a if key in b]
+    fields = defaultdict(list)
+    for key in both:
+        for field in sorted(set(a[key]) | set(b[key])):
+            if a[key].get(field) != b[key].get(field):
+                fields[field].append(key)
+    for field, keys in sorted(fields.items(), key=lambda entry: -len(entry[1])):
+        one, two = a[keys[0]].get(field), b[keys[0]].get(field)
+        at = 0
+        if isinstance(one, str) and isinstance(two, str):
+            at = max(0, next((i for i, (x, y) in enumerate(zip(one, two)) if x != y),
+                             min(len(one), len(two))) - 20)
+        lines += [f"Feld '{field}' verschieden bei {len(keys)}, zum Beispiel {keys[0][0]}:",
+                  f"   {LIVE_PAGE}: {_short(one, at)}", f"   {TEST_PAGE}: {_short(two, at)}"]
+    if both != [key for key in b if key in a]:
+        lines.append("Die Reihenfolge der gemeinsamen Aktivitaeten ist verschieden.")
+    elif len(both) == len(a) == len(b) and not fields:
+        lines.append("Die Aktivitaeten selbst sind gleich, nur die Darstellung nicht.")
+    code = [page[_BOARD.search(page).end():] for page in (live, cloud)]
+    lines.append(f"Programmteil der Seite: {'gleich' if code[0] == code[1] else 'verschieden'}.")
+    return lines + _first_difference(live, cloud)
+
+
+def _first_difference(live, cloud):
+    """The text around the first character that differs."""
+    at = next((i for i, (a, b) in enumerate(zip(live, cloud)) if a != b), min(len(live), len(cloud)))
+    return ["Erste abweichende Stelle:"] + [
+        f"   {name}: {page[max(0, at - 60):at + 60]!r}" for name, page in ((LIVE_PAGE, live), (TEST_PAGE, cloud))]
+
+
+def _times(folder):
+    """When each page and the newest export were written; a newer export explains a difference."""
+    from pipeline.scripts.process_cplan import find_input_dir
+
+    lines = [f"{path.name} geschrieben: {datetime.fromtimestamp(path.stat().st_mtime):%d.%m. %H:%M}"
+             for path in (folder / LIVE_PAGE, folder / TEST_PAGE) if path.is_file()]
+    source = find_input_dir()
+    exports = sorted(Path(source).glob("*.csv"), key=lambda path: path.stat().st_mtime) if source else []
+    if exports:
+        lines.append(f"Neuester Export: {datetime.fromtimestamp(exports[-1].stat().st_mtime):%d.%m. %H:%M}")
+    return lines
 
 
 def run_compare():
@@ -217,7 +306,11 @@ def run_compare():
     if folder is None:
         print("Kein Ordner CPLAN\\dashboard in der synchronisierten Bibliothek gefunden.")
         return 1
+    if hasattr(sys.stdout, "reconfigure"):  # a title may hold a character the console cannot show
+        sys.stdout.reconfigure(errors="replace")
     problems = compare(folder / LIVE_PAGE, folder / TEST_PAGE)
+    if problems:
+        problems += _times(folder)
     print("\n".join(problems) or "Beide Seiten sind gleich (bis auf die Uhrzeit der Erstellung).")
     return 1 if problems else 0
 
