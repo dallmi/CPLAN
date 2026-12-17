@@ -274,6 +274,8 @@ def explain(live, cloud):
         lines.append("Die Aktivitaeten selbst sind gleich, nur die Darstellung nicht.")
     code = [page[_BOARD.search(page).end():] for page in (live, cloud)]
     lines.append(f"Programmteil der Seite: {'gleich' if code[0] == code[1] else 'verschieden'}.")
+    if code[0] != code[1]:
+        lines += _first_difference(*code)
     return lines + _first_difference(live, cloud)
 
 

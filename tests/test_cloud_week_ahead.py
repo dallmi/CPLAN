@@ -31,6 +31,15 @@ def test_both_versions_write_the_same_page(seed, tmp_path, monkeypatch):
     assert page.count('class="') > 500
 
 
+@pytest.mark.parametrize("seed", range(3))
+def test_rows_changed_at_the_same_moment_keep_one_order(seed, tmp_path, monkeypatch):
+    """A bulk edit gives many rows one time stamp; both versions then keep the order of the export."""
+    now = MOMENTS[0].replace(tzinfo=ZURICH)
+    files = exports(seed, now.date(), bulk_edit=True)
+    expected = python_page(files, now, now, tmp_path, monkeypatch, MEMBERS)
+    assert cloud_page(files, now, now, MEMBERS, slice_size=150_000)["html"] == expected
+
+
 def test_a_changed_rule_would_be_noticed(tmp_path, monkeypatch):
     """The comparison above can fail: one limit changed in the script changes the page."""
     now = MOMENTS[0].replace(tzinfo=ZURICH)
