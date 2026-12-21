@@ -1,6 +1,6 @@
 # Week Ahead aus der Cloud
 
-Stand: 16.12.2026, Startzeit 6:30 seit 21.12.2026. **Lokal getestet. In der echten Umgebung laufen Probe, Fabrik und das Lesen aller Exporte. *Render* brach im ersten vollen Lauf ab (`value.replace is not a function`); die vermutete Ursache (`try…catch`) ist entfernt, Probe und neuer Lauf stehen aus.**
+Stand: 21.12.2026. **Live:** `CPLAN - Week Ahead page` läuft in der echten Umgebung täglich um 6:30 Uhr und schreibt `WeekAhead.html`; der CSV-Export davor läuft um 6:00 Uhr.
 
 Ein Power-Automate-Flow baut jeden Morgen um 6:30 Uhr die Week-Ahead-Seite aus den CSV-Exporten. Dafür muss kein Rechner laufen und niemand angemeldet sein.
 
