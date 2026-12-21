@@ -36,7 +36,7 @@
           "timeZone": "W. Europe Standard Time",
           "schedule": {
             "hours": [
-              "7"
+              "6"
             ],
             "minutes": [
               30
@@ -249,7 +249,7 @@
                 "type": "SetVariable",
                 "inputs": {
                   "name": "State",
-                  "value": ""
+                  "value": "@string('')"
                 },
                 "runAfter": {
                   "Start_at_0": [

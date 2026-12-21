@@ -1,12 +1,12 @@
 # Week Ahead aus der Cloud
 
-Stand: 16.12.2026. **Lokal getestet. In der echten Umgebung laufen Probe, Fabrik und das Lesen aller Exporte. *Render* brach im ersten vollen Lauf ab (`value.replace is not a function`); die vermutete Ursache (`try…catch`) ist entfernt, Probe und neuer Lauf stehen aus.**
+Stand: 21.12.2026. **Live:** `CPLAN - Week Ahead page` läuft in der echten Umgebung täglich um 6:30 Uhr und schreibt `WeekAhead.html`; der CSV-Export davor läuft um 6:00 Uhr.
 
-Ein Power-Automate-Flow baut jeden Morgen um 7:30 Uhr die Week-Ahead-Seite aus den CSV-Exporten. Dafür muss kein Rechner laufen und niemand angemeldet sein.
+Ein Power-Automate-Flow baut jeden Morgen um 6:30 Uhr die Week-Ahead-Seite aus den CSV-Exporten. Dafür muss kein Rechner laufen und niemand angemeldet sein.
 
 ```
-7:00  bestehender Flow: SharePoint-Listen -> CSV in OneDrive (unverändert)
-7:30  neuer Flow:       CSV -> Office Script -> dashboard/WeekAhead_cloud.html
+6:00  bestehender Flow: SharePoint-Listen -> CSV in OneDrive (unverändert)
+6:30  neuer Flow:       CSV -> Office Script -> dashboard/WeekAhead_cloud.html
 ```
 
 Der Flow schreibt zuerst eine **Testseite neben** die echte. `WeekAhead.html` bleibt unberührt, bis du umstellst (Schritt 6).
@@ -82,7 +82,7 @@ Lokal geprüft ist die Logik, nicht das Verhalten von Microsofts Diensten. Offen
 |---|---|---|
 | Stücke von 2 Mio. Zeichen gehen durch (1 Mio. ist erprobt) | Aktion *Reduce* | `python pipeline\scripts\prepare_cloud_flow.py --slice 1000000` und neu erzeugen |
 | *Render* läuft durch und bleibt unter 5 MB | Aktion *Render* | Meldung schicken; sie nennt jetzt die Stelle im Skript |
-| 7:30 Uhr liegt nach dem Ende des Exports | „Data as of“ auf der Seite | Uhrzeit im Trigger ändern |
+| 6:30 Uhr liegt nach dem Ende des Exports | „Data as of“ auf der Seite | Uhrzeit im Trigger ändern |
 
 ## Wann der Flow abbricht
 
