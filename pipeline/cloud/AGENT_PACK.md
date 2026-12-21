@@ -5,8 +5,8 @@ Stand: 16.12.2026. **Lokal getestet, in der echten Umgebung noch nicht gelaufen.
 Ein zweiter Flow baut jeden Morgen um 8:00 Uhr die zehn Datendateien des Agenten (01 bis 10) aus denselben CSV-Exporten wie Week Ahead. Dafür muss kein Rechner laufen.
 
 ```
-7:00  bestehender Flow: SharePoint-Listen -> CSV in OneDrive
-7:30  Week-Ahead-Flow
+6:00  bestehender Flow: SharePoint-Listen -> CSV in OneDrive
+6:30  Week-Ahead-Flow
 8:00  neuer Flow:       CSV -> Office Script -> cloud/agent-test/01 bis 10
 ```
 
@@ -16,7 +16,7 @@ Die Dateien 11 bis 18 sind Regeln und Werkzeuge für den Agenten. Sie ändern si
 
 ## Einrichten
 
-Voraussetzung: Week Ahead aus der Cloud ist eingerichtet ([README](README.md)). Adressen und Input-Ordner sind dann schon gespeichert.
+Voraussetzung: Week Ahead aus der Cloud ist eingerichtet (läuft live seit 21.12.2026) ([README](README.md)). Adressen und Input-Ordner sind dann schon gespeichert.
 
 ### 1. Dateien holen
 

@@ -185,7 +185,8 @@ def flow():
                            {"id": "@outputs('File')?['Id']", "inferContentType": False}, after("File")),
         "Text": compose(f"@{content('Get_export')}", after("Get_export")),
         "Start_at_0": set_variable("SetVariable", "Position", 0, after("Text")),
-        "Clear_state": set_variable("SetVariable", "State", "", after("Start_at_0")),
+        # An expression, not "": the designer refuses to save a Set variable with an empty value.
+        "Clear_state": set_variable("SetVariable", "State", "@string('')", after("Start_at_0")),
         "Until_read": {"type": "Until", "runAfter": after("Clear_state"), "actions": slices,
                        "expression": "@greaterOrEquals(variables('Position'), length(outputs('Text')))",
                        "limit": {"count": 200, "timeout": "PT1H"}},

@@ -440,7 +440,7 @@
                 "type": "SetVariable",
                 "inputs": {
                   "name": "State",
-                  "value": ""
+                  "value": "@string('')"
                 },
                 "runAfter": {
                   "Start_at_0": [
