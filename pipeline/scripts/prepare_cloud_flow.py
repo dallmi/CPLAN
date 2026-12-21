@@ -201,7 +201,10 @@ def compare(live, cloud):
             return [f"{path.name} fehlt in {path.parent}"]
         text = path.read_text(encoding="utf-8")
         days = _WRITTEN_AT.findall(text)
-        pages.append((days[0] if days else "", _WRITTEN_AT.sub(r"\1", text).splitlines()))
+        # Blank lines and line ends do not count: a copy saved through a browser gains
+        # or loses them around the inlined scripts, and they change nothing on the page.
+        lines = [line.rstrip() for line in _WRITTEN_AT.sub(r"\1", text).splitlines()]
+        pages.append((days[0] if days else "", [line for line in lines if line]))
     if pages[0][0] != pages[1][0]:
         return [f"Nicht vergleichbar: {live.name} ist vom {pages[0][0]}, {cloud.name} vom {pages[1][0]}. "
                 "Beide am selben Tag erzeugen."]
