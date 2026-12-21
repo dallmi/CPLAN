@@ -268,6 +268,7 @@ def test_compare_says_which_activities_and_fields_differ(tmp_path):
     assert "Feld 'time' verschieden bei 1, zum Beispiel T2:" in text
     assert "Programmteil der Seite: gleich." in text
     assert "Reihenfolge" in said(_board(one, two), _board(two, one))
+    assert said(_board(one).replace("<script>", "\n\n<script>"), _board(one).replace("\n<b", "  \r\n<b")) == ""
     text = said(_board(one), _board(one, script="walk()"))
     assert "nur die Darstellung nicht" in text and "Programmteil der Seite: verschieden.\nErste abweichende Stelle:" in text
     assert text.count("walk()") == 2
