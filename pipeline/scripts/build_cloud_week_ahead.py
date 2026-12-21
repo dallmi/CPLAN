@@ -230,7 +230,8 @@ def flow():
                            {"id": "@outputs('File')?['Id']", "inferContentType": False}, after("File")),
         "Text": compose(f"@{content('Get_export')}", after("Get_export")),
         "Start_at_0": set_variable("SetVariable", "Position", 0, after("Text")),
-        "Clear_state": set_variable("SetVariable", "State", "", after("Start_at_0")),
+        # An expression, not "": the designer refuses to save a Set variable with an empty value.
+        "Clear_state": set_variable("SetVariable", "State", "@string('')", after("Start_at_0")),
         # Reaching the limit does not fail the loop; `render` refuses an export
         # whose last slice never arrived.
         "Until_read": {"type": "Until", "runAfter": after("Clear_state"), "actions": slices,
@@ -291,7 +292,7 @@ def flow():
     }
     trigger = {"Every_morning": {"type": "Recurrence", "recurrence": {
         "frequency": "Day", "interval": 1, "timeZone": "W. Europe Standard Time",
-        "schedule": {"hours": ["7"], "minutes": [30]}}}}
+        "schedule": {"hours": ["6"], "minutes": [30]}}}}
     return {
         "displayName": FLOW_NAME,
         "connectionReferences": [{"id": API + api, "source": "Embedded"}
