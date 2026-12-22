@@ -275,8 +275,8 @@ def flow():
     definition["displayName"] = FLOW_NAME
     inner = definition["definition"]
     inner["actions"] = actions
-    # After the Week Ahead flow, which reads the same folder at 7:30.
-    inner["triggers"]["Every_morning"]["recurrence"]["schedule"] = {"hours": ["8"], "minutes": [0]}
+    # After the Week Ahead flow, which reads the same folder at 6:30.
+    inner["triggers"]["Every_morning"]["recurrence"]["schedule"] = {"hours": ["7"], "minutes": [0]}
     return definition
 
 

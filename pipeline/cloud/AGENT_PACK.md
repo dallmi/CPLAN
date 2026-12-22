@@ -1,13 +1,13 @@
 # Agent-Pack aus der Cloud
 
-Stand: 16.12.2026. **Lokal getestet, in der echten Umgebung noch nicht gelaufen.**
+Stand: 22.12.2026. Der Testflow ist in der echten Umgebung durchgelaufen und hat alle zehn Dateien geschrieben. **Noch nicht live.**
 
-Ein zweiter Flow baut jeden Morgen um 8:00 Uhr die zehn Datendateien des Agenten (01 bis 10) aus denselben CSV-Exporten wie Week Ahead. Dafür muss kein Rechner laufen.
+Ein zweiter Flow baut jeden Morgen um 7:00 Uhr die zehn Datendateien des Agenten (01 bis 10) aus denselben CSV-Exporten wie Week Ahead. Dafür muss kein Rechner laufen.
 
 ```
 6:00  bestehender Flow: SharePoint-Listen -> CSV in OneDrive
 6:30  Week-Ahead-Flow
-8:00  neuer Flow:       CSV -> Office Script -> cloud/agent-test/01 bis 10
+7:00  neuer Flow:       CSV -> Office Script -> cloud/agent-test/01 bis 10
 ```
 
 Der Flow schreibt zuerst in einen **Testordner, den kein Agent liest**. `CPLAN/agent` bleibt unberührt, bis du umstellst (Schritt 5).
